@@ -26,19 +26,15 @@ static void aiPause() {
   sendLayer();
 }
 
-// Route map of building b for the selected unit. Move classes: foot, wheels, air, ship.
-static uint24_t routeOf(uint8_t kind, uint8_t b) {
-  uint8_t moveClass = kind < 3 ? 0 : kind < 10 ? 1 : kind < 13 ? 2 : 3;
-  return mapRoutes + uint24_t(moveClass * buildingCount + b) * (mapW * mapH);
-}
-
 // The AI's view: marks the enemy units it sees now. Seen stays seen for the rest of its turn.
 static void aiLook() {
   for (uint8_t i = 0; i < enemyCount(); i++) enemy(i).seen |= seenBy(selSide, enemy(i).c, enemy(i).r);
 }
 
-static uint8_t routeAt(uint24_t route, uint8_t c, uint8_t r) {
-  return gridByte(route, c, r);
+// Closeness of tile (c, r) to building b for a unit of `kind`, from the route maps. Move classes: foot, wheels, air, ship.
+static __attribute__((noinline)) uint8_t routeAt(uint8_t kind, uint8_t b, uint8_t c, uint8_t r) {
+  uint8_t moveClass = kind < 3 ? 0 : kind < 10 ? 1 : kind < 13 ? 2 : 3;
+  return gridByte(mapRoutes + uint24_t(moveClass * buildingCount + b) * (mapW * mapH), c, r);
 }
 
 // What attacking enemy e is worth to the selected unit (0: it can not hit it): the damage, 5 more when it
@@ -79,7 +75,7 @@ static void aiGoal() {
       if (mine(b) || (bldKind && u.kind >= 3)) continue;
     }
     if (b != 255) {
-      closeness = routeAt(routeOf(u.kind, b), u.c, u.r);
+      closeness = routeAt(u.kind, b, u.c, u.r);
       if (i < enemies && mine(b) && closeness > FarAway - twoTurns) closeness += 128;
     }
     if (closeness > best) { best = closeness; work.ai.goalC = c; work.ai.goalR = r; work.ai.goalB = b; }
@@ -95,7 +91,7 @@ static void aiScoreTile(uint8_t c, uint8_t r) {
   uint8_t who = unitOn(c, r);
   if (who && (c != u.c || r != u.r) && (who == selSide + 1 || !hidden(enemy(unitAt(selSide ^ 1, c, r))))) return;
   // get closer to the goal along a real route (enemy units: straight), prefer cover
-  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(routeOf(u.kind, work.ai.goalB), c, r);
+  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(u.kind, work.ai.goalB, c, r);
   int16_t score = 4 * closeness + coverAt(c, r);
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
   // building that is not the AI's, not on it (in 1.1 a tank parked on the HQ and blocked the infantry),
@@ -124,7 +120,7 @@ static void aiScore() {
   work.ai.target = 255;
   uint8_t n = 0;
   for (uint16_t i = 0; i < RangeTiles; i++) {
-    if (!(rangeBits[i / 8] & (1 << (i & 7)))) continue;
+    if (!bitAt(rangeBits, i)) continue;
     aiScoreTile(rangeC + i % RangeSize, rangeR + i / RangeSize);
     if (++n % 6 == 0) aiPause();
   }
@@ -175,7 +171,7 @@ static void aiMove() {
     dialog(TX(LOCA_ambush));
     memset(rangeBits, 0, sizeof(rangeBits));
     uint16_t i = uint8_t(u.r - rangeR) * RangeSize + uint8_t(u.c - rangeC);
-    rangeBits[i / 8] |= pgm_read_byte(bitOf + (i & 7));
+    setBit(rangeBits, i);
     aiScore();
     target = work.ai.target;
     aiPause();
@@ -212,11 +208,11 @@ static void aiPlay() {
   uint16_t worth = 0x8000;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
   for (uint8_t i = 0; i < enemyCount(); i++)
     if (enemy(i).seen) worth |= 0x8000 >> enemy(i).kind;
-  for (uint8_t i = 0; i < match.unitCount[selSide]; i++) infantry += unitOf(selSide, i).kind < 3;
+  AWUnit *own = &unitOf(selSide, 0);
+  for (uint8_t i = match.unitCount[selSide]; i; i--, own++) infantry += own->kind < 3;
   // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3).
   // On ISLANDS it filled up on land units that could never leave its island.
-  uint8_t hq = 0;
-  do readBuilding(hq); while ((bldKind || mine(hq)) && ++hq);
+  uint8_t hq = enemyHQ(selSide);
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
     if (!mine(b) || bldKind < 2 || unitOn(bldC, bldR)) continue;
@@ -224,7 +220,7 @@ static void aiPlay() {
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
       if (price > match.money[selSide] || !(pgm_read_word(&attackTable[k]) & worth)) continue;
-      if ((k >= 3 || infantry >= 3) && !routeAt(routeOf(k, hq), bldC, bldR)) continue;
+      if ((k >= 3 || infantry >= 3) && !routeAt(k, hq, bldC, bldR)) continue;
       if (choice == 255 || (infantry >= 3 && price > choicePrice)) { choice = k; choicePrice = price; }
     }
     if (choice == 255) continue;

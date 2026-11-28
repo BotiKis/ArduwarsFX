@@ -28,10 +28,16 @@ static void readBuilding(uint8_t i) {
   bldKind = FX::readEnd() & 15;
 }
 
+// The HQ of the other side than `side`: its index, its tile in bldC, bldR.
+static __attribute__((noinline)) uint8_t enemyHQ(uint8_t side) {
+  uint8_t hq = 0;
+  do readBuilding(hq); while ((bldKind || ownerOf(hq) == side + 1) && ++hq);
+  return hq;
+}
+
 // The building on tile (c, r): its index, 255 for none. bldKind gets its kind.
 static uint8_t buildingAt(uint8_t c, uint8_t r) {
-  FX::seekData(mapFirstBuilding + c + r);
-  uint8_t i = FX::readEnd();
+  uint8_t i = fxPeek(mapFirstBuilding + c + r);
   seekBuilding(i);
   for (; i < buildingCount; i++) {
     uint8_t bc = FX::readPendingUInt8(), br = FX::readPendingUInt8(), kind = FX::readPendingUInt8() & 15;
@@ -139,7 +145,7 @@ static bool inRange(uint8_t c, uint8_t r) {
   uint8_t wc = c - rangeC, wr = r - rangeR;
   if (wc >= RangeSize || wr >= RangeSize) return false;
   uint16_t i = wr * RangeSize + wc;
-  return rangeBits[i / 8] & (1 << (i & 7));
+  return bitAt(rangeBits, i);
 }
 
 // The unit of a side on a grid tile: its index, 255 for none.
@@ -306,7 +312,7 @@ static uint8_t markTargets() {
     if (!isTarget(i)) continue;
     AWUnit &e = enemy(i);
     uint16_t t = uint8_t(e.r - rangeR) * RangeSize + uint8_t(e.c - rangeC);
-    rangeBits[t / 8] |= 1 << (t & 7);
+    setBit(rangeBits, t);
     n++;
   }
   return n;
@@ -480,7 +486,11 @@ static union {
 // The line from (c0, r0) to (c, r) on the grid (Bresenham), checked between the two ends.
 // The other side's units block it, terrain is read from the FX chip.
 static bool lineOfSight(int8_t c0, int8_t r0, int8_t c, int8_t r, uint8_t side) {
-  int8_t dx = abs(c - c0), sx = c0 < c ? 1 : -1, dy = -abs(r - r0), sy = r0 < r ? 1 : -1, err = dx + dy;
+  int8_t dx = c - c0, sx = 1, dy = r - r0, sy = 1;
+  if (dx < 0) { dx = -dx; sx = -1; }
+  if (dy < 0) { dy = -dy; sy = -1; }
+  dy = -dy;
+  int8_t err = dx + dy;
   uint8_t forests = 0;
   while (true) {
     int8_t e2 = 2 * err;
@@ -525,7 +535,7 @@ static void fogStep(uint8_t tiles) {
   while (work.fog.jobs && tiles) {
     int8_t dc = work.fog.next - FogRadius, dr = work.fog.row - FogRadius;
     uint8_t c = work.fog.c[0] + dc, r = work.fog.r[0] + dr;
-    if (abs(dc) + abs(dr) <= FogRadius && c < mapW && r < mapH) {
+    if (dist(work.fog.next, work.fog.row, FogRadius, FogRadius) <= FogRadius && c < mapW && r < mapH) {
       setFog(c, r, !seenBy(viewer, c, r));
       tiles--;
     }

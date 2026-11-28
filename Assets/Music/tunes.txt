@@ -1,0 +1,97 @@
+// The music and the beeps of Arduwars FX. tools/tunes.py turns this file into fxdata/tunes.txt for the FX chip.
+// One note is N(pitch, length), a 0 ends a tune (so a rest is never a sixteenth long).
+// Pitches: R is a rest, e3 up to a5 ("s" is sharp), SN a snare hit and SD a soft drum (bass voice only).
+// Lengths: L16, L8, L8d (dotted), L4, L4d, L2, L2d, L1. The names are the ones in AWSounds.cpp.
+// The bass voice plays every note one octave lower than written. The tune voice reaches from b3 up.
+
+// Our own music, in D minor, a military march. Both themes share one motif:
+// "da-da DA-da DA DA", climbing from A to F, then falling back to D.
+
+// The menu theme: the motif on the tune, over a galloping bass with a snare.
+// 12 bars: motif, answer, motif higher, answer, a calm part.
+const uint8_t themeMelody[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(g5,L8d), N(f5,L16), N(e5,L8), N(cs5,L8), N(a4,L2),
+  N(d5,L8d), N(d5,L16), N(f5,L8d), N(f5,L16), N(g5,L4), N(a5,L4),
+  N(g5,L8d), N(f5,L16), N(e5,L8), N(c5,L8), N(f5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(cs5,L8), N(e5,L8), N(a4,L2),
+  N(f4,L4), N(a4,L4), N(d5,L2),
+  N(e4,L4), N(g4,L4), N(c5,L2),
+  N(d4,L4), N(f4,L4), N(as4,L2),
+  N(cs5,L4d), N(e5,L8), N(a4,L2),
+  0
+};
+// The bass gallops on each chord's root and its octave, with a snare on beats 2 and 4.
+// Chords, one per bar: D C D A | Bb F D A | D C Bb A
+const uint8_t themeBass[] PROGMEM = {
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
+  N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c5,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c5,L8),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a4,L8), N(a3,L8), N(a3,L8), N(SN,L8), N(a4,L8),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as4,L8), N(as3,L8), N(as3,L8), N(SN,L8), N(as4,L8),
+  N(f3,L8), N(f3,L16), N(f3,L16), N(SN,L8), N(f4,L8), N(f3,L8), N(f3,L8), N(SN,L8), N(f4,L8),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a4,L8), N(a3,L8), N(a3,L8), N(SN,L8), N(a4,L8),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
+  N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c5,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c5,L8),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as4,L8), N(as3,L8), N(as3,L8), N(SN,L8), N(as4,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a4,L8), N(a3,L8), N(a3,L8), N(SN,L8), N(a4,L8),
+  0
+};
+
+// The game theme: only the deep bass, so it does not pull you out of your turn.
+// The motif plays low, then the bass marches with a soft drum. 12 bars.
+const uint8_t gameBass[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(g5,L8d), N(f5,L16), N(e5,L8), N(cs5,L8), N(a4,L2),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8),
+  N(d4,L8d), N(d4,L16), N(f4,L8d), N(f4,L16), N(g4,L4), N(a4,L4),
+  N(g4,L8d), N(f4,L16), N(e4,L8), N(c4,L8), N(f4,L2),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L8), N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(f3,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8),
+  0
+};
+
+// The end tunes start with the motif.
+// The win turns it to D major, climbs over B flat and C, and holds a high A over a snare roll.
+const uint8_t winMelody[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(d5,L8d), N(d5,L16), N(f5,L4), N(e5,L8d), N(e5,L16), N(g5,L4),
+  N(fs5,L8d), N(fs5,L16), N(a5,L2d),
+  0
+};
+const uint8_t winBass[] PROGMEM = {
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(a3,L8),
+  N(as3,L8), N(as3,L8), N(SN,L8), N(as3,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8),
+  N(d4,L8), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(d4,L2),
+  0
+};
+// The loss breaks off after the motif and sighs down to a low D.
+// It plays slower, at the game theme's speed.
+const uint8_t loseMelody[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(c5,L2),
+  N(as4,L4), N(a4,L4), N(f4,L4), N(e4,L4),
+  N(d4,L2),
+  0
+};
+const uint8_t loseBass[] PROGMEM = {
+  N(d4,L2), N(a3,L2), N(as3,L2), N(a3,L2), N(d4,L2),
+  0
+};
+
+// Short sounds, in the order of the Sound names in AWSounds.h.
+// A sixteenth is 1.5 layers here (15 ms). The tune voice reaches down to b3.
+const uint8_t soundConfirm[] PROGMEM   = { N(e5,L16), N(a5,L16), 0 };
+const uint8_t soundBack[] PROGMEM      = { N(a4,L16), N(e4,L16), 0 };
+const uint8_t soundHit[] PROGMEM       = { N(c5,L16), N(g4,L16), N(d4,L16), N(b3,L16), 0 };
+const uint8_t soundDestroyed[] PROGMEM = { N(a4,L4), N(f4,L4), N(d4,L4), N(b3,L2), 0 };
+const uint8_t soundThump[] PROGMEM     = { N(b3,L8), 0 };
+const uint8_t soundCaptured[] PROGMEM  = { N(d5,L8), N(fs5,L8), N(a5,L4), 0 };

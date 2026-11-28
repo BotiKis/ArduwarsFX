@@ -20,8 +20,8 @@ constexpr uint8_t PinupW = 56;        // Assets/Sprites/pinup_56x64.png
 static void drawMenu() {
   uint8_t plane = arduboy.currentPlane();
   SpritesU::drawBasic(0, 0, WIDTH, HEIGHT, menuBack + 4, plane, SpritesU::MODE_OVERWRITEFX);   // no mask
-  drawFX(48, 1, 80, 16, headings, list.heading, plane);
-  drawFX(list.pinupX, 0, PinupW, 64, pinup, 0, plane);   // behind the plates
+  drawFX(48, 1, 80, 16, headings, list.heading);
+  drawFX(list.pinupX, 0, PinupW, 64, pinup, 0);   // behind the plates
   // A plate per line (Assets/Sprites/plates_80x16.png): dark with white letters, the chosen one white
   // with black letters, slid out to the left and 1 pixel up. BACK plates carry a left chevron.
   AWText next = list.first;
@@ -34,7 +34,7 @@ static void drawMenu() {
     uint8_t x = MenuX - (chosen ? list.slide : 0);
     uint8_t y = MenuY + MenuStep * (i - list.top) - (chosen && list.slide > 2);
     bool back = list.heading && i == 0;   // the BACK line on top of the maps and credits: with a chevron
-    drawFX(x, y, 80, 16, plates, chosen + 2 * back, plane);
+    drawFX(x, y, 80, 16, plates, chosen + 2 * back);
     textWhite = !chosen;
     printAt(x + 7 + 4 * back, y + 4, text);
   }
@@ -52,8 +52,8 @@ static void credits() {
   while (true) {
     drawMenu();
     uint8_t plane = arduboy.currentPlane();
-    SpritesU::fillRect(50, 28, 76, 34, 0);   // 2 pixels short of the screen's right and bottom edges
-    SpritesU::fillRect(51, 29, 74, 32, 1);
+    SpritesU::fillRect_i8(50, 28, 76, 34, 0);   // 2 pixels short of the screen's right and bottom edges
+    SpritesU::fillRect_i8(51, 29, 74, 32, 1);
     // Every line gets its row on the whole sheet (pos), shown from row 31 on, scrolled by `top`. Only whole
     // lines show. A name has 4 free rows under it, a role line 1. Between people: 8 free rows, the dots, 6 free rows.
     AWText text = TX(LOCA_creditSheet);
@@ -62,8 +62,7 @@ static void credits() {
       AWText line = text;
       text += textLength(line) + 1;
       seekText(line);
-      bool role = FX::readPendingUInt8() == '~';
-      FX::readEnd();
+      bool role = FX::readEnd() == '~';
       if (!role && i) {
         int16_t dots = 31 + pos + 7 - top;   // light gray dots: dark in the dim layer
         if (plane == 0 && dots >= 30 && dots <= 59)
@@ -80,8 +79,8 @@ static void credits() {
     uint8_t range = total - 30;
     drawScrollBar(123, 29, 32, top, range);   // the sheet's full height
     if (!sendLayer()) continue;
-    if (arduboy.justPressed(B_BUTTON)) { playSound(SoundConfirm); return; }
-    if (arduboy.justPressed(A_BUTTON)) { playSound(SoundBack); return; }
+    if (confirmed()) { return; }
+    if (backed()) { return; }
     list.slide += (ChosenOut - list.slide + 1) / 2;
     int8_t step = scrollStep();   // 5 rows a step
     if (step > 0) top = top + 5 < range ? top + 5 : range;
@@ -104,11 +103,11 @@ static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) 
     drawMenu();
     if (!sendLayer()) continue;
     list.pinupX = list.pinupX * 3 / 4;   // slides in, slower at the end
-    if (arduboy.justPressed(B_BUTTON)) { playSound(SoundConfirm); return list.chosen; }
-    if (arduboy.justPressed(A_BUTTON)) { playSound(SoundBack); return -1; }
+    if (confirmed()) { return list.chosen; }
+    if (backed()) { return -1; }
     list.slide += (ChosenOut - list.slide + 1) / 2;   // the chosen plate slides out, slower at the end
-    if (arduboy.justPressed(DOWN_BUTTON)) { list.chosen = list.chosen + 1 == list.count ? 0 : list.chosen + 1; list.slide = 0; }
-    if (arduboy.justPressed(UP_BUTTON)) { list.chosen = list.chosen ? list.chosen - 1 : list.count - 1; list.slide = 0; }
+    int8_t next = stepChoice(list.chosen, list.count);
+    if (next != list.chosen) { list.chosen = next; list.slide = 0; }
   }
 }
 
@@ -126,7 +125,7 @@ constexpr uint8_t LogoLayer = 7;     // waits 0.6 s above the screen, then drops
 constexpr int8_t FullLean = 64;
 
 // Moves a lean toward its target, slower at the end.
-static void glide(int8_t &lean, int8_t target) {
+static __attribute__((noinline)) void glide(int8_t &lean, int8_t target) {
   int8_t d = (target - lean) / 8;   // counted in int: from -64 to 64 does not fit an int8_t (the old jump)
   lean += d ? d : (target > lean) - (target < lean);
 }
@@ -166,8 +165,8 @@ static void startScreen() {
       int16_t x = t.x - 16 + lean * int8_t(pgm_read_byte(titleLean + i)) / FullLean;
       int8_t y = t.y + leanY * int8_t(pgm_read_byte(titleLeanY + i)) / FullLean;
       if (i == LogoLayer) y += logoY;
-      if (y > 0 && i == 0) SpritesU::fillRect(0, 0, WIDTH, y, plane);   // light gray over the sky when it moves down
-      if (i == 1 && y < t.y) SpritesU::fillRect(0, HEIGHT - t.y + y, WIDTH, t.y - y, plane);   // light gray under the ground
+      if (y > 0 && i == 0) SpritesU::fillRect_i8(0, 0, WIDTH, y, plane);   // light gray over the sky when it moves down
+      if (i == 1 && y < t.y) SpritesU::fillRect_i8(0, HEIGHT - t.y + y, WIDTH, t.y - y, plane);   // light gray under the ground
       uint8_t slow = pgm_read_byte(titleDrift + i);
       if (slow) x -= drift / slow % 160;
       if (t.kind == 2) { drawPixels(titleLayers + t.start, x - t.x, y - t.y, plane); continue; }
@@ -178,14 +177,15 @@ static void startScreen() {
       SpritesU::drawBasic(x, y, t.w, t.h, titleLayers + t.start, plane, mode);
     }
     if (pictureCount & 32) {   // blinks: white letters on a black strip
-      SpritesU::fillRect(pressX - 2, 55, 38, 6, 0);
+      SpritesU::fillRect_i8(pressX - 2, 55, 38, 6, 0);
       textWhite = true;
       printAt(pressX, 56, TX(LOCA_pressB));
       textWhite = false;
     }
     if (!sendLayer()) continue;
-    glide(lean, arduboy.pressed(RIGHT_BUTTON) ? FullLean : arduboy.pressed(LEFT_BUTTON) ? -FullLean : 0);
-    glide(leanY, arduboy.pressed(DOWN_BUTTON) ? FullLean : arduboy.pressed(UP_BUTTON) ? -FullLean : 0);
+    uint8_t b = Arduboy2Base::currentButtonState;
+    glide(lean, b & RIGHT_BUTTON ? FullLean : b & LEFT_BUTTON ? -FullLean : 0);
+    glide(leanY, b & DOWN_BUTTON ? FullLean : b & UP_BUTTON ? -FullLean : 0);
     if (++drift == 1280) drift = 0;
     if (logoWait) logoWait--;
     else if (logoY < 0 || logoSpeed) {   // falls faster each picture, bounces back at half speed
@@ -195,7 +195,7 @@ static void startScreen() {
         logoSpeed = logoSpeed < 6 ? 0 : -logoSpeed / 2;
       }
     }
-    if (arduboy.justPressed(B_BUTTON)) { playSound(SoundConfirm); return; }
+    if (confirmed()) { return; }
   }
 }
 
@@ -215,9 +215,7 @@ static uint8_t titleScreens() {
       if (chosen == 3) credits();
 #endif
       if (chosen > 1) continue;
-      FX::seekData(mapList);
-      uint8_t maps = FX::readPendingUInt8();
-      FX::readEnd();
+      uint8_t maps = fxPeek(mapList);
       int8_t map = menu(1, TX(LOCA_mapsMenu), maps + 1, 1) - 1;   // BACK, then the maps: starts on the first map
       if (map < 0) continue;
       wipe(false);
@@ -268,21 +266,17 @@ static void results() {
       if (!shown) continue;
       for (uint8_t side = 0; side < 2; side++) {
         uint8_t x = 66 + 28 * side;
-        switch (r) {
-          case 0: if (!side) printNumber(x, y, match.day); break;
-          case 1: printNumber(x, y, match.destroyed[side]); break;
-          case 2: printNumber(x, y, match.unitCount[side]); break;
-          case 3: printNumber(x, y, match.bought[side]); break;
-          case 4: printNumber(x, y, held[side]); break;
-          case 5: printNumber(x, y, match.captured[side]); break;
-          case 6: printMoney(x, y, match.money[side]); break;
-          default: printMoney(x, y, match.spent[side]);
-        }
+        // rows 1, 2, 3, 5 are bytes of the match block (per side): destroyed, units left, bought, captured
+        static const uint8_t at[] PROGMEM = { offsetof(AWMatch, destroyed), offsetof(AWMatch, unitCount), offsetof(AWMatch, bought), 0, offsetof(AWMatch, captured) };
+        if (r == 0) { if (!side) printNumber(x, y, match.day); }
+        else if (r == 4) printNumber(x, y, held[side]);
+        else if (r < 6) printNumber(x, y, ((uint8_t *)&match)[pgm_read_byte(at + r - 1) + side]);
+        else printMoney(x, y, r == 6 ? match.money[side] : match.spent[side]);
       }
     }
     FX::readEnd();
     if (!sendLayer()) continue;
-    if (arduboy.justPressed(B_BUTTON)) { playSound(SoundConfirm); break; }
+    if (confirmed()) { break; }
     int8_t step = scrollStep();
     if (step < 0 && scroll) scroll--;
     if (step > 0 && scroll < ResultRows - ResultsShown) scroll++;

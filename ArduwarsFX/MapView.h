@@ -14,7 +14,7 @@
 #define AW_FAST __attribute__((optimize("O2")))
 
 // Map record on the FX chip, see the top of fxdata/maps.txt.
-constexpr uint8_t MapHeaderSize = 23;
+constexpr uint8_t MapHeaderSize = 5 + 4 * 3 + 12;   // sizes, 4 addresses, the name (after the baked start data)
 
 uint24_t mapGrid;         // FX address: one byte per tile
 uint24_t mapFirstBuilding;  // FX address: per diagonal c+r its first building
@@ -40,11 +40,8 @@ bool walking;
 uint8_t walkC, walkR;                       // the tile it walks into
 int16_t walkX, walkY;                       // its picture on the map picture
 
-// A unit hidden while it flickers out.
-uint8_t hideSide = 255, hideUnit;
-
 // In Turn.h: the letters, for the health number, and the top bar over the map.
-extern int16_t printX, printY;
+extern uint8_t printX, printY;
 static void printChar(char c);
 static void drawTopBar();
 static void prepareTopBar();
@@ -100,12 +97,17 @@ uint8_t nearCount;
 static uint16_t fxRead16() { uint16_t v = FX::readPendingUInt8() << 8; return v | FX::readPendingUInt8(); }
 static uint24_t fxRead24() { uint24_t v = uint24_t(fxRead16()) << 8; return v | FX::readPendingUInt8(); }
 
+// One byte from the FX chip at an address.
+static __attribute__((noinline)) uint8_t fxPeek(uint24_t at) {
+  FX::seekData(at);
+  return FX::readEnd();
+}
+
 #include "Fog.h"
 
 // The map's byte of tile (c, r) on the FX chip: terrain in the low 4 bits, the top's number + 1 above.
 static __attribute__((noinline)) uint8_t gridByte(uint24_t base, uint8_t c, uint8_t r) {
-  FX::seekData(base + r * mapW + c);
-  return FX::readEnd();
+  return fxPeek(base + r * mapW + c);
 }
 // Starts a read at building i of the map record.
 static __attribute__((noinline)) void seekBuilding(uint8_t i) { FX::seekData(mapBuildings + i * 7); }
@@ -128,6 +130,11 @@ static void findCursor() {
   cursorR = b / 48;
 }
 
+// The next n bytes of an open FX read.
+static void fxReadBytes(uint8_t *to, uint8_t n) {
+  for (; n; n--) *to++ = FX::readPendingUInt8();
+}
+
 static void loadMap(uint8_t index) {
   FX::seekData(mapList + 1 + index * 3);
   uint24_t map = fxRead24();
@@ -140,41 +147,27 @@ static void loadMap(uint8_t index) {
   buildingCount = FX::readPendingUInt8();
   mapBlockTable = fxRead24();
   mapRoutes = fxRead24();
+  mapFirstBuilding = fxRead24();
+  mapBuildings = fxRead24();
+  // Baked by tools/mapconv.py (startData), copied as they are: the tall tiles, each side's first view (on its HQ),
+  // the start owners and capture points. Working them out here cost 250 bytes.
+  fxReadBytes(tallBits, sizeof(tallBits));
+  fxReadBytes((uint8_t *)match.viewX, sizeof(match.viewX) + sizeof(match.viewY));
+  fxReadBytes((uint8_t *)match.buildings, buildingCount);
   FX::readEnd();
-  mapGrid = map + MapHeaderSize;
-  mapFirstBuilding = mapGrid + mapW * mapH;
-  mapBuildings = mapFirstBuilding + mapW + mapH - 1;
-  memset(tallBits, 0, sizeof(tallBits));
-  FX::seekData(mapGrid);
-  for (uint8_t r = 0; r < mapH; r++)
-    for (uint8_t c = 0; c < mapW; c++)
-      if (FX::readPendingUInt8() >> 4) tallBits[(r * 32 + c) / 8] |= 1 << (c & 7);
-  FX::readEnd();
+  mapGrid = map + (MapHeaderSize + sizeof(tallBits) + sizeof(match.viewX) + sizeof(match.viewY)) + buildingCount;
   originX = (mapH - 1) * 24;
   mapChanged = true;
-
-  // Start owners, and each side's camera on its HQ.
   match.map = index;
-  seekBuilding(0);
-  for (uint8_t i = 0; i < buildingCount; i++) {
-    uint8_t c = FX::readPendingUInt8();
-    uint8_t r = FX::readPendingUInt8();
-    uint8_t kindOwner = FX::readPendingUInt8();
-    fxRead16();
-    fxRead16();
-    match.buildings[i].owner = kindOwner >> 4;
-    match.buildings[i].capture = fullCapture(kindOwner & 15);
-    if ((kindOwner & 15) == 0 && kindOwner >> 4) {   // an HQ: its side's first view
-      centerOn(c, r);
-      match.viewX[(kindOwner >> 4) - 1] = camX;
-      match.viewY[(kindOwner >> 4) - 1] = camY;
-    }
-  }
-  FX::readEnd();
+}
+
+// A picture at x, y on the map picture (at most 48 wide and high) reaches into the list's area.
+static __attribute__((noinline)) bool inList(int16_t x, int16_t y) {
+  return uint16_t(x - winX0 + 47) < ListW + 47 && uint16_t(y - winY0 + 47) < ListH + 47;
 }
 
 static void addDrawItem(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) {
-  if (x <= winX0 - 48 || x >= winX0 + ListW || y <= winY0 - 48 || y >= winY0 + ListH) return;
+  if (!inList(x, y)) return;
   // ponytail: a full list drops the rest. 48 items fit a crowded screen and its margin.
   if (drawCount == drawLimit) return;
   drawItems[drawCount] = { key, pic, frame, x, y };
@@ -191,13 +184,17 @@ static void addTop(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) 
   addDrawItem(key, pic, frame, x, y);
 }
 
+// The top of tall tile (c, r) into the draw list.
+static __attribute__((noinline)) void addTileTop(uint8_t c, uint8_t r) {
+  addTop((c + r) * 4, AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
+}
+
 // A unit or the cursor stands right behind tile (c, r): draw the tile's tree or mountain top again.
 // Not in fog: a fogged top is never drawn again (no dark tops since 2026-11-28, 416 bytes), so what stands
 // behind it shows over it.
 static void addFront(uint8_t c, uint8_t r) {
-  uint16_t bit = r * 32 + c;
-  if (c >= mapW || r >= mapH || !(tallBits[bit / 8] & (1 << (bit & 7))) || isFog(c, r)) return;
-  addTop((c + r) * 4, AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
+  if (c >= mapW || r >= mapH || !bitAt(tallBits, r * 32 + c) || isFog(c, r)) return;
+  addTileTop(c, r);
 }
 
 // Tiles with a unit in the list area, for the building tops. Kept at the end of the screen buffer while
@@ -206,10 +203,13 @@ constexpr uint8_t MaxStanding = 24;
 static uint8_t *standing() { return arduboy.getBuffer() + WIDTH * HEIGHT / 8 - 2 * MaxStanding; }
 uint8_t standCount;
 
-static bool hasStanding(uint8_t c, uint8_t r) {
+// A unit stands right behind tile (c, r): on (c-1, r), (c, r-1) or (c-1, r-1).
+static bool standsBehind(uint8_t c, uint8_t r) {
   uint8_t *stand = standing();
-  for (uint8_t i = 0; i < standCount; i++)
-    if (stand[i] == c && stand[MaxStanding + i] == r) return true;
+  for (uint8_t i = 0; i < standCount; i++) {
+    uint8_t dc = c - stand[i], dr = r - stand[MaxStanding + i];
+    if (dc < 2 && dr < 2 && (dc | dr)) return true;
+  }
   return false;
 }
 
@@ -226,9 +226,10 @@ static void prepareList() {
   for (uint8_t side = 0; side < 2; side++)
     for (uint8_t i = 0; i < match.unitCount[side]; i++) {
       AWUnit &u = unitOf(side, i);
-      if ((walking && side == selSide && i == selUnit) || (side == hideSide && i == hideUnit)) continue;
+      if (walking && side == selSide && i == selUnit) continue;
       int8_t c = u.c, r = u.r;
-      if (c + r < sLo || c + r > sHi || c - r < dLo || c - r > dHi) continue;
+      int8_t s = c + r, d = c - r;   // small numbers: 8-bit compares
+      if (s < sLo || s > sHi || d < dLo || d > dHi) continue;
       if (side != viewer && isFog(c, r)) continue;   // hidden in the fog
       // unit bottom 6 pixels below the diamond center
       uint8_t before = drawCount;
@@ -242,8 +243,7 @@ static void prepareList() {
     }
   // Only the buildings on the diagonals near the area. A building picture may sit up to a tile off its tile.
   int16_t s = (winY0 - 48 - 24) / 12;
-  FX::seekData(mapFirstBuilding + max(s, 0));
-  uint8_t i = FX::readEnd();
+  uint8_t i = fxPeek(mapFirstBuilding + max(s, 0));
   uint8_t sEnd = (winY1 + 24) / 12;
   seekBuilding(i);
   for (; i < buildingCount; i++) {
@@ -254,14 +254,14 @@ static void prepareList() {
     uint8_t top = kb == 0x20 ? 5 : kind;   // player 2's HQ has its own picture, after the 5 kinds (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
-    if (x <= winX0 - 48 || x >= winX1 || y <= winY0 - 48 || y >= winY1) continue;
+    if (!inList(x, y)) continue;
     // ponytail: past 8 buildings in the area, the cursor gets no building tops. A screen shows about 6.
     if (nearCount < MaxNear) nearBuildings[nearCount++] = { c, r, top, x, y };
     AWBuilding &b = match.buildings[i];
     bool fog = isFog(c, r);
     if (b.owner && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Mark, b.owner - 1, x + 20, y + 34);   // at the front corner
     if (b.capture < fullCapture(kind) && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Bar, b.capture, tileX(c, r), tileY(c, r));
-    if (!fog && (hasStanding(c - 1, r) || hasStanding(c, r - 1) || hasStanding(c - 1, r - 1) || behindIs(c, r, true)))
+    if (!fog && (standsBehind(c, r) || behindIs(c, r, true)))
       addDrawItem((c + r) * 4, AWPic::Top, top, x, y);
   }
   FX::readEnd();
@@ -269,10 +269,9 @@ static void prepareList() {
   for (int8_t s = max(sLo, 0); s <= min(sHi, int8_t(mapW + mapH - 2)); s++)
     for (int8_t d = dLo + ((dLo ^ s) & 1); d <= dHi; d += 2) {
       int8_t c = (s + d) >> 1, r = (s - d) >> 1;
-      uint16_t bit = r * 32 + c;
-      if (c < 0 || r < 0 || c >= int8_t(mapW) || r >= int8_t(mapH) || !(tallBits[bit / 8] & (1 << (bit & 7)))) continue;
+      if (uint8_t(c) >= mapW || uint8_t(r) >= mapH || !bitAt(tallBits, r * 32 + c)) continue;
       if (isFog(c, r) || !behindIs(c, r, true)) continue;
-      addTop((c + r) * 4, AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
+      addTileTop(c, r);
     }
   memset(standing(), 0, 2 * MaxStanding);
   listCount = drawCount;
@@ -285,7 +284,8 @@ static void addFronts(uint8_t c, uint8_t r) {
   addFront(c + 1, r + 1);
   for (uint8_t i = 0; i < nearCount; i++) {
     AWNearBuilding &b = nearBuildings[i];
-    if (((b.c == c + 1 && b.r == r) || (b.c == c && b.r == r + 1) || (b.c == c + 1 && b.r == r + 1)) && !isFog(b.c, b.r))
+    uint8_t dc = b.c - c, dr = b.r - r;   // (1, 0), (0, 1) or (1, 1)
+    if (dc < 2 && dr < 2 && (dc | dr) && !isFog(b.c, b.r))
       addTop((b.c + b.r) * 4, AWPic::Top, b.top, b.x, b.y);
   }
 }
@@ -332,19 +332,28 @@ static bool underShop(int16_t x, int16_t y, uint8_t w) {
 constexpr uint24_t UnitSheetSize = unitsB - unitsA;
 static_assert(unitsADone - unitsB == UnitSheetSize && unitsBDone - unitsADone == UnitSheetSize, "unit sheets out of order in fxdata.txt");
 
-static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, uint8_t frame, uint8_t plane) {
+static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, uint8_t frame) {
   // graysprite pictures: 4 size bytes first, a frame per layer for each picture
-  SpritesU::drawBasic(x, y, w, h, image + 4, frame * Planes + plane, SpritesU::MODE_PLUSMASKFX);
+  SpritesU::drawBasic(x, y, w, h, image + 4, frame * Planes + arduboy.currentPlane(), SpritesU::MODE_PLUSMASKFX);
 }
 
-AW_FAST static void drawMap() {
+// A picture cut to its pixels (a top, an arrow tile): entry of a place table, drawn at x, y.
+static __attribute__((noinline)) void drawPlaced(int16_t x, int16_t y, const AWTop *entry, uint24_t pictures) {
+  AWTop t;
+  memcpy_P(&t, entry, sizeof(t));
+  SpritesU::drawBasic(x + t.x, y + t.y, t.w, t.h, pictures + t.start, arduboy.currentPlane(), SpritesU::MODE_PLUSMASKFX);
+}
+// Map block bc, br of the 2 to 6 on screen.
+static __attribute__((noinline)) void drawBlock(uint8_t bc, uint8_t br) {
+  int16_t x = (blockC + bc) * 64 - camX, y = (blockR + br) * 64 - camY;
+  if (x < WIDTH && y < HEIGHT)
+    SpritesU::drawBasic(x, y, 64, 64, mapBlocks, blocks[br][bc] * Planes + arduboy.currentPlane(), SpritesU::MODE_OVERWRITEFX);
+}
+
+static void drawMap() {
   uint8_t plane = arduboy.currentPlane();
   for (uint8_t br = 0; br < 2; br++)
-    for (uint8_t bc = 0; bc < 3; bc++) {
-      int16_t x = (blockC + bc) * 64 - camX, y = (blockR + br) * 64 - camY;
-      if (x < WIDTH && y < HEIGHT)
-        SpritesU::drawBasic(x, y, 64, 64, mapBlocks, blocks[br][bc] * Planes + plane, SpritesU::MODE_OVERWRITEFX);
-    }
+    for (uint8_t bc = 0; bc < 3; bc++) drawBlock(bc, br);
   uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 3;   // step: units' idle, all together
   drawTiles(plane, 0, true);   // the fog
   if (rangeOn) drawTiles(plane, phase, false);
@@ -362,18 +371,18 @@ AW_FAST static void drawMap() {
         SpritesU::drawBasic(x + t.x, y + t.y, t.w, t.h, mapTops + t.start, plane, SpritesU::MODE_PLUSMASKFX);
         break;
       }
-      case AWPic::Cursor: drawFX(x, y, 48, 24, cursor, d.frame, plane); break;
-      case AWPic::Mark:   drawFX(x, y, 8, 8, marks, d.frame, plane); break;
+      case AWPic::Cursor: drawFX(x, y, 48, 24, cursor, d.frame); break;
+      case AWPic::Mark:   drawFX(x, y, 8, 8, marks, d.frame); break;
       case AWPic::Bar: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip
         uint24_t sheet = unitsA;
         for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA); n; n--) sheet += UnitSheetSize;
         // 16 frames per kind: 4 facings of 4 idle steps (done units: 4 equal steps)
-        drawFX(x, y, 24, 24, sheet, kind * 16 + (pic & 0x30) / 4 + step, plane);
+        drawFX(x, y, 24, 24, sheet, kind * 16 + (pic & 0x30) / 4 + step);
         break;
       }
     }
-    if (pic & PicFortified) drawFX(x, y + 15, 24, 8, sandbags, 0, plane);
+    if (pic & PicFortified) drawFX(x, y + 15, 24, 8, sandbags, 0);
   }
   // A hurt unit shows its health at its bottom right, over everything, so a unit in front can not
   // hide it. Only where the number fits on screen: the letters do not clip.
@@ -397,30 +406,30 @@ AW_FAST static void drawMap() {
 // 2 pixels per picture, 4 after holding the D-pad for half a second.
 static void panCamera() {
   static uint8_t held;
-  if (!arduboy.anyPressed(LEFT_BUTTON | RIGHT_BUTTON | UP_BUTTON | DOWN_BUTTON)) held = 0;
+  uint8_t b = Arduboy2Base::currentButtonState;   // the buttons as this picture read them
+  if (!(b & (LEFT_BUTTON | RIGHT_BUTTON | UP_BUTTON | DOWN_BUTTON))) held = 0;
   else if (held < PicturesPerSecond / 2) held++;
   uint8_t speed = held < PicturesPerSecond / 2 ? 2 : 4;
-  if (arduboy.pressed(LEFT_BUTTON)) camX -= speed;
-  if (arduboy.pressed(RIGHT_BUTTON)) camX += speed;
-  if (arduboy.pressed(UP_BUTTON)) camY -= speed;
-  if (arduboy.pressed(DOWN_BUTTON)) camY += speed;
+  if (b & LEFT_BUTTON) camX -= speed;
+  if (b & RIGHT_BUTTON) camX += speed;
+  if (b & UP_BUTTON) camY -= speed;
+  if (b & DOWN_BUTTON) camY += speed;
 }
+
+static __attribute__((noinline)) int16_t clampTo(int16_t v, int16_t top) { return v < 0 ? 0 : v > top ? top : v; }
 
 // Once per picture, after the camera moved: blocks, cursor and draw list.
 static void updateMapView() {
-  camX = constrain(camX, 0, (mapW + mapH) * 24 - WIDTH);
-  camY = constrain(camY, 0, (mapW + mapH) * 12 + 24 - HEIGHT);
+  int16_t span = (mapW + mapH) * 12;
+  camX = clampTo(camX, 2 * span - WIDTH);
+  camY = clampTo(camY, span + 24 - HEIGHT);
   uint8_t lastC = cursorC, lastR = cursorR;
   bool wasOn = cursorOn;
   findCursor();
-  static int16_t lastCamX = -1, lastCamY;
-  bool moved = camX != lastCamX || camY != lastCamY;
-  lastCamX = camX;
-  lastCamY = camY;
-  if (moved) prepareBlocks();
+  if (mapChanged || uint8_t(camX / 64) != blockC || uint8_t(camY / 64) != blockR) prepareBlocks();   // only when the screen reaches a new block
   // The units' part of the draw list only when the camera left its area or units changed.
   if (mapChanged) prepareTopBar();   // whatever the bar shows changes together with the map
-  if (mapChanged || abs(camX - winX0 - ListMargin) > ListMargin || abs(camY - winY0 - ListMargin) > ListMargin) {
+  if (mapChanged || uint16_t(camX - winX0) > 2 * ListMargin || uint16_t(camY - winY0) > 2 * ListMargin) {
     prepareList();
     prepareCursor();
   } else if (walking || cursorC != lastC || cursorR != lastR || cursorOn != wasOn) prepareCursor();

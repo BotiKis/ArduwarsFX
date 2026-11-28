@@ -12,6 +12,8 @@ LOCA_yourTurn    = string 'YOUR TURN'
 LOCA_enemyTurn   = string 'ENEMY TURN'
 LOCA_youWin      = string 'YOU WIN'
 LOCA_youLose     = string 'YOU LOSE'
+// The AI's side in the battle scene
+LOCA_computer    = string 'COMPUTER'
 
 // End turn box. The number of units that can still act stands in front of LEFT.
 LOCA_unitsLeft   = string ' LEFT'

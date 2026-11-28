@@ -11,6 +11,9 @@
 uint8_t fogBits[MaxMapSize * MaxMapSize / 8];   // bit r*32 + c
 
 const uint8_t bitOf[8] PROGMEM = { 1, 2, 4, 8, 16, 32, 64, 128 };
+// Bit i of a bit array, and setting it. Shared calls (noinline).
+static __attribute__((noinline)) bool bitAt(const uint8_t *bits, uint16_t i) { return bits[i >> 3] & pgm_read_byte(bitOf + (i & 7)); }
+static __attribute__((noinline)) void setBit(uint8_t *bits, uint16_t i) { bits[i >> 3] |= pgm_read_byte(bitOf + (i & 7)); }
 const uint8_t maskFrom[8] PROGMEM = { 0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80 };   // from bit i up
 
 // Called a lot per layer: kept small and inline. Off the map counts as fog.

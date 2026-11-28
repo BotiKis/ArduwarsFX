@@ -15,6 +15,8 @@
 // The SOUND switch mutes both pins (arduboy.audio), the music runs on silently.
 
 #include <Arduboy2.h>
+#include <ArduboyFX.h>
+#include "fxdata/fxdata.h"
 #include "AWSounds.h"
 
 // Note names, from e3 up to a5 ("s" is sharp). R is a rest.
@@ -40,104 +42,21 @@ const uint16_t pitches[] PROGMEM = {
 enum : uint8_t { L16, L8, L8d, L4, L4d, L2, L2d, L1 };
 const uint8_t lengths[] PROGMEM = {1, 2, 3, 4, 6, 8, 12, 16};
 
-// One note is one byte: pitch and length. A 0 byte ends the list,
-// so a rest is never a sixteenth long.
-#define N(pitch, length) uint8_t((pitch) << 3 | (length))
+// One note is one byte: pitch * 8 + length. A 0 byte ends a tune, so a rest is never a sixteenth long.
 
-// Our own music, in D minor, a military march. Both themes share one motif:
-// "da-da DA-da DA DA", climbing from A to F, then falling back to D.
-
-// The menu theme: the motif on the tune, over a galloping bass with a snare.
-// 12 bars: motif, answer, motif higher, answer, a calm part.
-const uint8_t themeMelody[] PROGMEM = {
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
-  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
-  N(g5,L8d), N(f5,L16), N(e5,L8), N(cs5,L8), N(a4,L2),
-  N(d5,L8d), N(d5,L16), N(f5,L8d), N(f5,L16), N(g5,L4), N(a5,L4),
-  N(g5,L8d), N(f5,L16), N(e5,L8), N(c5,L8), N(f5,L2),
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
-  N(e5,L8d), N(d5,L16), N(cs5,L8), N(e5,L8), N(a4,L2),
-  N(f4,L4), N(a4,L4), N(d5,L2),
-  N(e4,L4), N(g4,L4), N(c5,L2),
-  N(d4,L4), N(f4,L4), N(as4,L2),
-  N(cs5,L4d), N(e5,L8), N(a4,L2),
-  0
+// The notes live on the FX chip: fxdata/tunes.txt, made by tools/tunes.py from Assets/Music/tunes.txt
+// (353 bytes less in the game). A voice keeps its place as a number counted from `tunes`, 0 is silent.
+// soundStep reads a note with an FX read, so sendLayer must never run while another FX read is open.
+#define TUNE(name) uint16_t((name) - tunes)
+// Short sounds, in the order of the Sound names in AWSounds.h. They come first in tunes.txt: one byte each.
+const uint8_t sounds[] PROGMEM = {
+  TUNE(soundConfirm), TUNE(soundBack), TUNE(soundHit), TUNE(soundDestroyed), TUNE(soundThump), TUNE(soundCaptured)
 };
-// The bass gallops on each chord's root and its octave, with a snare on beats 2 and 4.
-// Chords, one per bar: D C D A | Bb F D A | D C Bb A
-const uint8_t themeBass[] PROGMEM = {
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
-  N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c5,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c5,L8),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a4,L8), N(a3,L8), N(a3,L8), N(SN,L8), N(a4,L8),
-  N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as4,L8), N(as3,L8), N(as3,L8), N(SN,L8), N(as4,L8),
-  N(f3,L8), N(f3,L16), N(f3,L16), N(SN,L8), N(f4,L8), N(f3,L8), N(f3,L8), N(SN,L8), N(f4,L8),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a4,L8), N(a3,L8), N(a3,L8), N(SN,L8), N(a4,L8),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(d5,L8),
-  N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c5,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c5,L8),
-  N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as4,L8), N(as3,L8), N(as3,L8), N(SN,L8), N(as4,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a4,L8), N(a3,L8), N(a3,L8), N(SN,L8), N(a4,L8),
-  0
-};
-
-// The game theme: only the deep bass, so it does not pull you out of your turn.
-// The motif plays low, then the bass marches with a soft drum. 12 bars.
-const uint8_t gameBass[] PROGMEM = {
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
-  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8),
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
-  N(g5,L8d), N(f5,L16), N(e5,L8), N(cs5,L8), N(a4,L2),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8),
-  N(d4,L8d), N(d4,L16), N(f4,L8d), N(f4,L16), N(g4,L4), N(a4,L4),
-  N(g4,L8d), N(f4,L16), N(e4,L8), N(c4,L8), N(f4,L2),
-  N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L8), N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(f3,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8),
-  0
-};
-
-// The end tunes start with the motif.
-// The win turns it to D major, climbs over B flat and C, and holds a high A over a snare roll.
-const uint8_t winMelody[] PROGMEM = {
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
-  N(d5,L8d), N(d5,L16), N(f5,L4), N(e5,L8d), N(e5,L16), N(g5,L4),
-  N(fs5,L8d), N(fs5,L16), N(a5,L2d),
-  0
-};
-const uint8_t winBass[] PROGMEM = {
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(a3,L8),
-  N(as3,L8), N(as3,L8), N(SN,L8), N(as3,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8),
-  N(d4,L8), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(d4,L2),
-  0
-};
-// The loss breaks off after the motif and sighs down to a low D.
-// It plays slower, at the game theme's speed.
-const uint8_t loseMelody[] PROGMEM = {
-  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(c5,L2),
-  N(as4,L4), N(a4,L4), N(f4,L4), N(e4,L4),
-  N(d4,L2),
-  0
-};
-const uint8_t loseBass[] PROGMEM = {
-  N(d4,L2), N(a3,L2), N(as3,L2), N(a3,L2), N(d4,L2),
-  0
-};
-
-// Short sounds, in the order of the Sound names in AWSounds.h.
-// A sixteenth is 1.5 layers here (15 ms). The tune voice reaches down to b3.
-const uint8_t soundConfirm[] PROGMEM   = { N(e5,L16), N(a5,L16), 0 };
-const uint8_t soundBack[] PROGMEM      = { N(a4,L16), N(e4,L16), 0 };
-const uint8_t soundHit[] PROGMEM       = { N(c5,L16), N(g4,L16), N(d4,L16), N(b3,L16), 0 };
-const uint8_t soundDestroyed[] PROGMEM = { N(a4,L4), N(f4,L4), N(d4,L4), N(b3,L2), 0 };
-const uint8_t soundThump[] PROGMEM     = { N(b3,L8), 0 };
-const uint8_t soundCaptured[] PROGMEM  = { N(d5,L8), N(fs5,L8), N(a5,L4), 0 };
-const uint8_t * const sounds[] PROGMEM = {
-  soundConfirm, soundBack, soundHit, soundDestroyed, soundThump, soundCaptured
-};
+static_assert(TUNE(soundCaptured) < 256, "the beeps must come first in fxdata/tunes.txt");
+static uint8_t nextNote(uint16_t at){
+  FX::seekData(tunes + at);
+  return FX::readEnd();
+}
 constexpr uint8_t SoundUnit = 12;
 
 // Eighths of a layer (10 ms) per sixteenth. 91 is 132 beats a minute, 107 is 112.
@@ -150,8 +69,8 @@ constexpr uint8_t SnareTicks = 40;
 constexpr uint8_t SoftTicks = 30;
 
 struct Voice {
-  const uint8_t *pos;  // next note, nullptr when the voice is silent
-  const uint8_t *loop; // where to go on at the end, nullptr to stop
+  uint16_t pos;        // next note, counted from `tunes` on the FX chip, 0 when the voice is silent
+  uint16_t loop;       // where to go on at the end, 0 to stop
   uint8_t unit;        // eighths of a layer per sixteenth
   uint8_t ticks;       // eighths of a layer left in this sixteenth
   uint8_t left;        // sixteenths left in this note
@@ -259,11 +178,11 @@ void soundStep(){
     }
     v.ticks += v.unit - Step; // the rest carries over, so the tempo stays exact
     if (--v.left) continue;
-    uint8_t note = pgm_read_byte(v.pos++);
+    uint8_t note = nextNote(v.pos++);
     if (!note){
       v.pos = v.loop;
       if (!v.pos) { setPitch(i, 0); continue; }
-      note = pgm_read_byte(v.pos++);
+      note = nextNote(v.pos++);
     }
     v.left = pgm_read_byte(lengths + (note & 7));
     setPitch(i, note >> 3);
@@ -271,7 +190,7 @@ void soundStep(){
   interrupts();
 }
 
-static void startVoice(uint8_t i, const uint8_t *notes, const uint8_t *loop, uint8_t unit){
+static void startVoice(uint8_t i, uint16_t notes, uint16_t loop, uint8_t unit){
   noInterrupts();
   Voice &v = voices[i];
   v.pos = notes;
@@ -293,29 +212,29 @@ void soundBegin(){
 }
 
 void playMenuTheme(){
-  if (voices[0].loop == themeMelody) return;
+  if (voices[0].loop == TUNE(themeMelody)) return;
   quietBass = false;
   TIMSK3 = 0;
-  startVoice(0, themeMelody, themeMelody, MenuTempo);
-  startVoice(1, themeBass, themeBass, MenuTempo);
+  startVoice(0, TUNE(themeMelody), TUNE(themeMelody), MenuTempo);
+  startVoice(1, TUNE(themeBass), TUNE(themeBass), MenuTempo);
 }
 
 void playGameTheme(){
   // stop the menu bass on pin 1 first, then the bass moves to pin 2 at half volume
-  startVoice(1, nullptr, nullptr, GameTempo);
+  startVoice(1, 0, 0, GameTempo);
   quietBass = true;
-  startVoice(0, nullptr, nullptr, GameTempo);
-  startVoice(1, gameBass, gameBass, GameTempo);
+  startVoice(0, 0, 0, GameTempo);
+  startVoice(1, TUNE(gameBass), TUNE(gameBass), GameTempo);
 }
 
 void playSound(uint8_t sound){
-  startVoice(2, (const uint8_t *)pgm_read_ptr(sounds + sound), nullptr, SoundUnit);
+  startVoice(2, pgm_read_byte(sounds + sound), 0, SoundUnit);
 }
 
 void playEndTune(bool won){
   uint8_t tempo = won ? MenuTempo : GameTempo;
   quietBass = false;
   TIMSK3 = 0;
-  startVoice(0, won ? winMelody : loseMelody, nullptr, tempo);
-  startVoice(1, won ? winBass : loseBass, nullptr, tempo);
+  startVoice(0, won ? TUNE(winMelody) : TUNE(loseMelody), 0, tempo);
+  startVoice(1, won ? TUNE(winBass) : TUNE(loseBass), 0, tempo);
 }
