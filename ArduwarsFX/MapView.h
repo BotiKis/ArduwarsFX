@@ -403,15 +403,13 @@ static void drawMap() {
 }
 
 // Once per picture: the D-pad pans the camera freely, the cursor is the tile under the screen center.
-// 2 pixels per picture, 4 after holding the D-pad for half a second.
+// 2 pixels per picture, 4 while A is held (as in Arduwars 1.1).
 static void panCamera() {
-  static uint8_t held;
   uint8_t b = Arduboy2Base::currentButtonState;   // the buttons as this picture read them
-  if (!(b & (LEFT_BUTTON | RIGHT_BUTTON | UP_BUTTON | DOWN_BUTTON))) held = 0;
-  else if (held < PicturesPerSecond / 2) held++;
-  uint8_t speed = held < PicturesPerSecond / 2 ? 2 : 4;
+  uint8_t speed = b & A_BUTTON ? 4 : 2;
   if (b & LEFT_BUTTON) camX -= speed;
   if (b & RIGHT_BUTTON) camX += speed;
+  if (b & (LEFT_BUTTON | RIGHT_BUTTON)) speed >>= 1;   // a diagonal runs 2 across, 1 down: along the tile edges, about as fast as straight
   if (b & UP_BUTTON) camY -= speed;
   if (b & DOWN_BUTTON) camY += speed;
 }

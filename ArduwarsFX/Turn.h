@@ -2,7 +2,7 @@
 // A turn, hot seat for 2 players on one device. Buttons: B confirms, A goes back.
 // - Free cursor: B on an own unit that can still act selects it, B anywhere else opens End Turn.
 // - Selected: the range and the arrow show. B on a tile in range walks there (or stays), then the unit
-//   menu: Wait ends the unit's turn, Cancel (or A) puts it back. A drops the selection.
+//   menu: Wait ends the unit's turn, Cancel (or A in the menu) puts it back and drops the selection. On the map A held pans faster.
 // - End Turn: "N LEFT" jumps to a unit that can still act. END TURN wipes the map out, shows the
 //   next player on black, and wipes in that player's view.
 // Boxes, the walk and the wipe run their own loops: draw a layer, send it, think once per picture.
@@ -579,7 +579,7 @@ static void unitMenu(bool ambushed) {
       break;
     }
     if (canCancel && chosen == n - 1) {
-      // Cancel: back to where it stood, still selected.
+      // Cancel: back to where it stood, the selection drops (A is the fast pan on the map, as in Arduwars 1.1).
       refog(startC, startR);
       refog(u.c, u.r);
       u.c = startC;
@@ -588,10 +588,7 @@ static void unitMenu(bool ambushed) {
       setHigh(u);
       centerOn(startC, startR);
       updateMapView();
-      floodRange();   // the targets took the range bits
-      cursorShown = true;
-      prepareCursor();
-      return;
+      break;
     }
     u.moved = 1;
     u.fortified |= canFortify;
@@ -771,7 +768,6 @@ static void updateTurn() {
 #ifdef AW_MEASURE
   if (arduboy.justPressed(A_BUTTON)) { nextTestView(); return; }
 #endif
-  if (arduboy.justPressed(A_BUTTON) && turn == AWTurn::Selected) { playSound(SoundBack); dropSelection(); }
   if (!arduboy.justPressed(B_BUTTON)) return;
   if (turn == AWTurn::Selected) {
     if (!cursorOn || !canStop(cursorC, cursorR)) return;
