@@ -117,7 +117,7 @@ static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) 
 // of the 160x64 scene, the screen shows the middle 128 columns. Hold the D-pad and the layers glide that way,
 // each its own distance (titleLean, less up and down), let go and they glide back. The two dust layers
 // around the troops also drift on their own.
-// A blinking white PRESS B with a black edge sits in the middle at the bottom.
+// A blinking white PRESS B on a black strip sits in the middle at the bottom.
 static const int8_t titleLean[] PROGMEM = {-6, 3, 4, 7, 10, 16, 16, 0};   // pixels at full lean, minus: against the pad
 static const int8_t titleLeanY[] PROGMEM = {-2, 2, 1, 2, 3, 5, 5, 0};      // the same up and down
 // Drifting layers: pictures per pixel, 0 stands still. They repeat every 160 columns.
@@ -152,22 +152,12 @@ AW_FAST static void drawPixels(uint24_t at, int16_t dx, int8_t dy, uint8_t plane
   FX::readEnd();
 }
 
-// Not copied into main (noinline): its letters buffer would sit on the stack for the whole game (68 bytes).
-static __attribute__((noinline)) void startScreen() {
+static void startScreen() {
   constexpr uint8_t pressX = (WIDTH - 7 * 5 + 1) / 2;   // PRESS B is 7 letters
   int8_t lean = 0, leanY = 0;   // -64 to 64
   int8_t logoY = -24, logoSpeed = 0;
   uint8_t logoWait = 30;        // pictures
   uint16_t drift = 0;   // counts pictures, 0 to 1279 (160 times 8 and 2)
-  // PRESS B's letters, printed once: the bottom 16 rows of each column, from 2 columns left of the text on.
-  // Printing the black edge as 8 more copies took 1.4 ms per layer.
-  uint16_t letters[39];
-  memset(arduboy.getBuffer(), 0, WIDTH * HEIGHT / 8);
-  textWhite = true;
-  printAt(pressX, 56, TX(LOCA_pressB));
-  textWhite = false;
-  uint8_t *bottom = arduboy.getBuffer() + 6 * WIDTH + pressX - 2;
-  for (uint8_t i = 0; i < 39; i++) letters[i] = bottom[i] | bottom[i + WIDTH] << 8;
   while (true) {
     uint8_t plane = arduboy.currentPlane();
     for (uint8_t i = 0; i < TitleLayers; i++) {
@@ -187,11 +177,11 @@ static __attribute__((noinline)) void startScreen() {
       }
       SpritesU::drawBasic(x, y, t.w, t.h, titleLayers + t.start, plane, mode);
     }
-    if (pictureCount & 32) for (uint8_t i = 1; i < 38; i++) {   // blinks: the letters in white, the pixels around them black
-      uint16_t near = letters[i - 1] | letters[i] | letters[i + 1];
-      uint16_t pixels = (bottom[i] | bottom[i + WIDTH] << 8) & ~(near | near << 1 | near >> 1) | letters[i];
-      bottom[i] = pixels;
-      bottom[i + WIDTH] = pixels >> 8;
+    if (pictureCount & 32) {   // blinks: white letters on a black strip
+      SpritesU::fillRect(pressX - 2, 55, 38, 6, 0);
+      textWhite = true;
+      printAt(pressX, 56, TX(LOCA_pressB));
+      textWhite = false;
     }
     if (!sendLayer()) continue;
     glide(lean, arduboy.pressed(RIGHT_BUTTON) ? FullLean : arduboy.pressed(LEFT_BUTTON) ? -FullLean : 0);

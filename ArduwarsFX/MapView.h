@@ -40,9 +40,7 @@ bool walking;
 uint8_t walkC, walkR;                       // the tile it walks into
 int16_t walkX, walkY;                       // its picture on the map picture
 
-// A fight: the cursor shows on both tiles while fightOn. A unit hidden while it flickers out.
-bool fightOn;
-uint8_t fightC[2], fightR[2];
+// A unit hidden while it flickers out.
 uint8_t hideSide = 255, hideUnit;
 
 // In Turn.h: the letters, for the health number, and the top bar over the map.
@@ -50,7 +48,7 @@ extern int16_t printX, printY;
 static void printChar(char c);
 static void drawTopBar();
 static void prepareTopBar();
-AW_FAST static void drawBadge(int16_t x, int16_t y, uint8_t health);
+static void drawBadge(int16_t x, int16_t y, uint8_t health);
 constexpr uint8_t CenterY = (HEIGHT + 7) / 2;   // middle of the map below the top bar
 
 // In Rules.h: the selected unit, and the move range and the movement arrow, drawn under the units.
@@ -71,8 +69,8 @@ static void drawArrow(uint8_t plane);
 uint16_t blocks[2][3];
 uint8_t blockC, blockR;   // first block column and row on screen
 
-// DarkTop: a top in fog. Bar: capture points left of a building, frame = points.
-enum class AWPic : uint8_t { Top, DarkTop, Cursor, Mark, Bar, UnitA, UnitB, UnitADone, UnitBDone };
+// Bar: capture points left of a building, frame = points.
+enum class AWPic : uint8_t { Top, Cursor, Mark, Bar, UnitA, UnitB, UnitADone, UnitBDone };
 constexpr uint8_t PicFortified = 0x80;   // added to a unit's pic: sandbags at its feet. Bits 4-5: its facing.
 struct AWDrawItem {
   uint8_t key;            // draw order: diagonal c+r times 4, then top 0, mark 1, cursor 2, unit 3
@@ -193,13 +191,13 @@ static void addTop(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) 
   addDrawItem(key, pic, frame, x, y);
 }
 
-static AWPic topPic(uint8_t c, uint8_t r) { return isFog(c, r) ? AWPic::DarkTop : AWPic::Top; }
-
 // A unit or the cursor stands right behind tile (c, r): draw the tile's tree or mountain top again.
+// Not in fog: a fogged top is never drawn again (no dark tops since 2026-11-28, 416 bytes), so what stands
+// behind it shows over it.
 static void addFront(uint8_t c, uint8_t r) {
   uint16_t bit = r * 32 + c;
-  if (c >= mapW || r >= mapH || !(tallBits[bit / 8] & (1 << (bit & 7)))) return;
-  addTop((c + r) * 4, topPic(c, r), (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
+  if (c >= mapW || r >= mapH || !(tallBits[bit / 8] & (1 << (bit & 7))) || isFog(c, r)) return;
+  addTop((c + r) * 4, AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
 }
 
 // Tiles with a unit in the list area, for the building tops. Kept at the end of the screen buffer while
@@ -263,19 +261,18 @@ static void prepareList() {
     bool fog = isFog(c, r);
     if (b.owner && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Mark, b.owner - 1, x + 20, y + 34);   // at the front corner
     if (b.capture < fullCapture(kind) && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Bar, b.capture, tileX(c, r), tileY(c, r));
-    if (hasStanding(c - 1, r) || hasStanding(c, r - 1) || hasStanding(c - 1, r - 1) || behindIs(c, r, !fog))
-      addDrawItem((c + r) * 4, fog ? AWPic::DarkTop : AWPic::Top, top, x, y);
+    if (!fog && (hasStanding(c - 1, r) || hasStanding(c, r - 1) || hasStanding(c - 1, r - 1) || behindIs(c, r, true)))
+      addDrawItem((c + r) * 4, AWPic::Top, top, x, y);
   }
   FX::readEnd();
-  // Fog edge: a seen tree or mountain stays bright over the fog behind it, one in fog stays dark over seen tiles.
+  // Fog edge: a seen tree or mountain stays bright over the fog behind it.
   for (int8_t s = max(sLo, 0); s <= min(sHi, int8_t(mapW + mapH - 2)); s++)
     for (int8_t d = dLo + ((dLo ^ s) & 1); d <= dHi; d += 2) {
       int8_t c = (s + d) >> 1, r = (s - d) >> 1;
       uint16_t bit = r * 32 + c;
       if (c < 0 || r < 0 || c >= int8_t(mapW) || r >= int8_t(mapH) || !(tallBits[bit / 8] & (1 << (bit & 7)))) continue;
-      bool fog = isFog(c, r);
-      if (!behindIs(c, r, !fog)) continue;
-      addTop((c + r) * 4, fog ? AWPic::DarkTop : AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
+      if (isFog(c, r) || !behindIs(c, r, true)) continue;
+      addTop((c + r) * 4, AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
     }
   memset(standing(), 0, 2 * MaxStanding);
   listCount = drawCount;
@@ -288,8 +285,8 @@ static void addFronts(uint8_t c, uint8_t r) {
   addFront(c + 1, r + 1);
   for (uint8_t i = 0; i < nearCount; i++) {
     AWNearBuilding &b = nearBuildings[i];
-    if ((b.c == c + 1 && b.r == r) || (b.c == c && b.r == r + 1) || (b.c == c + 1 && b.r == r + 1))
-      addTop((b.c + b.r) * 4, topPic(b.c, b.r), b.top, b.x, b.y);
+    if (((b.c == c + 1 && b.r == r) || (b.c == c && b.r == r + 1) || (b.c == c + 1 && b.r == r + 1)) && !isFog(b.c, b.r))
+      addTop((b.c + b.r) * 4, AWPic::Top, b.top, b.x, b.y);
   }
 }
 
@@ -306,10 +303,6 @@ static void prepareCursor() {
     addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide + (u.facing << 4)), u.kind | u.health << 4, walkX, walkY);
     addFronts(walkC, walkR);
     addFronts(u.c, u.r);
-  }
-  for (uint8_t i = 0; fightOn && i < 2; i++) {
-    addDrawItem((fightC[i] + fightR[i]) * 4 + 2, AWPic::Cursor, 0, tileX(fightC[i], fightR[i]), tileY(fightC[i], fightR[i]) + 16);
-    addFronts(fightC[i], fightR[i]);
   }
   if (!cursorOn || !cursorShown) return;
   uint8_t c = cursorC, r = cursorR;
@@ -363,12 +356,10 @@ AW_FAST static void drawMap() {
     if (underShop(x, y, d.pic >= AWPic::Mark ? 24 : 48)) continue;   // tops and the cursor are 48 wide
     uint8_t pic = uint8_t(d.pic), kind = d.frame & 15;
     switch (AWPic(pic & 15)) {
-      case AWPic::Top:
-      case AWPic::DarkTop: {
+      case AWPic::Top: {
         AWTop t;
         memcpy_P(&t, &mapTopTable[d.frame], sizeof(t));
         SpritesU::drawBasic(x + t.x, y + t.y, t.w, t.h, mapTops + t.start, plane, SpritesU::MODE_PLUSMASKFX);
-        if (d.pic == AWPic::DarkTop) fogMask(x + t.x, y + t.y, t.w, t.h / 8, mapTops + t.start, plane);   // a top in fog
         break;
       }
       case AWPic::Cursor: drawFX(x, y, 48, 24, cursor, d.frame, plane); break;

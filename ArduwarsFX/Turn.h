@@ -59,25 +59,14 @@ AW_FAST static void printChar(char c) {
 }
 
 // The health badge of a hurt unit at screen x, y: a black box of 6x7, its inside of 5x6 at the bottom
-// right white, the digit in black. Straight into the buffer, the same in every layer.
-// It may hang 2 pixels off the left or top edge and 1 off the bottom.
-AW_FAST static void drawBadge(int16_t x, int16_t y, uint8_t health) {
-  char c = '0' + health;
-  const uint8_t *letter = TINYFONT_SPRITE + ((c - 32) / 2) * 4;
-  uint8_t top = y < 0 ? 0 : y, cut = top - y, down = pgm_read_byte(bitOf + (top & 7));
-  uint8_t *b = arduboy.getBuffer() + (top >> 3) * WIDTH + x;
-  uint16_t clear = uint8_t(0x7f >> cut) * down;
-  for (uint8_t i = 0; i < 6; i++, b++) {
-    if (x + i < 0) continue;
-    uint8_t white = i ? 0x7e : 0;   // column 0 is all black, the others are white below row 0
-    if (i >= 2) {
-      uint8_t bits = pgm_read_byte(letter + i - 2);
-      white &= ~((c & 1 ? bits >> 4 : bits & 15) << 2);
-    }
-    uint16_t set = uint8_t(white >> cut) * down;
-    b[0] = (b[0] & ~uint8_t(clear)) | uint8_t(set);
-    if (top < HEIGHT - 8) b[WIDTH] = (b[WIDTH] & ~uint8_t(clear >> 8)) | uint8_t(set >> 8);
-  }
+// right white, the digit in black. Made of two rectangles and a letter (208 bytes less than its own
+// drawing code, 0.12 ms more with 10 badges). The box may hang off the screen, the digit must fit.
+static void drawBadge(int16_t x, int16_t y, uint8_t health) {
+  SpritesU::fillRect(x, y, 6, 7, 0);
+  SpritesU::fillRect(x + 1, y + 1, 5, 6, 1);
+  printX = x + 2;
+  printY = y + 2;
+  printChar('0' + health);
 }
 
 // A text from the FX chip (fxdata/loca.txt) at x, y.
@@ -463,18 +452,7 @@ static void fight(uint8_t t) {
   d.facing = a.facing ^ 2;   // the other way
   a.moved = 1;
   rangeOn = cursorShown = false;
-  fightC[0] = d.c; fightR[0] = d.r;
-  fightC[1] = a.c; fightR[1] = a.r;
   refreshMap();
-  for (uint8_t f = 0; f < 60;) {
-    drawMap();
-    if (!sendLayer()) continue;
-    if (f++ % 10) continue;
-    fightOn = (f / 10) % 2 == 0;
-    prepareCursor();
-  }
-  fightOn = false;
-  prepareCursor();
   flash(3);
   uint8_t hit = rollDamage(damage(a, d));
   if (hit >= d.health) { destroyUnit(enemy, t); return; }

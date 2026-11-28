@@ -40,30 +40,3 @@ static inline __attribute__((always_inline)) uint8_t fxByte() {
   SPDR = 0;
   return v;
 }
-
-// Fogs the pixels under the mask of a picture on the FX chip (w wide, pages of 8 rows, a mask byte
-// after each picture byte) at screen x, y: a top in fog, drawn before.
-AW_FAST static void fogMask(int16_t x, int16_t y, uint8_t w, uint8_t pages, uint24_t addr, uint8_t plane) {
-  int16_t c0 = x < 0 ? -x : 0, c1 = min(int16_t(w), int16_t(WIDTH - x));
-  if (c0 >= c1) return;
-  uint8_t n = c1 - c0, mul = 1 << (y & 7);
-  int8_t page = y >> 3;
-  uint8_t *start = arduboy.getBuffer() + x + c0;
-  uint8_t pattern0 = fogPattern(x + c0, plane);
-  for (uint8_t p = 0; p < pages; p++, page++) {
-    bool lo = page >= 0 && page < 8, hi = mul != 1 && page >= -1 && page < 7;
-    if (!lo && !hi) continue;
-    uint8_t *b = start + page * 128;
-    uint8_t pattern = pattern0;
-    FX::seekData(addr + (uint16_t(p) * w + c0) * 2);
-    for (uint8_t i = n; i; i--, b++, pattern = ~pattern) {
-      fxByte();
-      uint8_t m = fxByte();
-      if (!m) continue;
-      uint16_t v = m * mul;
-      if (lo) b[0] &= ~(uint8_t(v) & pattern);
-      if (hi) b[128] &= ~(uint8_t(v >> 8) & pattern);
-    }
-    FX::readEnd();
-  }
-}
