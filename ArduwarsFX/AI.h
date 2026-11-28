@@ -38,8 +38,7 @@ static void aiLook() {
 }
 
 static uint8_t routeAt(uint24_t route, uint8_t c, uint8_t r) {
-  FX::seekData(route + r * mapW + c);
-  return FX::readEnd();
+  return gridByte(route, c, r);
 }
 
 // What attacking enemy e is worth to the selected unit (0: it can not hit it): the damage, 5 more when it
@@ -49,7 +48,7 @@ static uint8_t aiValue(AWUnit &e) {
   if (!v) return 0;
   if (v >= e.health) v += 5;
   uint8_t b = buildingAt(e.c, e.r);
-  if (b != 255 && ownerOf(b) == selSide + 1) v += bldKind ? 20 : 40;
+  if (b != 255 && mine(b)) v += bldKind ? 20 : 40;
   return v;
 }
 
@@ -77,11 +76,11 @@ static void aiGoal() {
       readBuilding(b);
       c = bldC;
       r = bldR;
-      if (ownerOf(b) == selSide + 1 || (bldKind && u.kind >= 3)) continue;
+      if (mine(b) || (bldKind && u.kind >= 3)) continue;
     }
     if (b != 255) {
       closeness = routeAt(routeOf(u.kind, b), u.c, u.r);
-      if (i < enemies && ownerOf(b) == selSide + 1 && closeness > FarAway - twoTurns) closeness += 128;
+      if (i < enemies && mine(b) && closeness > FarAway - twoTurns) closeness += 128;
     }
     if (closeness > best) { best = closeness; work.ai.goalC = c; work.ai.goalR = r; work.ai.goalB = b; }
   }
@@ -96,19 +95,19 @@ static void aiScoreTile(uint8_t c, uint8_t r) {
   uint8_t who = unitOn(c, r);
   if (who && (c != u.c || r != u.r) && (who == selSide + 1 || !hidden(enemy(unitAt(selSide ^ 1, c, r))))) return;
   // get closer to the goal along a real route (enemy units: straight), prefer cover
-  uint8_t closeness = work.ai.goalB == 255 ? FarAway - abs(c - work.ai.goalC) - abs(r - work.ai.goalR) : routeAt(routeOf(u.kind, work.ai.goalB), c, r);
+  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(routeOf(u.kind, work.ai.goalB), c, r);
   int16_t score = 4 * closeness + coverAt(c, r);
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
   // building that is not the AI's, not on it (in 1.1 a tank parked on the HQ and blocked the infantry),
   // and no unit stays on the AI's own shops (they blocked the buying on ISLANDS).
   uint8_t b = buildingAt(c, r);
-  if (b != 255 && (ownerOf(b) != selSide + 1 ? u.kind >= 3 : bldKind >= 2)) score -= 16;
-  else if (b != 255 && ownerOf(b) != selSide + 1) score += bldKind ? 200 : 1000;
+  if (b != 255 && (!mine(b) ? u.kind >= 3 : bldKind >= 2)) score -= 16;
+  else if (b != 255 && !mine(b)) score += bldKind ? 200 : 1000;
   // attack (units with reach over 1 only without moving)
   uint8_t tileTarget = 255, hit = 0;
   for (uint8_t i = 0; (reach == 1 || (c == startC && r == startR)) && i < enemyCount(); i++) {
     AWUnit &e = enemy(i);
-    if (hidden(e) || abs(e.c - c) + abs(e.r - r) > reach) continue;
+    if (hidden(e) || dist(e.c, e.r, c, r) > reach) continue;
     uint8_t v = aiValue(e);
     if (v > hit) { hit = v; tileTarget = i; }
   }
@@ -173,7 +172,7 @@ static void aiMove() {
   }
   // Ambushed: the plan is off. It attacks from where it stands (reach 1 only, it has moved), no capture.
   if (ambushed) {
-    dialog(LOCA_ambush);
+    dialog(TX(LOCA_ambush));
     memset(rangeBits, 0, sizeof(rangeBits));
     uint16_t i = uint8_t(u.r - rangeR) * RangeSize + uint8_t(u.c - rangeC);
     rangeBits[i / 8] |= pgm_read_byte(bitOf + (i & 7));
@@ -187,7 +186,7 @@ static void aiMove() {
     return;
   }
   uint8_t b = buildingAt(u.c, u.r);
-  if (!ambushed && u.kind < 3 && b != 255 && ownerOf(b) != selSide + 1) {
+  if (!ambushed && u.kind < 3 && b != 255 && !mine(b)) {
     aiShow(u.c, u.r);
     capture(b);
     return;
@@ -217,10 +216,10 @@ static void aiPlay() {
   // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3).
   // On ISLANDS it filled up on land units that could never leave its island.
   uint8_t hq = 0;
-  do readBuilding(hq); while ((bldKind || ownerOf(hq) == selSide + 1) && ++hq);
+  do readBuilding(hq); while ((bldKind || mine(hq)) && ++hq);
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
-    if (ownerOf(b) != selSide + 1 || bldKind < 2 || unitOn(bldC, bldR)) continue;
+    if (!mine(b) || bldKind < 2 || unitOn(bldC, bldR)) continue;
     uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);

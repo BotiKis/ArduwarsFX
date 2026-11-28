@@ -24,12 +24,12 @@ static void drawMenu() {
   drawFX(list.pinupX, 0, PinupW, 64, pinup, 0, plane);   // behind the plates
   // A plate per line (Assets/Sprites/plates_80x16.png): dark with white letters, the chosen one white
   // with black letters, slid out to the left and 1 pixel up. BACK plates carry a left chevron.
-  uint24_t next = list.first;
+  AWText next = list.first;
   for (uint8_t i = 0; i < list.count && i < list.top + MenuRows; i++) {
-    uint24_t text = next;
+    AWText text = next;
     next += textLength(text) + 1;
     if (i < list.top) continue;
-    if (text == LOCA_soundOn && !arduboy.audio.enabled()) text = LOCA_soundOff;
+    if (text == TX(LOCA_soundOn) && !arduboy.audio.enabled()) text = TX(LOCA_soundOff);
     bool chosen = i == list.chosen;
     uint8_t x = MenuX - (chosen ? list.slide : 0);
     uint8_t y = MenuY + MenuStep * (i - list.top) - (chosen && list.slide > 2);
@@ -44,7 +44,7 @@ static void drawMenu() {
 // The credits: the BACK plate (B or A goes back) and a white sheet under it, a name in black and its role
 // under it in dark gray, dotted lines between people. Up and down scroll a line. See LOCA_creditSheet.
 static void credits() {
-  list.first = LOCA_creditsBack;   // the menu screen with one line: BACK
+  list.first = TX(LOCA_creditsBack);   // the menu screen with one line: BACK
   list.count = 1;
   list.heading = 2;
   list.chosen = list.top = list.slide = 0;
@@ -56,12 +56,12 @@ static void credits() {
     SpritesU::fillRect(51, 29, 74, 32, 1);
     // Every line gets its row on the whole sheet (pos), shown from row 31 on, scrolled by `top`. Only whole
     // lines show. A name has 4 free rows under it, a role line 1. Between people: 8 free rows, the dots, 6 free rows.
-    uint24_t text = LOCA_creditSheet;
+    AWText text = TX(LOCA_creditSheet);
     uint8_t pos = 0;
     for (uint8_t i = 0; i < CreditRows; i++) {
-      uint24_t line = text;
+      AWText line = text;
       text += textLength(line) + 1;
-      FX::seekData(line);
+      seekText(line);
       bool role = FX::readPendingUInt8() == '~';
       FX::readEnd();
       if (!role && i) {
@@ -90,7 +90,7 @@ static void credits() {
 }
 
 // `count` texts from `first` on as a list on the menu screen. Returns the chosen line on B, -1 on A.
-static int8_t menu(uint8_t heading, uint24_t first, uint8_t count, int8_t chosen) {
+static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) {
   scene = AWScene::Menu;
   list.first = first;
   list.count = count;
@@ -152,7 +152,8 @@ AW_FAST static void drawPixels(uint24_t at, int16_t dx, int8_t dy, uint8_t plane
   FX::readEnd();
 }
 
-static void startScreen() {
+// Not copied into main (noinline): its letters buffer would sit on the stack for the whole game (68 bytes).
+static __attribute__((noinline)) void startScreen() {
   constexpr uint8_t pressX = (WIDTH - 7 * 5 + 1) / 2;   // PRESS B is 7 letters
   int8_t lean = 0, leanY = 0;   // -64 to 64
   int8_t logoY = -24, logoSpeed = 0;
@@ -163,7 +164,7 @@ static void startScreen() {
   uint16_t letters[39];
   memset(arduboy.getBuffer(), 0, WIDTH * HEIGHT / 8);
   textWhite = true;
-  printAt(pressX, 56, LOCA_pressB);
+  printAt(pressX, 56, TX(LOCA_pressB));
   textWhite = false;
   uint8_t *bottom = arduboy.getBuffer() + 6 * WIDTH + pressX - 2;
   for (uint8_t i = 0; i < 39; i++) letters[i] = bottom[i] | bottom[i + WIDTH] << 8;
@@ -217,7 +218,7 @@ static uint8_t titleScreens() {
     list.pinupX = -PinupW;
     int8_t chosen = 0;
     while (true) {
-      chosen = menu(0, LOCA_mainMenu, 4, chosen);
+      chosen = menu(0, TX(LOCA_mainMenu), 4, chosen);
       if (chosen < 0) break;   // back to the start screen
       if (chosen == 2) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
 #ifndef AW_MEASURE   // the measuring build has no room for the credits sheet (the speed test never opens it)
@@ -227,7 +228,7 @@ static uint8_t titleScreens() {
       FX::seekData(mapList);
       uint8_t maps = FX::readPendingUInt8();
       FX::readEnd();
-      int8_t map = menu(1, LOCA_mapsMenu, maps + 1, 1) - 1;   // BACK, then the maps: starts on the first map
+      int8_t map = menu(1, TX(LOCA_mapsMenu), maps + 1, 1) - 1;   // BACK, then the maps: starts on the first map
       if (map < 0) continue;
       wipe(false);
       return map + (chosen ? 0 : VsAI);
@@ -252,8 +253,8 @@ static void results() {
   rangeOn = arrowOn = false;
   cursorShown = true;
   prepareCursor();
-  uint24_t head = winner == 3 ? LOCA_draw : !hotSeat ? (winner == viewer + 1 ? LOCA_youWin : LOCA_youLose)
-                : winner == 1 ? LOCA_p1Wins : LOCA_p2Wins;
+  AWText head = winner == 3 ? TX(LOCA_draw) : !hotSeat ? (winner == viewer + 1 ? TX(LOCA_youWin) : TX(LOCA_youLose))
+                : winner == 1 ? TX(LOCA_p1Wins) : TX(LOCA_p2Wins);
   uint8_t held[2] = {};
   for (uint8_t i = 0; i < buildingCount; i++)
     if (ownerOf(i)) held[ownerOf(i) - 1]++;
@@ -261,11 +262,11 @@ static void results() {
   while (true) {
     drawMap();
     uint8_t top = drawBox(2, 9, WIDTH - 4, HEIGHT - 11, head);   // the same box as the shop: the panel starts at row 14
-    printAt(66, top + 5, LOCA_p1);
-    printAt(94, top + 5, LOCA_p2);
+    printAt(66, top + 5, TX(LOCA_p1));
+    printAt(94, top + 5, TX(LOCA_p2));
     drawScrollBar(119, top + 11, 7 * ResultsShown - 1, scroll, ResultRows - ResultsShown);   // next to the lines
     // the line names follow each other on the FX chip: one read for all
-    FX::seekData(LOCA_resultRows);
+    seekText(TX(LOCA_resultRows));
     for (uint8_t r = 0; r < ResultRows; r++) {
       bool shown = r >= scroll && r < scroll + ResultsShown;
       uint8_t y = top + 12 + 7 * (r - scroll);

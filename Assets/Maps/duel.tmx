@@ -23,15 +23,15 @@
 </data>
  </layer>
  <objectgroup id="2" name="Buildings">
-  <object id="1" gid="41" type="player1" x="168" y="120" width="48" height="48"/>
-  <object id="2" gid="43" type="player1" x="144" y="168" width="48" height="48"/>
-  <object id="3" gid="42" type="player1" x="192" y="168" width="48" height="48"/>
-  <object id="4" gid="41" type="player2" x="216" y="312" width="48" height="48"/>
-  <object id="5" gid="43" type="player2" x="216" y="264" width="48" height="48"/>
-  <object id="6" gid="42" type="player2" x="168" y="264" width="48" height="48"/>
-  <object id="7" gid="42" x="96" y="240" width="48" height="48"/>
-  <object id="8" gid="42" x="264" y="240" width="48" height="48"/>
-  <object id="9" gid="44" x="288" y="264" width="48" height="48"/>
-  <object id="10" gid="45" x="240" y="96" width="48" height="48"/>
+  <object id="1" gid="41" type="player1" x="168" y="120" width="48" height="64"/>
+  <object id="2" gid="43" type="player1" x="144" y="168" width="48" height="64"/>
+  <object id="3" gid="42" type="player1" x="192" y="168" width="48" height="64"/>
+  <object id="4" gid="46" type="player2" x="216" y="312" width="48" height="64"/>
+  <object id="5" gid="43" type="player2" x="216" y="264" width="48" height="64"/>
+  <object id="6" gid="42" type="player2" x="168" y="264" width="48" height="64"/>
+  <object id="7" gid="42" x="96" y="240" width="48" height="64"/>
+  <object id="8" gid="42" x="264" y="240" width="48" height="64"/>
+  <object id="9" gid="44" x="288" y="264" width="48" height="64"/>
+  <object id="10" gid="45" x="240" y="96" width="48" height="64"/>
  </objectgroup>
 </map>

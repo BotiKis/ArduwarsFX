@@ -17,7 +17,7 @@ struct AWUnit {
   uint8_t seen : 1;       // an enemy unit the AI has seen this turn
   uint8_t r : 5;          // grid row
   uint8_t high : 1;       // on a mountain or a building: sees 1 farther (setHigh in Rules.h)
-  uint8_t : 2;
+  uint8_t facing : 2;     // 0 front-right, 1 front-left, 2 back-left, 3 back-right: the step order of pathDir
   uint8_t kind : 4;       // unit kind, game order (Soldier first)
   uint8_t health : 4;
 };

@@ -100,7 +100,6 @@ static bool sendLayer() {
 
 void setup() {
   arduboy.boot();
-  arduboy.flashlight();
   FX::begin(FX_DATA_PAGE);
   arduboy.audio.begin();   // the sound switch, kept in EEPROM
   soundBegin();            // music and beeps, moved on by sendLayer (AWSounds.cpp)

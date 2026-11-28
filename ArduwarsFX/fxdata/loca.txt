@@ -1,6 +1,7 @@
 // All text on screen, on the FX chip. Hand-written, like fxdata.txt. One text per line.
-// Letters: Tinyfont's 4x4 capitals, digits and a few signs.
-// In the code: printAt(x, y, LOCA_name), dialog(LOCA_name) or an option of showBox.
+// Letters: Tinyfont's 4x4 capitals, digits and a few signs. No lower case: the game holds the font only up to _.
+// In the code: printAt(x, y, TX(LOCA_name)), dialog(TX(LOCA_name)) or an option of showBox.
+// LOCA_player1 stays the first text: the code counts every text's place from it (TX in Turn.h).
 LOCA_player1     = string 'PLAYER 1'
 LOCA_player2     = string 'PLAYER 2'
 LOCA_p1Wins      = string 'PLAYER 1 WINS'

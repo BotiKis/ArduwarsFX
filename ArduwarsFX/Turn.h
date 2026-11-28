@@ -6,8 +6,18 @@
 // - End Turn: "N LEFT" jumps to a unit that can still act. END TURN wipes the map out, shows the
 //   next player on black, and wipes in that player's view.
 // Boxes, the walk and the wipe run their own loops: draw a layer, send it, think once per picture.
-#include <Tinyfont.h>         // only for the library: the letters come from TinyfontSprite.c
-#include <TinyfontSprite.c>
+// The letters: the first 128 bytes of TinyfontSprite.c (Arduboy-TinyFont), space to underscore. The game prints
+// no lower case, so the other 64 bytes stay out of the game (run.sh stops the build on lower case in loca.txt).
+const uint8_t TINYFONT_SPRITE[] PROGMEM = {
+  0x00, 0xB0, 0x00, 0x00, 0xA1, 0x70, 0xE1, 0x50, 0x96, 0x4F, 0x26, 0x90, 0x0F, 0x1D, 0x07, 0x0C,
+  0x00, 0x96, 0x69, 0x00, 0x4A, 0xE4, 0x4A, 0x00, 0x48, 0x44, 0x40, 0x00, 0x80, 0x68, 0x10, 0x00,
+  0x0F, 0x99, 0xFB, 0x8F, 0x9D, 0xBD, 0xBB, 0xFB, 0x77, 0xD4, 0xD4, 0xDF, 0x1F, 0x1A, 0x1A, 0xFE,
+  0x7F, 0x5D, 0x5D, 0xFF, 0x80, 0x5A, 0x00, 0x00, 0xA0, 0xA4, 0xAA, 0x00, 0x10, 0xBA, 0x34, 0x00,
+  0xFF, 0x59, 0x53, 0xF3, 0xFF, 0x9B, 0x9B, 0x9E, 0xFF, 0xB9, 0xB9, 0x96, 0xFF, 0x95, 0x95, 0xD1,
+  0x9F, 0xF4, 0x94, 0x0F, 0xFC, 0x29, 0x5F, 0x91, 0xFF, 0x18, 0x38, 0xF8, 0xFF, 0x92, 0x94, 0xFF,
+  0xFF, 0x95, 0xD5, 0xF7, 0xBF, 0xB5, 0xDD, 0xD7, 0xF1, 0x8F, 0x81, 0xF1, 0xF7, 0x88, 0xC8, 0xF7,
+  0x79, 0xC6, 0x46, 0x79, 0x09, 0xFD, 0x9B, 0x09, 0x01, 0x96, 0xF8, 0x00, 0x82, 0x81, 0x82, 0x80,
+};
 
 enum class AWTurn : uint8_t { Free, Selected };
 AWTurn turn = AWTurn::Free;
@@ -19,6 +29,12 @@ static void drawMenu();
 // ---- Text and boxes ----
 
 int16_t printX, printY;
+// A text is a 16-bit number in the code: its place in loca.txt's block on the FX chip, TX(LOCA_name).
+// 0 is no text. 24-bit addresses cost 264 bytes more. LOCA_player1 must stay the first text in loca.txt.
+typedef uint16_t AWText;
+constexpr uint24_t TextBase = LOCA_player1 - 1;
+#define TX(a) AWText((a) - TextBase)
+static __attribute__((noinline)) void seekText(AWText t) { FX::seekData(TextBase + t); }
 bool textWhite;           // the title screens print white on black
 
 // One Tinyfont letter at printX, printY in black (white with textWhite), then printX moves on. Two letters share 4 bytes,
@@ -65,17 +81,17 @@ AW_FAST static void drawBadge(int16_t x, int16_t y, uint8_t health) {
 }
 
 // A text from the FX chip (fxdata/loca.txt) at x, y.
-static void printAt(int16_t x, int16_t y, uint24_t text) {
+static void printAt(int16_t x, int16_t y, AWText text) {
   printX = x;
   printY = y;
-  FX::seekData(text);
+  seekText(text);
   char c;
   while ((c = FX::readPendingUInt8()) != 0) printChar(c);
   FX::readEnd();
 }
 
-static uint8_t textLength(uint24_t text) {
-  FX::seekData(text);
+static uint8_t textLength(AWText text) {
+  seekText(text);
   uint8_t n = 0;
   while (FX::readPendingUInt8()) n++;
   FX::readEnd();
@@ -120,7 +136,7 @@ static int8_t scrollStep() {
 // the top right corner cut. A title sits white in a black tab on top, the panel starts 5 rows lower.
 // Returns the panel's top row.
 constexpr uint8_t Notch = 5;
-static uint8_t drawBox(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint24_t title) {
+static uint8_t drawBox(uint8_t x, uint8_t y, uint8_t w, uint8_t h, AWText title) {
   if (title) {
     uint8_t tab = textLength(title) * 5 + 6;
     SpritesU::fillRect(x + 1, y, tab - 1, 7, 0);
@@ -161,7 +177,7 @@ static void drawScene() {
 // A dialog (one line in the middle, B closes it) or a list of options at the top right with a title.
 // The chosen option sits on a light gray bar (drawBar), 1 pixel to the right. Returns the chosen option, -1 when A closed the list.
 // `number` goes in front of the first option.
-static int8_t showBox(uint24_t title, const uint24_t options[], uint8_t count, bool isDialog, uint8_t number = 0) {
+static int8_t showBox(AWText title, const AWText options[], uint8_t count, bool isDialog, uint8_t number = 0) {
   uint8_t w = isDialog ? textLength(options[0]) * 5 + 14 : 56, h = isDialog ? 14 : (title ? 12 : 7) + count * 7;
   uint8_t x = isDialog ? (WIDTH - w) / 2 : WIDTH - w - 3, y = isDialog ? 25 : 10;
   int8_t chosen = 0;
@@ -185,7 +201,7 @@ static int8_t showBox(uint24_t title, const uint24_t options[], uint8_t count, b
 }
 
 // One line in the middle of the screen, B closes it.
-static void dialog(uint24_t text) { showBox(0, &text, 1, true); }
+static void dialog(AWText text) { showBox(0, &text, 1, true); }
 
 // The wipe from the old game: rows of 8 pixels slide sideways, even rows one way, odd rows the other,
 // 6 pixels per picture. Out: the scene slides away to black. In: it slides in from black.
@@ -222,7 +238,7 @@ constexpr uint8_t BarLetters = 25;
 // The title screens (Title.h) keep their list in the same bytes: they never show together. A list is
 // `count` texts that follow each other on the FX chip from `first` on (loca.txt).
 struct AWList {
-  uint24_t first;
+  AWText first;
   uint8_t count, heading;   // heading: 0 MENU, 1 MAPS, 2 CREDITS
   int8_t chosen, top;       // chosen line, first line on screen
   int8_t pinupX;            // the menu screen's pinup slides in
@@ -233,8 +249,8 @@ static union {
   AWList list;
 };
 
-static char *copyText(char *p, uint24_t text) {
-  FX::seekData(text);
+static char *copyText(char *p, AWText text) {
+  seekText(text);
   char c;
   while ((c = FX::readPendingUInt8()) != 0) *p++ = c;
   FX::readEnd();
@@ -244,14 +260,14 @@ static char *copyText(char *p, uint24_t text) {
 static void prepareTopBar() {
   uint8_t side = viewer;
   memset(barText, ' ', BarLetters);
-  char *p = copyText(barText, side ? LOCA_p2 : LOCA_p1) + 1;
-  p = copyNumber(copyText(p, LOCA_day), match.day) + 1;
+  char *p = copyText(barText, side ? TX(LOCA_p2) : TX(LOCA_p1)) + 1;
+  p = copyNumber(copyText(p, TX(LOCA_day)), match.day) + 1;
   p = copyNumber(p, readyUnits(side), 2);
   *p++ = '/';
   copyNumber(p, match.unitCount[side], 2);
   char money[9];
-  p = copyNumber(copyText(money, LOCA_money), match.money[side]);
-  if (match.money[side]) p = copyText(p, LOCA_hundreds);
+  p = copyNumber(copyText(money, TX(LOCA_money)), match.money[side]);
+  if (match.money[side]) p = copyText(p, TX(LOCA_hundreds));
   memcpy(barText + BarLetters - (p - money), money, p - money);
 }
 
@@ -272,7 +288,7 @@ AW_FAST static void drawTopBar() {
   }
 }
 
-static void heal(AWUnit &u, uint8_t hp) { u.health = min(u.health + hp, FullHealth); }
+static __attribute__((noinline)) void heal(AWUnit &u, uint8_t hp) { u.health = min(u.health + hp, FullHealth); }
 
 // At the start of a turn, from Arduwars 1.1: a capture with nobody on the building starts over,
 // each own city pays 2000, a unit on an own building of its kind heals 2 (planes at airports, ships at
@@ -306,7 +322,7 @@ static void startTurn() {
   bool hotSeat = match.aiSide == NoAI;
   aiTurn = match.side == match.aiSide;
   viewer = hotSeat ? match.side : match.aiSide ^ 1;
-  dialog(hotSeat ? (match.side ? LOCA_player2 : LOCA_player1) : aiTurn ? LOCA_enemyTurn : LOCA_yourTurn);
+  dialog(hotSeat ? (match.side ? TX(LOCA_player2) : TX(LOCA_player1)) : aiTurn ? TX(LOCA_enemyTurn) : TX(LOCA_yourTurn));
   randomState += pictureCount;   // the damage roll depends on when B was pressed
   upkeep();
   computeFog();
@@ -355,6 +371,7 @@ static void walkPath() {
     drawMap();
     if (!sendLayer()) continue;
     uint8_t d = pathDir[i];
+    u.facing = d;
     uint8_t nc = u.c + pgm_read_byte(&dirC[d]), nr = u.r + pgm_read_byte(&dirR[d]);
     // drawn in the depth of whichever tile is further in front
     walkC = d < 2 ? nc : u.c;
@@ -421,7 +438,7 @@ static void destroyUnit(uint8_t side, uint8_t i) {
   }
   hideSide = 255;
   uint8_t c = unitOf(side, i).c, r = unitOf(side, i).r;
-  match.units[side][i] = match.units[side][--match.unitCount[side]];
+  unitOf(side, i) = unitOf(side, --match.unitCount[side]);
   if (!match.unitCount[side]) winner = 2 - side;   // the last unit is gone: the other side wins
   refog(c, r);   // its sight is gone, or it no longer blocks the view
   refreshMap();
@@ -429,9 +446,21 @@ static void destroyUnit(uint8_t side, uint8_t i) {
 
 // The selected unit attacks enemy unit t. The cursor blinks on both for about a second, then the hit.
 // Units with reach 1 next to each other: a defender that lives hits back.
+// Unit u turns toward tile (c, r), along the longer of the two grid distances (facing order of pathDir).
+static void face(AWUnit &u, uint8_t c, uint8_t r) {
+  int8_t dc = c - u.c, dr = r - u.r;
+  uint8_t f = 0;
+  if (dc < 0) { dc = -dc; f = 2; }
+  if (dr < 0) { dr = -dr; if (dr > dc) f = 3; }
+  else if (dr > dc) f = 1;
+  u.facing = f;
+}
+
 static void fight(uint8_t t) {
   uint8_t enemy = selSide ^ 1;
   AWUnit &a = selected(), &d = unitOf(enemy, t);
+  face(a, d.c, d.r);
+  d.facing = a.facing ^ 2;   // the other way
   a.moved = 1;
   rangeOn = cursorShown = false;
   fightC[0] = d.c; fightR[0] = d.r;
@@ -526,7 +555,7 @@ static void capture(uint8_t b) {
   if (aiTurn) { aiLook(); return; }
   updateMapView();
   playSound(SoundCaptured);
-  dialog(LOCA_captured);
+  dialog(TX(LOCA_captured));
 }
 
 // After the walk (or staying): ATTACK when a target is in reach, CAPTURE for infantry on a building
@@ -537,19 +566,19 @@ static void unitMenu(bool ambushed) {
   AWUnit &u = selected();
   bool canFortify = u.c == startC && u.r == startR && u.kind < 10 && !u.fortified;
   uint8_t b = buildingAt(u.c, u.r);
-  bool canCapture = !ambushed && u.kind < 3 && b != 255 && ownerOf(b) != selSide + 1;
+  bool canCapture = !ambushed && u.kind < 3 && b != 255 && !mine(b);
   bool canCancel = !ambushed && !uncovered();
   while (true) {
     rangeOn = arrowOn = cursorShown = false;
     prepareCursor();
-    uint24_t options[4];
+    AWText options[4];
     uint8_t n = 0;
     bool canAttack = markTargets();
-    if (canAttack) options[n++] = LOCA_attack;
-    if (canCapture) options[n++] = LOCA_capture;
-    options[n++] = canFortify ? LOCA_fortify : LOCA_wait;
-    if (canCancel) options[n++] = LOCA_cancel;
-    int8_t chosen = showBox(LOCA_orders, options, n, false);
+    if (canAttack) options[n++] = TX(LOCA_attack);
+    if (canCapture) options[n++] = TX(LOCA_capture);
+    options[n++] = canFortify ? TX(LOCA_fortify) : TX(LOCA_wait);
+    if (canCancel) options[n++] = TX(LOCA_cancel);
+    int8_t chosen = showBox(TX(LOCA_orders), options, n, false);
     if (chosen < 0) {
       if (!canCancel) continue;
       chosen = n - 1;
@@ -604,12 +633,15 @@ static void addUnit(uint8_t side, uint8_t k, uint8_t c, uint8_t r) {
   u.health = FullHealth;
   u.moved = 1;
   setHigh(u);
+  uint8_t hq = 0;   // it faces the enemy HQ
+  do readBuilding(hq); while ((bldKind || ownerOf(hq) == side + 1) && ++hq);
+  face(u, bldC, bldR);
   refog(c, r);
 }
 
 static void shop(uint8_t kind) {
   uint8_t first = shopFirst(kind), count = shopCount(kind);
-  uint24_t title = kind == 2 ? LOCA_workshop : kind == 3 ? LOCA_airport : LOCA_shipyard;
+  AWText title = kind == 2 ? TX(LOCA_workshop) : kind == 3 ? TX(LOCA_airport) : TX(LOCA_shipyard);
   uint8_t side = match.side;
   int8_t chosen = 0;
   while (true) {
@@ -617,7 +649,7 @@ static void shop(uint8_t kind) {
     drawBox(2, 9, WIDTH - 4, HEIGHT - 11, title);   // the panel: rows 14 to 61, its lines from 19
     int8_t top = min((5 - chosen) * 7, 0);   // 6 lines show, the list scrolls so the bar stays on screen
     // the names follow each other on the FX chip: one read for the whole list
-    FX::seekData(kind == 2 ? LOCA_unitNames : kind == 3 ? LOCA_planeNames : LOCA_shipNames);
+    seekText(kind == 2 ? TX(LOCA_unitNames) : kind == 3 ? TX(LOCA_planeNames) : TX(LOCA_shipNames));
     for (uint8_t i = 0; i < count; i++) {
       int8_t y = 19 + i * 7 + top;
       bool shown = y >= 19 && y <= 54;
@@ -635,12 +667,12 @@ static void shop(uint8_t kind) {
     FX::readEnd();
     if (count > 6) drawScrollBar(75, 18, 42, chosen > 5 ? chosen - 5 : 0, count - 6);   // right of the list
     uint8_t k = first + chosen;
-    drawFX(90, 16, 24, 24, side ? unitsB : unitsA, k, arduboy.currentPlane());
-    printAt(78, 41, LOCA_money);
+    drawFX(90, 16, 24, 24, side ? unitsB : unitsA, k * 16 + side * 4, arduboy.currentPlane());
+    printAt(78, 41, TX(LOCA_money));
     printNumber(92, 41, pgm_read_byte(&unitPrice[k]) * 100);
-    printAt(78, 48, LOCA_attackShort);
+    printAt(78, 48, TX(LOCA_attackShort));
     printNumber(116, 48, unitStat(k, 0));
-    printAt(78, 55, LOCA_speed);
+    printAt(78, 55, TX(LOCA_speed));
     printNumber(116, 55, pgm_read_byte(&unitMove[k]));
     if (!sendLayer()) continue;
     if (arduboy.justPressed(A_BUTTON)) { playSound(SoundBack); return; }
@@ -663,12 +695,12 @@ static void shop(uint8_t kind) {
 static void testArmy() {
   for (uint8_t i = 0; i < 16; i++) {
     AWUnit &u = unitOf(0, i);
-    u.c = 6 + i % 4; u.r = 5 + i / 4; u.kind = i % 10; u.health = FullHealth - i % 3;
+    u.c = 6 + i % 4; u.r = 5 + i / 4; u.kind = i % 10; u.health = FullHealth - i % 3; u.facing = i;
     setHigh(u);
   }
   for (uint8_t i = 0; i < 4; i++) {
     AWUnit &u = unitOf(1, i);
-    u.c = 10 + i % 2; u.r = 6 + i / 2; u.kind = 5; u.health = FullHealth;
+    u.c = 10 + i % 2; u.r = 6 + i / 2; u.kind = 5; u.health = FullHealth; u.facing = 1;
   }
   match.unitCount[0] = 16;
   match.unitCount[1] = 4;
@@ -721,15 +753,15 @@ static void startMatch(uint8_t map, bool vsAI) {
 
 // End Turn box: "N LEFT" (only while units can still act), END TURN, QUIT (asks again), CANCEL.
 static void endTurnMenu() {
-  const uint24_t options[4] = { LOCA_unitsLeft, LOCA_endTurn, LOCA_quit, LOCA_cancel };
+  const AWText options[4] = { TX(LOCA_unitsLeft), TX(LOCA_endTurn), TX(LOCA_quit), TX(LOCA_cancel) };
   uint8_t ready = readyUnits(match.side), first = ready ? 0 : 1;
-  int8_t chosen = showBox(LOCA_command, options + first, 4 - first, false, ready);
+  int8_t chosen = showBox(TX(LOCA_command), options + first, 4 - first, false, ready);
   if (chosen < 0) return;
   chosen += first;
   if (chosen == 1) endTurn();
   if (chosen == 2) {
-    const uint24_t sure[2] = { LOCA_cancel, LOCA_quitNow };
-    if (showBox(LOCA_quit, sure, 2, false) == 1) winner = Quit;
+    const AWText sure[2] = { TX(LOCA_cancel), TX(LOCA_quitNow) };
+    if (showBox(TX(LOCA_quit), sure, 2, false) == 1) winner = Quit;
   }
   if (chosen == 0)
     for (uint8_t i = 0; i < match.unitCount[match.side]; i++)
@@ -762,7 +794,7 @@ static void updateTurn() {
       refog(startC, startR);
     }
     updateMapView();
-    if (ambushed) dialog(LOCA_ambush);
+    if (ambushed) dialog(TX(LOCA_ambush));
     unitMenu(ambushed);
     return;
   }

@@ -73,7 +73,7 @@ uint8_t blockC, blockR;   // first block column and row on screen
 
 // DarkTop: a top in fog. Bar: capture points left of a building, frame = points.
 enum class AWPic : uint8_t { Top, DarkTop, Cursor, Mark, Bar, UnitA, UnitB, UnitADone, UnitBDone };
-constexpr uint8_t PicFortified = 0x80;   // added to a unit's pic: sandbags at its feet
+constexpr uint8_t PicFortified = 0x80;   // added to a unit's pic: sandbags at its feet. Bits 4-5: its facing.
 struct AWDrawItem {
   uint8_t key;            // draw order: diagonal c+r times 4, then top 0, mark 1, cursor 2, unit 3
   AWPic pic;
@@ -92,7 +92,7 @@ int16_t winX0, winY0;              // top left of the map picture area the list 
 constexpr int16_t ListW = WIDTH + 2 * ListMargin, ListH = HEIGHT + 2 * ListMargin;   // its size
 
 // Buildings in that area, for the tops in front of the cursor.
-struct AWNearBuilding { uint8_t c, r, kind; int16_t x, y; };
+struct AWNearBuilding { uint8_t c, r, top; int16_t x, y; };
 constexpr uint8_t MaxNear = 8;
 AWNearBuilding nearBuildings[MaxNear];
 uint8_t nearCount;
@@ -104,8 +104,16 @@ static uint24_t fxRead24() { uint24_t v = uint24_t(fxRead16()) << 8; return v | 
 
 #include "Fog.h"
 
-static int16_t tileX(uint8_t c, uint8_t r) { return (int16_t(c) - r) * 24 + originX; }
-static int16_t tileY(uint8_t c, uint8_t r) { return (c + r) * 12; }
+// The map's byte of tile (c, r) on the FX chip: terrain in the low 4 bits, the top's number + 1 above.
+static __attribute__((noinline)) uint8_t gridByte(uint24_t base, uint8_t c, uint8_t r) {
+  FX::seekData(base + r * mapW + c);
+  return FX::readEnd();
+}
+// Starts a read at building i of the map record.
+static __attribute__((noinline)) void seekBuilding(uint8_t i) { FX::seekData(mapBuildings + i * 7); }
+// tileX, tileY, gridByte, seekBuilding: shared calls (noinline). Copied into every caller they cost about 400 bytes more.
+static __attribute__((noinline)) int16_t tileX(uint8_t c, uint8_t r) { return (int16_t(c) - r) * 24 + originX; }
+static __attribute__((noinline)) int16_t tileY(uint8_t c, uint8_t r) { return (c + r) * 12; }
 
 static void centerOn(uint8_t c, uint8_t r) {
   camX = tileX(c, r) + 24 - WIDTH / 2;
@@ -149,7 +157,7 @@ static void loadMap(uint8_t index) {
 
   // Start owners, and each side's camera on its HQ.
   match.map = index;
-  FX::seekData(mapBuildings);
+  seekBuilding(0);
   for (uint8_t i = 0; i < buildingCount; i++) {
     uint8_t c = FX::readPendingUInt8();
     uint8_t r = FX::readPendingUInt8();
@@ -191,8 +199,7 @@ static AWPic topPic(uint8_t c, uint8_t r) { return isFog(c, r) ? AWPic::DarkTop 
 static void addFront(uint8_t c, uint8_t r) {
   uint16_t bit = r * 32 + c;
   if (c >= mapW || r >= mapH || !(tallBits[bit / 8] & (1 << (bit & 7)))) return;
-  FX::seekData(mapGrid + r * mapW + c);
-  addTop((c + r) * 4, topPic(c, r), (FX::readEnd() >> 4) - 1, tileX(c, r), tileY(c, r));
+  addTop((c + r) * 4, topPic(c, r), (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
 }
 
 // Tiles with a unit in the list area, for the building tops. Kept at the end of the screen buffer while
@@ -220,14 +227,14 @@ static void prepareList() {
   int8_t dLo = (winX0 - originX - 48) / 24 - 1, dHi = (winX1 - originX) / 24 + 1;
   for (uint8_t side = 0; side < 2; side++)
     for (uint8_t i = 0; i < match.unitCount[side]; i++) {
-      AWUnit &u = match.units[side][i];
+      AWUnit &u = unitOf(side, i);
       if ((walking && side == selSide && i == selUnit) || (side == hideSide && i == hideUnit)) continue;
       int8_t c = u.c, r = u.r;
       if (c + r < sLo || c + r > sHi || c - r < dLo || c - r > dHi) continue;
       if (side != viewer && isFog(c, r)) continue;   // hidden in the fog
       // unit bottom 6 pixels below the diamond center
       uint8_t before = drawCount;
-      addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.fortified ? PicFortified : 0)),
+      addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0)),
                   u.kind | u.health << 4, tileX(c, r) + 12, tileY(c, r) + 10);
       if (drawCount == before) continue;
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
@@ -240,23 +247,24 @@ static void prepareList() {
   FX::seekData(mapFirstBuilding + max(s, 0));
   uint8_t i = FX::readEnd();
   uint8_t sEnd = (winY1 + 24) / 12;
-  FX::seekData(mapBuildings + i * 7);
+  seekBuilding(i);
   for (; i < buildingCount; i++) {
     uint8_t c = FX::readPendingUInt8();
     uint8_t r = FX::readPendingUInt8();
     if (c + r > sEnd) break;
-    uint8_t kind = FX::readPendingUInt8() & 15;
+    uint8_t kb = FX::readPendingUInt8(), kind = kb & 15;
+    uint8_t top = kb == 0x20 ? 5 : kind;   // player 2's HQ has its own picture, after the 5 kinds (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
     if (x <= winX0 - 48 || x >= winX1 || y <= winY0 - 48 || y >= winY1) continue;
     // ponytail: past 8 buildings in the area, the cursor gets no building tops. A screen shows about 6.
-    if (nearCount < MaxNear) nearBuildings[nearCount++] = { c, r, kind, x, y };
+    if (nearCount < MaxNear) nearBuildings[nearCount++] = { c, r, top, x, y };
     AWBuilding &b = match.buildings[i];
     bool fog = isFog(c, r);
     if (b.owner && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Mark, b.owner - 1, x + 20, y + 34);   // at the front corner
     if (b.capture < fullCapture(kind) && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Bar, b.capture, tileX(c, r), tileY(c, r));
     if (hasStanding(c - 1, r) || hasStanding(c, r - 1) || hasStanding(c - 1, r - 1) || behindIs(c, r, !fog))
-      addDrawItem((c + r) * 4, fog ? AWPic::DarkTop : AWPic::Top, kind, x, y);
+      addDrawItem((c + r) * 4, fog ? AWPic::DarkTop : AWPic::Top, top, x, y);
   }
   FX::readEnd();
   // Fog edge: a seen tree or mountain stays bright over the fog behind it, one in fog stays dark over seen tiles.
@@ -267,8 +275,7 @@ static void prepareList() {
       if (c < 0 || r < 0 || c >= int8_t(mapW) || r >= int8_t(mapH) || !(tallBits[bit / 8] & (1 << (bit & 7)))) continue;
       bool fog = isFog(c, r);
       if (!behindIs(c, r, !fog)) continue;
-      FX::seekData(mapGrid + r * mapW + c);
-      addTop((c + r) * 4, fog ? AWPic::DarkTop : AWPic::Top, (FX::readEnd() >> 4) - 1, tileX(c, r), tileY(c, r));
+      addTop((c + r) * 4, fog ? AWPic::DarkTop : AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
     }
   memset(standing(), 0, 2 * MaxStanding);
   listCount = drawCount;
@@ -282,7 +289,7 @@ static void addFronts(uint8_t c, uint8_t r) {
   for (uint8_t i = 0; i < nearCount; i++) {
     AWNearBuilding &b = nearBuildings[i];
     if ((b.c == c + 1 && b.r == r) || (b.c == c && b.r == r + 1) || (b.c == c + 1 && b.r == r + 1))
-      addTop((b.c + b.r) * 4, topPic(b.c, b.r), b.kind, b.x, b.y);
+      addTop((b.c + b.r) * 4, topPic(b.c, b.r), b.top, b.x, b.y);
   }
 }
 
@@ -296,7 +303,7 @@ static void prepareCursor() {
   drawLimit = MaxDrawItems;
   if (walking && !(selSide != viewer && isFog(walkC, walkR))) {   // an enemy walk in the fog stays hidden
     AWUnit &u = selected();
-    addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide), u.kind | u.health << 4, walkX, walkY);
+    addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide + (u.facing << 4)), u.kind | u.health << 4, walkX, walkY);
     addFronts(walkC, walkR);
     addFronts(u.c, u.r);
   }
@@ -329,7 +336,7 @@ static bool underShop(int16_t x, int16_t y, uint8_t w) {
 }
 
 // The unit sheets unitsA, unitsB, unitsADone, unitsBDone must follow each other in fxdata.txt.
-constexpr uint16_t UnitSheetSize = unitsB - unitsA;
+constexpr uint24_t UnitSheetSize = unitsB - unitsA;
 static_assert(unitsADone - unitsB == UnitSheetSize && unitsBDone - unitsADone == UnitSheetSize, "unit sheets out of order in fxdata.txt");
 
 static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, uint8_t frame, uint8_t plane) {
@@ -345,7 +352,7 @@ AW_FAST static void drawMap() {
       if (x < WIDTH && y < HEIGHT)
         SpritesU::drawBasic(x, y, 64, 64, mapBlocks, blocks[br][bc] * Planes + plane, SpritesU::MODE_OVERWRITEFX);
     }
-  uint8_t phase = pictureCount >> 1;
+  uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 3;   // step: units' idle, all together
   drawTiles(plane, 0, true);   // the fog
   if (rangeOn) drawTiles(plane, phase, false);
   if (arrowOn) drawArrow(plane);
@@ -355,7 +362,7 @@ AW_FAST static void drawMap() {
     if (x <= -48 || x >= WIDTH || y <= -48 || y >= HEIGHT) continue;
     if (underShop(x, y, d.pic >= AWPic::Mark ? 24 : 48)) continue;   // tops and the cursor are 48 wide
     uint8_t pic = uint8_t(d.pic), kind = d.frame & 15;
-    switch (AWPic(pic & ~PicFortified)) {
+    switch (AWPic(pic & 15)) {
       case AWPic::Top:
       case AWPic::DarkTop: {
         AWTop t;
@@ -369,8 +376,9 @@ AW_FAST static void drawMap() {
       case AWPic::Bar: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip
         uint24_t sheet = unitsA;
-        for (uint8_t n = (pic & ~PicFortified) - uint8_t(AWPic::UnitA); n; n--) sheet += UnitSheetSize;
-        drawFX(x, y, 24, 24, sheet, kind, plane);
+        for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA); n; n--) sheet += UnitSheetSize;
+        // 16 frames per kind: 4 facings of 4 idle steps (done units: 4 equal steps)
+        drawFX(x, y, 24, 24, sheet, kind * 16 + (pic & 0x30) / 4 + step, plane);
         break;
       }
     }

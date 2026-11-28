@@ -22,7 +22,7 @@ const uint8_t unitSight[16] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 2, 2,  4, 5, 4,
 // Building i on the FX chip: its tile and kind.
 uint8_t bldC, bldR, bldKind;
 static void readBuilding(uint8_t i) {
-  FX::seekData(mapBuildings + i * 7);
+  seekBuilding(i);
   bldC = FX::readPendingUInt8();
   bldR = FX::readPendingUInt8();
   bldKind = FX::readEnd() & 15;
@@ -32,7 +32,7 @@ static void readBuilding(uint8_t i) {
 static uint8_t buildingAt(uint8_t c, uint8_t r) {
   FX::seekData(mapFirstBuilding + c + r);
   uint8_t i = FX::readEnd();
-  FX::seekData(mapBuildings + i * 7);
+  seekBuilding(i);
   for (; i < buildingCount; i++) {
     uint8_t bc = FX::readPendingUInt8(), br = FX::readPendingUInt8(), kind = FX::readPendingUInt8() & 15;
     fxRead16();
@@ -54,7 +54,7 @@ const uint8_t unitStats[16][3] PROGMEM = {
   {6,1,1}, {9,1,2}, {11,1,3},
   {8,1,1}, {9,4,3}, {0,0,1},
 };
-static uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
+static __attribute__((noinline)) uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
 static uint8_t unitReach(uint8_t kind) { return unitStat(kind, 1); }
 
 // Who can hit whom: per attacker, one bit per defender, kind 0 in the top bit.
@@ -71,8 +71,7 @@ constexpr uint8_t FortifyBonus = 2;   // extra defense behind sandbags, the same
 
 // The terrain kind of tile (c, r).
 static uint8_t terrainAt(uint8_t c, uint8_t r) {
-  FX::seekData(mapGrid + r * mapW + c);
-  return FX::readEnd() & 15;
+  return gridByte(mapGrid, c, r) & 15;
 }
 
 // Cover on tile (c, r) for ground units and ships: HQ 3, other buildings 2, mountain 3, hill 2, forest 1.
@@ -103,7 +102,9 @@ static uint8_t rollDamage(uint8_t hit) {
   return hit;
 }
 
-static uint8_t distance(const AWUnit &a, const AWUnit &b) { return abs(a.c - b.c) + abs(a.r - b.r); }
+// Grid steps between two tiles. A shared call (noinline), as unitStat: copied into every caller they cost 260 bytes more.
+static __attribute__((noinline)) uint8_t dist(uint8_t c0, uint8_t r0, uint8_t c1, uint8_t r1) { return abs(int8_t(c0 - c1)) + abs(int8_t(r0 - r1)); }
+static __attribute__((noinline)) uint8_t distance(const AWUnit &a, const AWUnit &b) { return dist(a.c, a.r, b.c, b.r); }
 
 // Moves left after leaving a tile with `left` moves: forests and hills cost 1 more,
 // a mountain leaves at most 2, every step costs 1.
@@ -155,6 +156,8 @@ static uint8_t unitOn(uint8_t c, uint8_t r) {
   return 0;
 }
 
+// Building b belongs to the selected unit's side.
+static __attribute__((noinline)) bool mine(uint8_t b) { return ownerOf(b) == selSide + 1; }
 // An enemy unit the side whose turn it is does not know about: in its fog, or for the AI not seen this turn.
 static bool hidden(const AWUnit &e) { return aiTurn ? !e.seen : isFog(e.c, e.r); }
 
@@ -199,13 +202,11 @@ static void fillWindow() {
       uint8_t wc = o.c - rangeC, wr = o.r - rangeR;
       if (wc < RangeSize && wr < RangeSize && (side == selSide || !hidden(o))) who[wr * Stride + wc] = side + 1;
     }
-  FX::seekData(mapBuildings);
+  seekBuilding(0);
   for (uint8_t i = 0; i < buildingCount; i++) {
     uint8_t wc = fxByte() - rangeC, wr = fxByte() - rangeR, kind = fxByte() & 15;
-    fxByte();
-    fxByte();
-    fxByte();
-    fxByte();
+    fxRead16();
+    fxRead16();
     if (wc >= RangeSize || wr >= RangeSize) continue;
     uint16_t t = wr * Stride + wc;
     who[t] += (i + 1) << 2;
@@ -497,13 +498,13 @@ static bool lineOfSight(int8_t c0, int8_t r0, int8_t c, int8_t r, uint8_t side) 
 static bool seenBy(uint8_t side, int8_t c, int8_t r) {
   for (uint8_t i = 0; i < match.unitCount[side]; i++) {
     AWUnit &u = unitOf(side, i);
-    uint8_t d = abs(u.c - c) + abs(u.r - r);
+    uint8_t d = dist(u.c, u.r, c, r);
     if (d <= sightOf(u) && (!d || lineOfSight(u.c, u.r, c, r, side))) return true;
   }
   for (uint8_t i = 0; i < buildingCount; i++) {
     if (ownerOf(i) != side + 1) continue;
     readBuilding(i);
-    if (abs(bldC - c) + abs(bldR - r) <= 2) return true;
+    if (dist(bldC, bldR, c, r) <= 2) return true;
   }
   return false;
 }
