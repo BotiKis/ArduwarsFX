@@ -116,7 +116,8 @@ void loop() {
     if (aiTurn) { aiPlay(); continue; }
     drawMap();
     if (sendLayer()) updateTurn();
-    fogStep(FogPerLayer);   // here, not in sendLayer: in a box or a fight the stack is too deep for it
+    if (fogSweeping) fogSweep(FogPerLayer);   // the rest of the sweep of your turn's start
+    else fogStep(FogPerLayer);   // here, not in sendLayer: in a box or a fight the stack is too deep for it
   }
   if (winner == Quit) wipe(false);
   else results();

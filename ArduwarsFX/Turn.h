@@ -212,6 +212,7 @@ static void dialog(AWText text) {
   do {
     drawScene();
     printAt(x + 7, drawBox(x, 25, w, 14, 0) + 5, text);
+    if (fogSweeping) fogSweep(FogPerBox);   // YOUR TURN on the map: the fog is worked out under the box
   } while (!sendLayer() || !confirmed());
 }
 
@@ -347,13 +348,22 @@ static void aiLook();
 // On black: the PLAYER box (YOUR TURN or ENEMY TURN in 1 PLAYER), upkeep, the fog of the shown side,
 // for the AI the enemy units it sees, then the shown side's view wipes in.
 static void startTurn() {
-  scene = AWScene::Black;
+  // As in Arduwars 1.1: after the AI's turn the map stays (endTurn did not wipe) and YOUR TURN pops up on it.
+  // Every other turn starts on black.
+  bool onMap = scene == AWScene::Map;
+  if (!onMap) scene = AWScene::Black;
   bool hotSeat = match.aiSide == NoAI;
   aiTurn = match.side == match.aiSide;
   viewer = hotSeat ? match.side : match.aiSide ^ 1;
+  upkeep();
+  if (onMap) {
+    cursorShown = true;
+    fogSweepStart();
+    refreshMap();   // the units stand ready again, the top bar shows the new day and money
+  }
   dialog(hotSeat ? (match.side ? TX(LOCA_player2) : TX(LOCA_player1)) : aiTurn ? TX(LOCA_enemyTurn) : TX(LOCA_yourTurn));
   randomState += pictureCount;   // the damage roll depends on when B was pressed
-  upkeep();
+  if (onMap) return;
   computeFog();
   if (aiTurn) {
     selSide = match.side;
@@ -376,10 +386,12 @@ static void endTurn() {
   AWUnit *u = &unitOf(match.side, 0);
   for (uint8_t i = match.unitCount[match.side]; i; i--, u++) u->moved = 0;
   mapChanged = true;
-  match.viewX[match.side] = camX;
-  match.viewY[match.side] = camY;
-  wipe(false);
-  scene = AWScene::Black;
+  if (!aiTurn) {   // after the AI's turn the map stays, see startTurn
+    match.viewX[match.side] = camX;
+    match.viewY[match.side] = camY;
+    wipe(false);
+    scene = AWScene::Black;
+  }
   match.side ^= 1;
   if (match.side == 0) match.day++;
   startTurn();

@@ -520,11 +520,27 @@ static bool seenBy(uint8_t side, int8_t c, int8_t r) {
 }
 
 // The fog of the shown side (viewer), every tile. Slow (about 0.1 s on 32x32): only on a black screen.
+// fogSweep works the whole map's fog out again, `tiles` at a time, row by row. Start it with fogSweepStart.
+// In 1 PLAYER your turn starts on the map: the sweep runs under the YOUR TURN box (dialog in Turn.h, FogPerBox
+// tiles a layer) and goes on behind the free map (loop, FogPerLayer), so no layer comes late. Until it is
+// through (0.6 s on 16x16, 2.6 s on 32x32) the fog is the one of your last turn.
+constexpr uint8_t FogPerBox = 2;
+bool fogSweeping;
+uint8_t sweepC, sweepR;
+static void fogSweepStart() {
+  work.fog.jobs = work.fog.next = work.fog.row = sweepC = sweepR = 0;
+  fogSweeping = true;
+}
+static void fogSweep(uint8_t tiles) {
+  for (; tiles; tiles--) {
+    if (sweepR == mapH) { fogSweeping = false; mapChanged = true; return; }
+    setFog(sweepC, sweepR, !seenBy(viewer, sweepC, sweepR));
+    if (++sweepC == mapW) { sweepC = 0; sweepR++; }
+  }
+}
 static void computeFog() {
-  work.fog.jobs = work.fog.next = work.fog.row = 0;
-  for (uint8_t r = 0; r < mapH; r++)
-    for (uint8_t c = 0; c < mapW; c++) setFog(c, r, !seenBy(viewer, c, r));
-  mapChanged = true;
+  fogSweepStart();
+  while (fogSweeping) fogSweep(255);
 }
 
 // After a change (a walk, a lost unit, a capture) the tiles around up to 2 places are checked again in the
