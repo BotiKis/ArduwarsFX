@@ -69,11 +69,16 @@ const uint16_t attackTable[16] PROGMEM = {
 constexpr uint8_t FullHealth = 10;
 constexpr uint8_t FortifyBonus = 2;   // extra defense behind sandbags, the same as a hill
 
+// The terrain kind of tile (c, r).
+static uint8_t terrainAt(uint8_t c, uint8_t r) {
+  FX::seekData(mapGrid + r * mapW + c);
+  return FX::readEnd() & 15;
+}
+
 // Cover on tile (c, r) for ground units and ships: HQ 3, other buildings 2, mountain 3, hill 2, forest 1.
 static uint8_t coverAt(uint8_t c, uint8_t r) {
   if (buildingAt(c, r) != 255) return bldKind ? 2 : 3;
-  FX::seekData(mapGrid + r * mapW + c);
-  uint8_t terrain = FX::readEnd() & 15;
+  uint8_t terrain = terrainAt(c, r);
   return terrain == 1 ? 1 : terrain == 6 ? 2 : terrain == 2 ? 3 : 0;
 }
 
@@ -90,9 +95,9 @@ static uint8_t damage(const AWUnit &a, const AWUnit &d) {
 // A real hit: 1 less (1 in 4), as planned (2 in 4) or 1 more (1 in 4), never below 1.
 // Multiply by 5, add 1: visits all 256 numbers before it repeats. startTurn mixes in the time of a key press.
 uint8_t randomState;
+static uint8_t nextRandom() { return randomState = randomState * 5 + 1; }
 static uint8_t rollDamage(uint8_t hit) {
-  randomState = randomState * 5 + 1;
-  uint8_t roll = randomState >> 6;
+  uint8_t roll = nextRandom() >> 6;
   if (roll == 0 && hit > 1) hit--;
   if (roll == 3) hit++;
   return hit;
@@ -139,7 +144,7 @@ static bool inRange(uint8_t c, uint8_t r) {
 // The unit of a side on a grid tile: its index, 255 for none.
 static uint8_t unitAt(uint8_t side, uint8_t c, uint8_t r) {
   for (uint8_t i = 0; i < match.unitCount[side]; i++)
-    if (match.units[side][i].c == c && match.units[side][i].r == r) return i;
+    if (unitOf(side, i).c == c && unitOf(side, i).r == r) return i;
   return 255;
 }
 
@@ -150,67 +155,110 @@ static uint8_t unitOn(uint8_t c, uint8_t r) {
   return 0;
 }
 
-// Flood the move range from the selected unit. Run between two layers: it borrows the screen buffer
-// for the moves left per tile, who stands where and the terrain. The next layer draws over all of it.
-// Tiles are taken in order of most moves left, so each tile spreads once.
+// An enemy unit the side whose turn it is does not know about: in its fog, or for the AI not seen this turn.
+static bool hidden(const AWUnit &e) { return aiTurn ? !e.seen : isFog(e.c, e.r); }
+
+// Flood scratch in the screen buffer, for the window around rangeC, rangeR. Rows of 18 bytes: a pad tile
+// "off the map" after each row, and a pad row above and below the terrain, so a step out of the window
+// always lands on a pad. ground: terrain kind, 15 off the map. left: moves left, 0 not reached.
+// who: side + 1 of a unit the mover knows about, + 4 * (building index + 1). 954 bytes, the AI's list after.
+// Run between two layers. clearWindow before the next layer: the map may not cover the whole screen.
+constexpr uint8_t Stride = RangeSize + 1;
+constexpr uint16_t WinBytes = RangeSize * Stride, ScratchBytes = 3 * WinBytes + 2 * Stride;
+constexpr uint16_t Center = RangeHalf * Stride + RangeHalf;
+static uint8_t *groundAt() { return arduboy.getBuffer() + Stride; }
+static uint8_t *leftAt() { return arduboy.getBuffer() + WinBytes + 2 * Stride; }
+static uint8_t *whoAt() { return leftAt() + WinBytes; }
+const int8_t step18[4] PROGMEM = { 1, Stride, -1, -Stride };
+const int8_t step17[4] PROGMEM = { 1, RangeSize, -1, -RangeSize };
+
+static void clearWindow() { memset(arduboy.getBuffer(), 0, ScratchBytes); }
+
+// The window's part of a map-sized array on the FX chip (one byte per tile, row by row), each byte & mask.
+static void readWindow(uint24_t from, uint8_t *to, uint8_t mask) {
+  int8_t c0 = max(rangeC, 0), c1 = min(rangeC + RangeSize, mapW);
+  for (uint8_t wr = 0; wr < RangeSize; wr++) {
+    int8_t r = rangeR + wr;
+    if (r < 0 || r >= mapH) continue;
+    FX::seekData(from + r * mapW + c0);
+    for (int8_t c = c0; c < c1; c++) to[wr * Stride + c - rangeC] = fxByte() & mask;
+    FX::readEnd();
+  }
+}
+
+// Terrain, units and buildings of the window, as the selected unit's side knows them.
+static void fillWindow() {
+  uint8_t *ground = groundAt(), *who = whoAt();
+  memset(arduboy.getBuffer(), 15, WinBytes + 2 * Stride);
+  memset(leftAt(), 0, 2 * WinBytes);
+  readWindow(mapGrid, ground, 15);
+  // units: enemies hidden in the fog do not block, running into one is an ambush
+  for (uint8_t side = 0; side < 2; side++)
+    for (uint8_t i = 0; i < match.unitCount[side]; i++) {
+      AWUnit &o = unitOf(side, i);
+      uint8_t wc = o.c - rangeC, wr = o.r - rangeR;
+      if (wc < RangeSize && wr < RangeSize && (side == selSide || !hidden(o))) who[wr * Stride + wc] = side + 1;
+    }
+  FX::seekData(mapBuildings);
+  for (uint8_t i = 0; i < buildingCount; i++) {
+    uint8_t wc = fxByte() - rangeC, wr = fxByte() - rangeR, kind = fxByte() & 15;
+    fxByte();
+    fxByte();
+    fxByte();
+    fxByte();
+    if (wc >= RangeSize || wr >= RangeSize) continue;
+    uint16_t t = wr * Stride + wc;
+    who[t] += (i + 1) << 2;
+    if (kind == 4) ground[t] = Shipyard;
+  }
+  FX::readEnd();
+}
+
+// Floods `moves` from the window's center (fillWindow first) with the rules of a unit of `kind`.
+// Tiles are taken in order of most moves left, so each tile spreads once. A tile with m moves left is at most
+// moves - m steps away: only that box is searched. Own units can be passed, the other side's units block.
+// Keeps the reached tiles in rangeBits and the step into each in rangeFrom.
+static void flood(uint8_t moves, uint8_t kind) {
+  uint8_t *ground = groundAt(), *left = leftAt(), *who = whoAt();
+  memset(rangeBits, 0, sizeof(rangeBits));
+  rangeBits[RangeTiles / 16] |= 1 << (RangeTiles / 2 & 7);   // the center
+  left[Center] = moves;
+  uint8_t allowed = terrainBits(kind), enemy = 2 - selSide;
+  for (uint8_t m = moves; m > 0; m--) {
+    uint8_t k = min(moves - m, RangeHalf), lo = RangeHalf - k, hi = RangeHalf + k;
+    for (uint8_t wr = lo; wr <= hi; wr++)
+      for (uint8_t wc = lo; wc <= hi; wc++) {
+        uint16_t i = wr * Stride + wc;
+        if (left[i] != m) continue;
+        int8_t l = leftAfter(ground[i], m);
+        if (l <= 0) continue;
+        for (uint8_t d = 0; d < 4; d++) {
+          uint16_t n = i + int8_t(pgm_read_byte(&step18[d]));
+          uint8_t g = ground[n];
+          if (g > Shipyard || !(allowed & pgm_read_byte(bitOf + g)) || l <= left[n] || (who[n] & 3) == enemy) continue;
+          left[n] = l;
+          uint16_t t = wr * RangeSize + wc + int8_t(pgm_read_byte(&step17[d]));
+          uint8_t shift = (t & 3) * 2;
+          rangeFrom[t / 4] = (rangeFrom[t / 4] & ~(3 << shift)) | d << shift;
+          rangeBits[t / 8] |= 1 << (t & 7);
+        }
+      }
+  }
+}
+
+// The move range of the selected unit: rangeBits (reached) and rangeFrom.
 static void floodRange() {
-  AWUnit &u = match.units[selSide][selUnit];
+  AWUnit &u = selected();
   startC = u.c;
   startR = u.r;
   rangeC = int8_t(u.c) - RangeHalf;
   rangeR = int8_t(u.r) - RangeHalf;
-  uint8_t *left = arduboy.getBuffer();
-  uint8_t *who = left + RangeTiles;
-  uint8_t *ground = who + RangeTiles;
-  memset(left, 0, 2 * RangeTiles);
-  memset(ground, 15, RangeTiles);   // off the map: nobody may go there
-  for (uint8_t wr = 0; wr < RangeSize; wr++) {
-    int8_t r = rangeR + wr;
-    if (r < 0 || r >= mapH) continue;
-    int8_t c0 = max(rangeC, 0), c1 = min(rangeC + RangeSize, mapW);
-    FX::seekData(mapGrid + r * mapW + c0);
-    for (int8_t c = c0; c < c1; c++) ground[wr * RangeSize + c - rangeC] = FX::readPendingUInt8() & 15;
-    FX::readEnd();
-  }
-  // units: enemies hidden in the fog do not block, running into one is an ambush
-  for (uint8_t side = 0; side < 2; side++)
-    for (uint8_t i = 0; i < match.unitCount[side]; i++) {
-      AWUnit &o = match.units[side][i];
-      uint8_t wc = o.c - rangeC, wr = o.r - rangeR;
-      if (wc < RangeSize && wr < RangeSize && (side == selSide || !isFog(o.c, o.r))) who[wr * RangeSize + wc] = side + 1;
-    }
-  for (uint8_t i = 0; i < buildingCount; i++) {
-    readBuilding(i);
-    uint8_t wc = bldC - rangeC, wr = bldR - rangeR;
-    if (bldKind == 4 && wc < RangeSize && wr < RangeSize) ground[wr * RangeSize + wc] = Shipyard;
-  }
-  uint16_t start = RangeHalf * RangeSize + RangeHalf;
+  fillWindow();
   uint8_t moves = pgm_read_byte(&unitMove[u.kind]) + 1;
-  if (ground[start] == 5) moves++;   // starting on a road gives one more
-  left[start] = moves;
-  uint8_t allowed = terrainBits(u.kind);
-  memset(rangeFrom, 0, sizeof(rangeFrom));
-  for (uint8_t m = moves; m > 0; m--)
-    for (uint16_t i = 0; i < RangeTiles; i++) {
-      if (left[i] != m) continue;
-      int8_t l = leftAfter(ground[i], m);
-      if (l <= 0) continue;
-      uint8_t wc = i % RangeSize, wr = i / RangeSize;
-      for (uint8_t d = 0; d < 4; d++) {
-        uint8_t nc = wc + pgm_read_byte(&dirC[d]), nr = wr + pgm_read_byte(&dirR[d]);
-        if (nc >= RangeSize || nr >= RangeSize) continue;
-        uint16_t n = nr * RangeSize + nc;
-        // own units can be passed, the other side's units block the way
-        if (l <= left[n] || ground[n] > Shipyard || !(allowed & (1 << ground[n])) || who[n] == 2 - selSide) continue;
-        left[n] = l;
-        rangeFrom[n / 4] = (rangeFrom[n / 4] & ~(3 << (n & 3) * 2)) | d << (n & 3) * 2;
-      }
-    }
-  // Reached tiles. Own units inside stay inside the outline, but the unit can not stop on them (canStop).
-  memset(rangeBits, 0, sizeof(rangeBits));
-  for (uint16_t i = 0; i < RangeTiles; i++)
-    if (left[i]) rangeBits[i / 8] |= 1 << (i & 7);
-  memset(left, 0, 3 * RangeTiles);
+  if (groundAt()[Center] == 5) moves++;   // starting on a road gives one more
+  // Own units inside the range stay inside the outline, but the unit can not stop on them (canStop).
+  flood(moves, u.kind);
+  clearWindow();
   rangeOn = true;
 }
 
@@ -235,31 +283,27 @@ static bool cutAtAmbush() {
   return false;
 }
 
-// Enemy units the side whose turn it is can see.
-static uint8_t seenEnemies() {
-  uint8_t n = 0, side = match.side ^ 1;
-  for (uint8_t i = 0; i < match.unitCount[side]; i++) n += !isFog(match.units[side][i].c, match.units[side][i].r);
-  return n;
-}
 
-// Enemy unit i is a target of the selected unit: in reach and it can be hit.
+// Enemy unit i is a target of the selected unit: in reach, known and it can be hit. A unit next to it is
+// always seen (the fog after a walk may still be catching up).
 static bool isTarget(uint8_t i) {
-  AWUnit &u = match.units[selSide][selUnit], &e = match.units[selSide ^ 1][i];
-  return distance(u, e) <= unitReach(u.kind) && !isFog(e.c, e.r) && damage(u, e);
+  AWUnit &u = selected(), &e = enemy(i);
+  uint8_t d = distance(u, e);
+  return d <= unitReach(u.kind) && (d == 1 || !hidden(e)) && damage(u, e);
 }
 
 // Marks the targets in the range bits, on a window around the unit (reach 4 fits). Returns how many.
 // A unit with reach over 1 can not move and attack in the same turn.
 static uint8_t markTargets() {
-  AWUnit &u = match.units[selSide][selUnit];
+  AWUnit &u = selected();
   rangeC = int8_t(u.c) - RangeHalf;
   rangeR = int8_t(u.r) - RangeHalf;
   memset(rangeBits, 0, sizeof(rangeBits));
   if (unitReach(u.kind) > 1 && (u.c != startC || u.r != startR)) return 0;
   uint8_t n = 0;
-  for (uint8_t i = 0; i < match.unitCount[selSide ^ 1]; i++) {
+  for (uint8_t i = 0; i < enemyCount(); i++) {
     if (!isTarget(i)) continue;
-    AWUnit &e = match.units[selSide ^ 1][i];
+    AWUnit &e = enemy(i);
     uint16_t t = uint8_t(e.r - rangeR) * RangeSize + uint8_t(e.c - rangeC);
     rangeBits[t / 8] |= 1 << (t & 7);
     n++;
@@ -267,10 +311,8 @@ static uint8_t markTargets() {
   return n;
 }
 
-// The path to tile (c, r), walked back along "came from". No arrow when the unit can not stop there.
-static void buildPath(uint8_t c, uint8_t r) {
-  arrowOn = false;
-  if (!canStop(c, r) || (c == startC && r == startR)) return;
+// The path to a reached tile (c, r), walked back along "came from".
+static void tracePath(uint8_t c, uint8_t r) {
   uint8_t n = 0;
   while (c != startC || r != startR) {
     uint16_t i = uint8_t(r - rangeR) * RangeSize + uint8_t(c - rangeC);
@@ -281,6 +323,13 @@ static void buildPath(uint8_t c, uint8_t r) {
   }
   for (uint8_t i = 0; i < n / 2; i++) { uint8_t t = pathDir[i]; pathDir[i] = pathDir[n - 1 - i]; pathDir[n - 1 - i] = t; }
   pathLength = n;
+}
+
+// The arrow to tile (c, r). None when the unit can not stop there.
+static void buildPath(uint8_t c, uint8_t r) {
+  arrowOn = false;
+  if (!canStop(c, r) || (c == startC && r == startR)) return;
+  tracePath(c, r);
   arrowOn = true;
 }
 
@@ -403,14 +452,33 @@ static void drawArrow(uint8_t plane) {
 // enemy units block the view, the view goes through at most 2 forests. The tiles that block are seen.
 // Own buildings see 2 steps through everything.
 
-static void clearFog(int8_t c, int8_t r) {
+// A unit on a mountain or a building sees 1 farther. Kept in the unit, set where it stops.
+static void setHigh(AWUnit &u) { u.high = terrainAt(u.c, u.r) == 2 || buildingAt(u.c, u.r) != 255; }
+
+static uint8_t sightOf(const AWUnit &u) { return pgm_read_byte(&unitSight[u.kind]) + u.high; }
+
+static void setFog(uint8_t c, uint8_t r, bool fog) {
   uint16_t bit = r * 32 + c;
-  fogBits[bit >> 3] &= ~(1 << (bit & 7));
+  uint8_t m = pgm_read_byte(bitOf + (bit & 7));
+  if (fog) fogBits[bit >> 3] |= m;
+  else fogBits[bit >> 3] &= ~m;
 }
 
+// Background fog work (see refog), and the AI's work (AI.h): never at the same time, so they share their bytes.
+// computeFog clears the fog's part after an AI turn.
+constexpr uint8_t FogRadius = 7, FogBox = 2 * FogRadius + 1, FogPerLayer = 4;
+static union {
+  struct { uint8_t c[2], r[2], jobs, next, row; } fog;   // next, row: column and row in the box
+  struct {
+    uint8_t goalC, goalR, goalB;   // the goal of the unit that thinks: a tile, and its building or 255
+    int16_t best;                  // the best tile so far while scoring: its score, place, the enemy to attack
+    uint8_t bestC, bestR, target;
+  } ai;
+} work;
+
 // The line from (c0, r0) to (c, r) on the grid (Bresenham), checked between the two ends.
-// ground: per tile r*32+c the terrain kind, +16 for an enemy unit.
-static bool lineOfSight(int8_t c0, int8_t r0, int8_t c, int8_t r, const uint8_t *ground) {
+// The other side's units block it, terrain is read from the FX chip.
+static bool lineOfSight(int8_t c0, int8_t r0, int8_t c, int8_t r, uint8_t side) {
   int8_t dx = abs(c - c0), sx = c0 < c ? 1 : -1, dy = -abs(r - r0), sy = r0 < r ? 1 : -1, err = dx + dy;
   uint8_t forests = 0;
   while (true) {
@@ -418,44 +486,70 @@ static bool lineOfSight(int8_t c0, int8_t r0, int8_t c, int8_t r, const uint8_t 
     if (e2 >= dy) { err += dy; c0 += sx; }
     if (e2 <= dx) { err += dx; r0 += sy; }
     if (c0 == c && r0 == r) return true;
-    uint8_t g = ground[r0 * 32 + c0];
-    if (g == 2 || g == 6 || g & 16) return false;
+    uint8_t g = terrainAt(c0, r0);
+    if (g == 2 || g == 6 || unitAt(side ^ 1, c0, r0) != 255) return false;
     if (g == 1 && ++forests == 3) return false;
   }
 }
 
-static void seeFrom(int8_t c0, int8_t r0, int8_t sight, bool through, const uint8_t *ground) {
-  for (int8_t dr = -sight; dr <= sight; dr++)
-    for (int8_t dc = -sight; dc <= sight; dc++) {
-      int8_t c = c0 + dc, r = r0 + dr;
-      if (abs(dr) + abs(dc) > sight || !isFog(c, r)) continue;   // off the map counts as fog
-      if (through || (!dr && !dc) || lineOfSight(c0, r0, c, r, ground)) clearFog(c, r);
-    }
-}
-
-// The fog of the side whose turn it is. Runs between two layers: it borrows the screen buffer for the
-// terrain (1 byte per tile, 32x32 fills it exactly) and clears it again.
-static void computeFog() {
-  uint8_t side = match.side;
-  uint8_t *ground = arduboy.getBuffer();
-  for (uint8_t r = 0; r < mapH; r++) {
-    FX::seekData(mapGrid + r * mapW);
-    for (uint8_t c = 0; c < mapW; c++) ground[r * 32 + c] = FX::readPendingUInt8() & 15;
-    FX::readEnd();
-  }
-  for (uint8_t i = 0; i < match.unitCount[side ^ 1]; i++) ground[match.units[side ^ 1][i].r * 32 + match.units[side ^ 1][i].c] |= 16;
-  memset(fogBits, 0xff, sizeof(fogBits));
+// A side sees tile (c, r): one of its units has it in sight on a free line, or one of its buildings is
+// at most 2 steps away (through everything).
+static bool seenBy(uint8_t side, int8_t c, int8_t r) {
   for (uint8_t i = 0; i < match.unitCount[side]; i++) {
-    AWUnit &u = match.units[side][i];
-    uint8_t sight = pgm_read_byte(&unitSight[u.kind]);
-    if (ground[u.r * 32 + u.c] == 2 || buildingAt(u.c, u.r) != 255) sight++;
-    seeFrom(u.c, u.r, sight, false, ground);
+    AWUnit &u = unitOf(side, i);
+    uint8_t d = abs(u.c - c) + abs(u.r - r);
+    if (d <= sightOf(u) && (!d || lineOfSight(u.c, u.r, c, r, side))) return true;
   }
   for (uint8_t i = 0; i < buildingCount; i++) {
-    if (match.buildings[i].owner != side + 1) continue;
+    if (ownerOf(i) != side + 1) continue;
     readBuilding(i);
-    seeFrom(bldC, bldR, 2, true, ground);
+    if (abs(bldC - c) + abs(bldR - r) <= 2) return true;
   }
-  memset(ground, 0, WIDTH * HEIGHT / 8);
+  return false;
+}
+
+// The fog of the shown side (viewer), every tile. Slow (about 0.1 s on 32x32): only on a black screen.
+static void computeFog() {
+  work.fog.jobs = work.fog.next = work.fog.row = 0;
+  for (uint8_t r = 0; r < mapH; r++)
+    for (uint8_t c = 0; c < mapW; c++) setFog(c, r, !seenBy(viewer, c, r));
   mapChanged = true;
+}
+
+// After a change (a walk, a lost unit, a capture) the tiles around up to 2 places are checked again in the
+// background, a few each layer on the free map (fogStep from loop), so no layer comes late. While a box is
+// open the fog waits. In the AI's turn the human's fog stays as it was: startTurn works it out again on black.
+
+static void fogStep(uint8_t tiles) {
+  while (work.fog.jobs && tiles) {
+    int8_t dc = work.fog.next - FogRadius, dr = work.fog.row - FogRadius;
+    uint8_t c = work.fog.c[0] + dc, r = work.fog.r[0] + dr;
+    if (abs(dc) + abs(dr) <= FogRadius && c < mapW && r < mapH) {
+      setFog(c, r, !seenBy(viewer, c, r));
+      tiles--;
+    }
+    if (++work.fog.next < FogBox) continue;
+    work.fog.next = 0;
+    if (++work.fog.row < FogBox) continue;
+    work.fog.row = 0;
+    work.fog.c[0] = work.fog.c[1];
+    work.fog.r[0] = work.fog.r[1];
+    if (!--work.fog.jobs) mapChanged = true;
+  }
+}
+
+static void refog(uint8_t c, uint8_t r) {
+  if (aiTurn) return;
+  while (work.fog.jobs == 2) fogStep(1);
+  work.fog.c[work.fog.jobs] = c;
+  work.fog.r[work.fog.jobs++] = r;
+}
+
+// After a walk, before the fog catches up: did the walk uncover an enemy? (no Cancel then)
+static bool uncovered() {
+  for (uint8_t i = 0; i < enemyCount(); i++) {
+    AWUnit &e = enemy(i);
+    if (isFog(e.c, e.r) && seenBy(selSide, e.c, e.r)) return true;
+  }
+  return false;
 }

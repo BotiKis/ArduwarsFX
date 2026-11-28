@@ -208,7 +208,8 @@ static void startScreen() {
   }
 }
 
-// The title screens. Returns the map picked for a 2-player match.
+// The title screens. Returns the map picked, + VsAI for 1 PLAYER.
+constexpr uint8_t VsAI = 128;
 static uint8_t titleScreens() {
   playMenuTheme();
   while (true) {
@@ -218,17 +219,18 @@ static uint8_t titleScreens() {
     while (true) {
       chosen = menu(0, LOCA_mainMenu, 4, chosen);
       if (chosen < 0) break;   // back to the start screen
-      if (chosen == 0) dialog(LOCA_comingSoon);   // the AI comes in step 4
       if (chosen == 2) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
+#ifndef AW_MEASURE   // the measuring build has no room for the credits sheet (the speed test never opens it)
       if (chosen == 3) credits();
-      if (chosen != 1) continue;
+#endif
+      if (chosen > 1) continue;
       FX::seekData(mapList);
       uint8_t maps = FX::readPendingUInt8();
       FX::readEnd();
       int8_t map = menu(1, LOCA_mapsMenu, maps + 1, 1) - 1;   // BACK, then the maps: starts on the first map
       if (map < 0) continue;
       wipe(false);
-      return map;
+      return map + (chosen ? 0 : VsAI);
     }
   }
 }
@@ -245,14 +247,16 @@ static void printMoney(uint8_t x, uint8_t y, uint16_t hundreds) {
 }
 
 static void results() {
-  playEndTune(winner < 3);
+  bool hotSeat = match.aiSide == NoAI;
+  playEndTune(winner < 3 && (hotSeat || winner == viewer + 1));
   rangeOn = arrowOn = false;
   cursorShown = true;
   prepareCursor();
-  uint24_t head = winner == 1 ? LOCA_p1Wins : winner == 2 ? LOCA_p2Wins : LOCA_draw;
+  uint24_t head = winner == 3 ? LOCA_draw : !hotSeat ? (winner == viewer + 1 ? LOCA_youWin : LOCA_youLose)
+                : winner == 1 ? LOCA_p1Wins : LOCA_p2Wins;
   uint8_t held[2] = {};
   for (uint8_t i = 0; i < buildingCount; i++)
-    if (match.buildings[i].owner) held[match.buildings[i].owner - 1]++;
+    if (ownerOf(i)) held[ownerOf(i) - 1]++;
   uint8_t scroll = 0;
   while (true) {
     drawMap();

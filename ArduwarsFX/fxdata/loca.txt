@@ -6,6 +6,11 @@ LOCA_player2     = string 'PLAYER 2'
 LOCA_p1Wins      = string 'PLAYER 1 WINS'
 LOCA_p2Wins      = string 'PLAYER 2 WINS'
 LOCA_draw        = string 'DRAW'
+// 1 PLAYER
+LOCA_yourTurn    = string 'YOUR TURN'
+LOCA_enemyTurn   = string 'ENEMY TURN'
+LOCA_youWin      = string 'YOU WIN'
+LOCA_youLose     = string 'YOU LOSE'
 
 // End turn box. The number of units that can still act stands in front of LEFT.
 LOCA_unitsLeft   = string ' LEFT'
@@ -56,7 +61,6 @@ string '2 PLAYER'
 LOCA_soundOn     = string 'SOUND ON'
 string 'CREDITS'
 LOCA_soundOff    = string 'SOUND OFF'
-LOCA_comingSoon  = string 'COMING SOON'
 
 // The maps list: BACK, then the map names in map order (file name order in Assets/Maps). One name per map,
 // nothing between them.

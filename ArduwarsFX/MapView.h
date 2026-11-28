@@ -9,18 +9,19 @@
 // of a unit or the cursor. The draw list is made ahead for a margin around the screen, so panning
 // rarely has to make it again, and the 3 layers read no map data.
 
-// The draw list is made in the time of a layer: compiled for speed (about 350 bytes more flash).
-// Without it, moving the cursor through a crowd made a third of the layers late.
+// Code that runs every layer is compiled for speed (AW_FAST). The draw list is built for size since step 4
+// (about 680 bytes for the AI): panning got 0.3 ms slower.
 #define AW_FAST __attribute__((optimize("O2")))
 
 // Map record on the FX chip, see the top of fxdata/maps.txt.
-constexpr uint8_t MapHeaderSize = 20;
+constexpr uint8_t MapHeaderSize = 23;
 
 uint24_t mapGrid;         // FX address: one byte per tile
 uint24_t mapFirstBuilding;  // FX address: per diagonal c+r its first building
 uint24_t mapBuildings;    // FX address: 7 bytes per building, back to front
 uint8_t tallBits[MaxMapSize * MaxMapSize / 8];   // tiles with a tree or mountain top, bit r*32 + c
 uint24_t mapBlockTable;   // FX address: one uint16 per 64x64 block
+uint24_t mapRoutes;       // FX address: the AI's route maps (AI.h, tools/mapconv.py)
 uint8_t mapW, mapH, blockCols, buildingCount;
 int16_t originX;
 
@@ -30,6 +31,8 @@ bool cursorOn;              // false when the screen center is off the map
 bool mapChanged;          // set when units or owners change: the draw list is made again
 uint8_t pictureCount;     // counts pictures, for the marching outline of the range
 bool cursorShown = true;  // false while the arrow, a walk or a box shows
+uint8_t viewer;           // the side whose view the screen shows: whose turn it is, the human's in 1 PLAYER
+bool aiTurn;              // the AI plays the side whose turn it is
 
 // The selected unit on its walk: drawn at a pixel position instead of its tile, in the cursor's part
 // of the draw list.
@@ -52,6 +55,14 @@ constexpr uint8_t CenterY = (HEIGHT + 7) / 2;   // middle of the map below the t
 
 // In Rules.h: the selected unit, and the move range and the movement arrow, drawn under the units.
 extern uint8_t selSide, selUnit;
+// Unit i of a side, and the selected unit. Shared calls: the lookup is long on this chip.
+static __attribute__((noinline)) AWUnit &unitOf(uint8_t side, uint8_t i) { return match.units[side][i]; }
+static AWUnit &selected() { return unitOf(selSide, selUnit); }
+// The other side's units.
+static AWUnit &enemy(uint8_t i) { return unitOf(selSide ^ 1, i); }
+// The owner of building i: 0 nobody, 1 player 1, 2 player 2.
+static __attribute__((noinline)) uint8_t ownerOf(uint8_t i) { return match.buildings[i].owner; }
+static __attribute__((noinline)) uint8_t enemyCount() { return match.unitCount[selSide ^ 1]; }
 extern bool rangeOn, arrowOn;
 AW_FAST static void drawTiles(uint8_t plane, uint8_t phase, bool fog);
 static void drawArrow(uint8_t plane);
@@ -122,6 +133,7 @@ static void loadMap(uint8_t index) {
   FX::readPendingUInt8();   // block rows
   buildingCount = FX::readPendingUInt8();
   mapBlockTable = fxRead24();
+  mapRoutes = fxRead24();
   FX::readEnd();
   mapGrid = map + MapHeaderSize;
   mapFirstBuilding = mapGrid + mapW * mapH;
@@ -155,7 +167,7 @@ static void loadMap(uint8_t index) {
   FX::readEnd();
 }
 
-AW_FAST static void addDrawItem(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) {
+static void addDrawItem(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) {
   if (x <= winX0 - 48 || x >= winX0 + ListW || y <= winY0 - 48 || y >= winY0 + ListH) return;
   // ponytail: a full list drops the rest. 48 items fit a crowded screen and its margin.
   if (drawCount == drawLimit) return;
@@ -176,7 +188,7 @@ static void addTop(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) 
 static AWPic topPic(uint8_t c, uint8_t r) { return isFog(c, r) ? AWPic::DarkTop : AWPic::Top; }
 
 // A unit or the cursor stands right behind tile (c, r): draw the tile's tree or mountain top again.
-AW_FAST static void addFront(uint8_t c, uint8_t r) {
+static void addFront(uint8_t c, uint8_t r) {
   uint16_t bit = r * 32 + c;
   if (c >= mapW || r >= mapH || !(tallBits[bit / 8] & (1 << (bit & 7)))) return;
   FX::seekData(mapGrid + r * mapW + c);
@@ -197,7 +209,7 @@ static bool hasStanding(uint8_t c, uint8_t r) {
 }
 
 // The units' part of the draw list, when the camera left the area of the last one.
-AW_FAST static void prepareList() {
+static void prepareList() {
   winX0 = camX - ListMargin;
   winY0 = camY - ListMargin;
   int16_t winX1 = winX0 + ListW, winY1 = winY0 + ListH;
@@ -212,7 +224,7 @@ AW_FAST static void prepareList() {
       if ((walking && side == selSide && i == selUnit) || (side == hideSide && i == hideUnit)) continue;
       int8_t c = u.c, r = u.r;
       if (c + r < sLo || c + r > sHi || c - r < dLo || c - r > dHi) continue;
-      if (side != match.side && isFog(c, r)) continue;   // hidden in the fog
+      if (side != viewer && isFog(c, r)) continue;   // hidden in the fog
       // unit bottom 6 pixels below the diamond center
       uint8_t before = drawCount;
       addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.fortified ? PicFortified : 0)),
@@ -276,14 +288,14 @@ static void addFronts(uint8_t c, uint8_t r) {
 
 // The cursor's part of the draw list (cursor or walking unit), each picture the cursor changed tile,
 // each picture of a walk, and after prepareList.
-AW_FAST static void prepareCursor() {
+static void prepareCursor() {
   uint8_t n = 0;
   for (uint8_t i = 0; i < drawCount; i++)
     if (drawOrder[i] < listCount) drawOrder[n++] = drawOrder[i];
   drawCount = listCount;
   drawLimit = MaxDrawItems;
-  if (walking) {
-    AWUnit &u = match.units[selSide][selUnit];
+  if (walking && !(selSide != viewer && isFog(walkC, walkR))) {   // an enemy walk in the fog stays hidden
+    AWUnit &u = selected();
     addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide), u.kind | u.health << 4, walkX, walkY);
     addFronts(walkC, walkR);
     addFronts(u.c, u.r);

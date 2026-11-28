@@ -95,6 +95,7 @@ static bool sendLayer() {
 }
 
 #include "Turn.h"
+#include "AI.h"
 #include "Title.h"
 
 void setup() {
@@ -110,10 +111,13 @@ void setup() {
 
 // Title, match, results, title again.
 void loop() {
-  startMatch(titleScreens());
+  uint8_t map = titleScreens();
+  startMatch(map & ~VsAI, map & VsAI);
   while (!winner) {
+    if (aiTurn) { aiPlay(); continue; }
     drawMap();
     if (sendLayer()) updateTurn();
+    fogStep(FogPerLayer);   // here, not in sendLayer: in a box or a fight the stack is too deep for it
   }
   if (winner == Quit) wipe(false);
   else results();

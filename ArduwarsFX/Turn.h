@@ -209,9 +209,9 @@ static void wipe(bool in) {
 uint8_t winner;           // 1 player 1, 2 player 2, 3 a draw, Quit: the match is over
 constexpr uint8_t Quit = 4;
 
-static uint8_t readyUnits() {
+static uint8_t readyUnits(uint8_t side) {
   uint8_t n = 0;
-  for (uint8_t i = 0; i < match.unitCount[match.side]; i++) n += !match.units[match.side][i].moved;
+  for (uint8_t i = 0; i < match.unitCount[side]; i++) n += !unitOf(side, i).moved;
   return n;
 }
 
@@ -242,11 +242,11 @@ static char *copyText(char *p, uint24_t text) {
 }
 
 static void prepareTopBar() {
-  uint8_t side = match.side;
+  uint8_t side = viewer;
   memset(barText, ' ', BarLetters);
   char *p = copyText(barText, side ? LOCA_p2 : LOCA_p1) + 1;
   p = copyNumber(copyText(p, LOCA_day), match.day) + 1;
-  p = copyNumber(p, readyUnits(), 2);
+  p = copyNumber(p, readyUnits(side), 2);
   *p++ = '/';
   copyNumber(p, match.unitCount[side], 2);
   char money[9];
@@ -287,24 +287,37 @@ static void upkeep() {
     if (bldKind == 1) match.money[side] = min(match.money[side] + 20, 999);
     uint8_t u = unitAt(side, bldC, bldR);
     if (u == 255) continue;
-    uint8_t kind = match.units[side][u].kind;
-    if (kind < 10 ? bldKind != 3 && bldKind != 4 : bldKind == (kind < 13 ? 3 : 4)) heal(match.units[side][u], 2);
+    uint8_t kind = unitOf(side, u).kind;
+    if (kind < 10 ? bldKind != 3 && bldKind != 4 : bldKind == (kind < 13 ? 3 : 4)) heal(unitOf(side, u), 2);
   }
   for (uint8_t a = 0; a < match.unitCount[side]; a++) {
-    if (match.units[side][a].kind != 4) continue;
+    if (unitOf(side, a).kind != 4) continue;
     for (uint8_t i = 0; i < match.unitCount[side]; i++)
-      if (distance(match.units[side][a], match.units[side][i]) == 1) heal(match.units[side][i], 1);
+      if (distance(unitOf(side, a), unitOf(side, i)) == 1) heal(unitOf(side, i), 1);
   }
 }
 
+static void aiLook();
+
+// On black: the PLAYER box (YOUR TURN or ENEMY TURN in 1 PLAYER), upkeep, the fog of the shown side,
+// for the AI the enemy units it sees, then the shown side's view wipes in.
 static void startTurn() {
   scene = AWScene::Black;
-  dialog(match.side ? LOCA_player2 : LOCA_player1);
+  bool hotSeat = match.aiSide == NoAI;
+  aiTurn = match.side == match.aiSide;
+  viewer = hotSeat ? match.side : match.aiSide ^ 1;
+  dialog(hotSeat ? (match.side ? LOCA_player2 : LOCA_player1) : aiTurn ? LOCA_enemyTurn : LOCA_yourTurn);
   randomState += pictureCount;   // the damage roll depends on when B was pressed
   upkeep();
   computeFog();
-  camX = match.viewX[match.side];
-  camY = match.viewY[match.side];
+  if (aiTurn) {
+    selSide = match.side;
+    for (uint8_t i = 0; i < match.unitCount[viewer]; i++) unitOf(viewer, i).seen = 0;
+    aiLook();
+  }
+  cursorShown = !aiTurn;
+  camX = match.viewX[viewer];
+  camY = match.viewY[viewer];
   prepareBlocks();
   updateMapView();
   scene = AWScene::Map;
@@ -314,7 +327,7 @@ static void startTurn() {
 static void endTurn() {
   if (match.side && match.day == 255) { winner = 3; return; }   // after 255 days: a draw
   // The units that acted stand ready again, so the other player sees them as usual.
-  for (uint8_t i = 0; i < match.unitCount[match.side]; i++) match.units[match.side][i].moved = 0;
+  for (uint8_t i = 0; i < match.unitCount[match.side]; i++) unitOf(match.side, i).moved = 0;
   mapChanged = true;
   match.viewX[match.side] = camX;
   match.viewY[match.side] = camY;
@@ -334,7 +347,7 @@ static void dropSelection() {
 
 // The selected unit walks along the arrow, 6 pictures per tile, the camera glides after it.
 static void walkPath() {
-  AWUnit &u = match.units[selSide][selUnit];
+  AWUnit &u = selected();
   walking = true;
   rangeOn = arrowOn = cursorShown = false;
   mapChanged = true;
@@ -357,6 +370,7 @@ static void walkPath() {
   }
   walking = false;
   u.fortified = 0;   // walking leaves the sandbags behind
+  setHigh(u);
   centerOn(u.c, u.r);
   refreshMap();
 }
@@ -406,8 +420,10 @@ static void destroyUnit(uint8_t side, uint8_t i) {
     refreshMap();
   }
   hideSide = 255;
+  uint8_t c = unitOf(side, i).c, r = unitOf(side, i).r;
   match.units[side][i] = match.units[side][--match.unitCount[side]];
   if (!match.unitCount[side]) winner = 2 - side;   // the last unit is gone: the other side wins
+  refog(c, r);   // its sight is gone, or it no longer blocks the view
   refreshMap();
 }
 
@@ -415,7 +431,7 @@ static void destroyUnit(uint8_t side, uint8_t i) {
 // Units with reach 1 next to each other: a defender that lives hits back.
 static void fight(uint8_t t) {
   uint8_t enemy = selSide ^ 1;
-  AWUnit &a = match.units[selSide][selUnit], &d = match.units[enemy][t];
+  AWUnit &a = selected(), &d = unitOf(enemy, t);
   a.moved = 1;
   rangeOn = cursorShown = false;
   fightC[0] = d.c; fightR[0] = d.r;
@@ -447,7 +463,7 @@ static void fight(uint8_t t) {
 
 // The next target from enemy unit `from` in direction dir (1 or -1), round the list.
 static uint8_t nextTarget(uint8_t from, int8_t dir) {
-  uint8_t n = match.unitCount[selSide ^ 1];
+  uint8_t n = enemyCount();
   for (uint8_t k = 0; k < n; k++) {
     from = (from + n + dir) % n;
     if (isTarget(from)) return from;
@@ -458,18 +474,18 @@ static uint8_t nextTarget(uint8_t from, int8_t dir) {
 // The targets show like the move range, the camera glides to the chosen one. The D-pad steps through
 // them (right and down forward, left and up back), B attacks, A goes back to the menu (returns false).
 static bool chooseTarget() {
-  uint8_t t = nextTarget(match.unitCount[selSide ^ 1] - 1, 1);
+  uint8_t t = nextTarget(enemyCount() - 1, 1);
   rangeOn = cursorShown = true;
   prepareCursor();
   while (true) {
     drawMap();
     if (!sendLayer()) continue;
-    AWUnit &e = match.units[selSide ^ 1][t];
+    AWUnit &e = enemy(t);
     glideTo(e.c, e.r);
     if (arduboy.justPressed(B_BUTTON)) { playSound(SoundConfirm); fight(t); return true; }
     if (arduboy.justPressed(A_BUTTON)) {
       playSound(SoundBack);
-      AWUnit &u = match.units[selSide][selUnit];
+      AWUnit &u = selected();
       centerOn(u.c, u.r);
       updateMapView();
       return false;
@@ -483,12 +499,12 @@ static bool chooseTarget() {
 // points. At 0 it changes owner, the HQ ends the match. The unit hops on its tile meanwhile.
 static void capture(uint8_t b) {
   static const uint8_t hop[12] PROGMEM = { 0, 2, 4, 5, 6, 6, 5, 4, 2, 0, 0, 0 };
-  AWUnit &u = match.units[selSide][selUnit];
+  AWUnit &u = selected();
   u.moved = 1;
   walking = true;
   walkC = u.c;
   walkR = u.r;
-  for (uint8_t f = 0; f < 36;) {
+  for (uint8_t f = aiTurn && isFog(u.c, u.r) ? 36 : 0; f < 36;) {   // the AI in the fog: no hop
     drawMap();
     if (!sendLayer()) continue;
     walkX = tileX(u.c, u.r) + 12;
@@ -506,7 +522,8 @@ static void capture(uint8_t b) {
   match.captured[selSide]++;
   bd.capture = fullCapture(bldKind);
   if (!bldKind) { winner = selSide + 1; return; }
-  computeFog();
+  refog(u.c, u.r);
+  if (aiTurn) { aiLook(); return; }
   updateMapView();
   playSound(SoundCaptured);
   dialog(LOCA_captured);
@@ -516,12 +533,12 @@ static void capture(uint8_t b) {
 // of another owner, WAIT (FORTIFY for a land unit that stayed and has no sandbags yet), CANCEL.
 // A works as CANCEL. After an ambush: no CAPTURE, no CANCEL. No CANCEL either when the walk
 // uncovered an enemy.
-static void unitMenu(bool ambushed, uint8_t seenBefore) {
-  AWUnit &u = match.units[selSide][selUnit];
+static void unitMenu(bool ambushed) {
+  AWUnit &u = selected();
   bool canFortify = u.c == startC && u.r == startR && u.kind < 10 && !u.fortified;
   uint8_t b = buildingAt(u.c, u.r);
-  bool canCapture = !ambushed && u.kind < 3 && b != 255 && match.buildings[b].owner != selSide + 1;
-  bool canCancel = !ambushed && seenEnemies() <= seenBefore;
+  bool canCapture = !ambushed && u.kind < 3 && b != 255 && ownerOf(b) != selSide + 1;
+  bool canCancel = !ambushed && !uncovered();
   while (true) {
     rangeOn = arrowOn = cursorShown = false;
     prepareCursor();
@@ -547,11 +564,13 @@ static void unitMenu(bool ambushed, uint8_t seenBefore) {
     }
     if (canCancel && chosen == n - 1) {
       // Cancel: back to where it stood, still selected.
+      refog(startC, startR);
+      refog(u.c, u.r);
       u.c = startC;
       u.r = startR;
       u.fortified = startFortified;
+      setHigh(u);
       centerOn(startC, startR);
-      computeFog();
       updateMapView();
       floodRange();   // the targets took the range bits
       cursorShown = true;
@@ -562,15 +581,34 @@ static void unitMenu(bool ambushed, uint8_t seenBefore) {
     u.fortified |= canFortify;
     break;
   }
-  computeFog();
   dropSelection();
 }
 
 // The shop of an own workshop, airport or shipyard with nobody on it, as in Arduwarsx 1.1: the units it
 // sells, the chosen one on a light gray bar, its picture, price, attack and speed. B buys (the unit waits until
 // the next turn), A closes. An X marks what the player can not buy.
+static uint8_t shopFirst(uint8_t kind) { return kind == 2 ? 0 : kind == 3 ? 10 : 13; }
+static uint8_t shopCount(uint8_t kind) { return kind == 2 ? 10 : kind == 3 ? 3 : 2; }
+
+// A bought unit of kind k on tile (c, r): it waits until the next turn.
+static void addUnit(uint8_t side, uint8_t k, uint8_t c, uint8_t r) {
+  uint8_t price = pgm_read_byte(&unitPrice[k]);
+  match.money[side] -= price;
+  match.spent[side] += price;
+  match.bought[side]++;
+  AWUnit &u = unitOf(side, match.unitCount[side]++);
+  u = AWUnit();
+  u.c = c;
+  u.r = r;
+  u.kind = k;
+  u.health = FullHealth;
+  u.moved = 1;
+  setHigh(u);
+  refog(c, r);
+}
+
 static void shop(uint8_t kind) {
-  uint8_t first = kind == 2 ? 0 : kind == 3 ? 10 : 13, count = kind == 2 ? 10 : kind == 3 ? 3 : 2;
+  uint8_t first = shopFirst(kind), count = shopCount(kind);
   uint24_t title = kind == 2 ? LOCA_workshop : kind == 3 ? LOCA_airport : LOCA_shipyard;
   uint8_t side = match.side;
   int8_t chosen = 0;
@@ -613,17 +651,7 @@ static void shop(uint8_t kind) {
     uint8_t price = pgm_read_byte(&unitPrice[k]);
     if (price > match.money[side] || match.unitCount[side] == MaxUnits) continue;
     playSound(SoundConfirm);
-    match.money[side] -= price;
-    match.spent[side] += price;
-    match.bought[side]++;
-    AWUnit &u = match.units[side][match.unitCount[side]++];
-    u = AWUnit();
-    u.c = cursorC;
-    u.r = cursorR;
-    u.kind = k;
-    u.health = FullHealth;
-    u.moved = 1;
-    computeFog();
+    addUnit(side, k, cursorC, cursorR);
     return;
   }
 }
@@ -634,11 +662,12 @@ static void shop(uint8_t kind) {
 // 16 units of player 1 packed by the forest (some hurt), 4 enemy tanks next to them.
 static void testArmy() {
   for (uint8_t i = 0; i < 16; i++) {
-    AWUnit &u = match.units[0][i];
+    AWUnit &u = unitOf(0, i);
     u.c = 6 + i % 4; u.r = 5 + i / 4; u.kind = i % 10; u.health = FullHealth - i % 3;
+    setHigh(u);
   }
   for (uint8_t i = 0; i < 4; i++) {
-    AWUnit &u = match.units[1][i];
+    AWUnit &u = unitOf(1, i);
     u.c = 10 + i % 2; u.r = 6 + i / 2; u.kind = 5; u.health = FullHealth;
   }
   match.unitCount[0] = 16;
@@ -675,8 +704,9 @@ static void nextTestView() {
 #endif
 
 // A new match on a map, as in Arduwars 1.1: no units, 1000 money, the start buildings from the map.
-static void startMatch(uint8_t map) {
+static void startMatch(uint8_t map, bool vsAI) {
   memset(&match, 0, sizeof(match));
+  match.aiSide = vsAI ? 1 : NoAI;   // the AI plays player 2
   loadMap(map);
   playGameTheme();
   match.day = 1;
@@ -692,7 +722,7 @@ static void startMatch(uint8_t map) {
 // End Turn box: "N LEFT" (only while units can still act), END TURN, QUIT (asks again), CANCEL.
 static void endTurnMenu() {
   const uint24_t options[4] = { LOCA_unitsLeft, LOCA_endTurn, LOCA_quit, LOCA_cancel };
-  uint8_t ready = readyUnits(), first = ready ? 0 : 1;
+  uint8_t ready = readyUnits(match.side), first = ready ? 0 : 1;
   int8_t chosen = showBox(LOCA_command, options + first, 4 - first, false, ready);
   if (chosen < 0) return;
   chosen += first;
@@ -703,7 +733,7 @@ static void endTurnMenu() {
   }
   if (chosen == 0)
     for (uint8_t i = 0; i < match.unitCount[match.side]; i++)
-      if (!match.units[match.side][i].moved) { centerOn(match.units[match.side][i].c, match.units[match.side][i].r); updateMapView(); break; }
+      if (!unitOf(match.side, i).moved) { centerOn(unitOf(match.side, i).c, unitOf(match.side, i).r); updateMapView(); break; }
 }
 
 // Once per picture on the map.
@@ -724,22 +754,25 @@ static void updateTurn() {
   if (turn == AWTurn::Selected) {
     if (!cursorOn || !canStop(cursorC, cursorR)) return;
     playSound(SoundConfirm);
-    uint8_t seen = seenEnemies();
     bool ambushed = arrowOn && cutAtAmbush();
-    if (arrowOn && pathLength) walkPath();
-    computeFog();
+    if (arrowOn && pathLength) {
+      walkPath();
+      AWUnit &u = selected();
+      refog(u.c, u.r);   // the new view first
+      refog(startC, startR);
+    }
     updateMapView();
     if (ambushed) dialog(LOCA_ambush);
-    unitMenu(ambushed, seen);
+    unitMenu(ambushed);
     return;
   }
   if (cursorOn) {
     uint8_t i = unitAt(match.side, cursorC, cursorR);
-    if (i != 255 && !match.units[match.side][i].moved) {
+    if (i != 255 && !unitOf(match.side, i).moved) {
       playSound(SoundConfirm);
       selSide = match.side;
       selUnit = i;
-      startFortified = match.units[selSide][i].fortified;
+      startFortified = unitOf(selSide, i).fortified;
       floodRange();
       turn = AWTurn::Selected;
       arrowOn = false;
@@ -747,7 +780,7 @@ static void updateTurn() {
     }
     if (!unitOn(cursorC, cursorR)) {
       uint8_t b = buildingAt(cursorC, cursorR);
-      if (b != 255 && match.buildings[b].owner == match.side + 1 && bldKind >= 2) {
+      if (b != 255 && ownerOf(b) == match.side + 1 && bldKind >= 2) {
         shopOpen = true;
         shop(bldKind);
         shopOpen = false;

@@ -5,6 +5,7 @@
 constexpr uint8_t MaxUnits = 24;      // per side
 constexpr uint8_t MaxBuildings = 48;  // per map, all owners
 constexpr uint8_t MaxMapSize = 32;    // width and height
+constexpr uint8_t NoAI = 2;
 
 enum class AWOwner : uint8_t { Neutral, Player1, Player2 };
 
@@ -13,9 +14,10 @@ struct AWUnit {
   uint8_t c : 5;          // grid column
   uint8_t moved : 1;
   uint8_t fortified : 1;
-  uint8_t : 1;
+  uint8_t seen : 1;       // an enemy unit the AI has seen this turn
   uint8_t r : 5;          // grid row
-  uint8_t : 3;
+  uint8_t high : 1;       // on a mountain or a building: sees 1 farther (setHigh in Rules.h)
+  uint8_t : 2;
   uint8_t kind : 4;       // unit kind, game order (Soldier first)
   uint8_t health : 4;
 };
@@ -34,6 +36,7 @@ struct AWMatch {
   uint8_t map;            // index in the map list
   uint8_t day;
   uint8_t side;           // whose turn: 0 player 1, 1 player 2
+  uint8_t aiSide;         // the side the AI plays in 1 PLAYER, NoAI in hot seat
   uint16_t money[2];      // in hundreds: 10 shows as 1000
   int16_t viewX[2], viewY[2];   // each side's camera when its turn ended
   uint8_t unitCount[2];
