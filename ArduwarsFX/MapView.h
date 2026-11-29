@@ -20,9 +20,9 @@ uint24_t mapGrid;         // FX address: one byte per tile
 uint24_t mapFirstBuilding;  // FX address: per diagonal c+r its first building
 uint24_t mapBuildings;    // FX address: 7 bytes per building, back to front
 uint8_t tallBits[MaxMapSize * MaxMapSize / 8];   // tiles with a tree or mountain top, bit r*32 + c
-uint24_t mapBlockTable;   // FX address: one uint16 per 64x64 block
+uint24_t mapBlockTable;   // FX address: one uint16 per 64x64 block, a table per wave step
 uint24_t mapRoutes;       // FX address: the AI's route maps (AI.h, tools/mapconv.py)
-uint8_t mapW, mapH, blockCols, buildingCount;
+uint8_t mapW, mapH, blockCols, blockRows, buildingCount;
 int16_t originX;
 
 int16_t camX, camY;       // map picture pixel at the top left of the screen
@@ -65,6 +65,9 @@ static void drawArrow(uint8_t plane);
 // The 2 to 6 blocks on screen: block index in mapBlocks.
 uint16_t blocks[2][3];
 uint8_t blockC, blockR;   // first block column and row on screen
+// The sea's glints: the map is baked once per wave step (tools/mapconv.py), a step every WavePictures pictures.
+constexpr uint8_t WaveSteps = 16, WavePictures = 10;
+uint8_t waveStep, waveTick, waveAt;
 
 // Bar: capture points left of a building, frame = points.
 enum class AWPic : uint8_t { Top, Cursor, Mark, Bar, UnitA, UnitB, UnitADone, UnitBDone };
@@ -143,7 +146,7 @@ static void loadMap(uint8_t index) {
   mapW = FX::readPendingUInt8();
   mapH = FX::readPendingUInt8();
   blockCols = FX::readPendingUInt8();
-  FX::readPendingUInt8();   // block rows
+  blockRows = FX::readPendingUInt8();
   buildingCount = FX::readPendingUInt8();
   mapBlockTable = fxRead24();
   mapRoutes = fxRead24();
@@ -315,7 +318,7 @@ static void prepareBlocks() {
   blockC = camX / 64;
   blockR = camY / 64;
   for (uint8_t br = 0; br < 2; br++) {
-    FX::seekData(mapBlockTable + ((blockR + br) * blockCols + blockC) * 2);
+    FX::seekData(mapBlockTable + (waveStep * blockRows + blockR + br) * blockCols * 2 + blockC * 2);
     for (uint8_t bc = 0; bc < 3; bc++) blocks[br][bc] = fxRead16();
     FX::readEnd();
   }
@@ -352,6 +355,14 @@ static __attribute__((noinline)) void drawBlock(uint8_t bc, uint8_t br) {
 
 static void drawMap() {
   uint8_t plane = arduboy.currentPlane();
+  if (waveAt != pictureCount) {   // once per picture: both layers show the same wave step
+    waveAt = pictureCount;
+    if (++waveTick == WavePictures) {
+      waveTick = 0;
+      waveStep = (waveStep + 1) & (WaveSteps - 1);
+      prepareBlocks();
+    }
+  }
   for (uint8_t br = 0; br < 2; br++)
     for (uint8_t bc = 0; bc < 3; bc++) drawBlock(bc, br);
   uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 3;   // step: units' idle, all together
