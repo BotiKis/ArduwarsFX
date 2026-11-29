@@ -11,24 +11,23 @@ constexpr uint8_t Continue = 255;   // titleScreens: CONTINUE, the saved match
 
 enum class AWOwner : uint8_t { Neutral, Player1, Player2 };
 
-// Unit kinds, game order: 0-2 infantry, 3-10 vehicles, 11-14 planes, 15-17 ships.
-constexpr uint8_t FirstPlane = 11, FirstShip = 15, KindCount = 18;
-constexpr uint8_t Assist = 4, APC = 10, Airlift = 14, Transport = 17;
+// Unit kinds, game order: 0-2 infantry, 3-9 vehicles, 10-13 planes, 14-15 ships. AIRLIFT new in Arduwars FX.
+constexpr uint8_t FirstPlane = 10, FirstShip = 14, KindCount = 16;
+constexpr uint8_t Assist = 4, Airlift = 13;
 
 // 3 bytes per unit. A bitfield never crosses a byte here, see the comment in the old DataClasses.h.
-// The kind has 5 bits: 4 in the last byte, the 5th in the first (kind() and setKind()).
 struct AWUnit {
   uint8_t c : 5;          // grid column
   uint8_t moved : 1;
   uint8_t fortified : 1;
-  uint8_t kind16 : 1;     // kind 16 and up
+  uint8_t seen : 1;       // an enemy unit the AI has seen this turn
   uint8_t r : 5;          // grid row
   uint8_t high : 1;       // on a mountain or a building: sees 1 farther (setHigh in Rules.h)
   uint8_t facing : 2;     // 0 front-right, 1 front-left, 2 back-left, 3 back-right: the step order of pathDir
   uint8_t kindLow : 4;
   uint8_t health : 4;
-  __attribute__((noinline)) uint8_t kind() const { return kindLow | kind16 << 4; }
-  void setKind(uint8_t k) { kindLow = k; kind16 = k >> 4; }
+  uint8_t kind() const { return kindLow; }
+  void setKind(uint8_t k) { kindLow = k; }
 };
 
 // 1 byte per building. Building i is building i of the map on the FX chip.
@@ -61,4 +60,3 @@ struct AWMatch {
 };
 
 AWMatch match;
-uint8_t aiSeen[(MaxUnits + 7) / 8];   // the enemy units the AI has seen this turn, one bit per unit (not saved)

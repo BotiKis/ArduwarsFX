@@ -373,7 +373,8 @@ static void startTurn() {
   computeFog();
   if (aiTurn) {
     selSide = match.side;
-    memset(aiSeen, 0, sizeof(aiSeen));
+    AWUnit *u = &unitOf(viewer, 0);
+    for (uint8_t i = match.unitCount[viewer]; i; i--, u++) u->seen = 0;
     aiLook();
   }
   cursorShown = !aiTurn;
@@ -471,7 +472,6 @@ static void removeUnit(uint8_t side, uint8_t i) {
   uint8_t last = --match.unitCount[side];
   unitOf(side, i) = unitOf(side, last);
   moveBit(match.cargo[side], i, last);
-  if (side != selSide) moveBit(aiSeen, i, last);   // the AI's seen mark moves with the unit
 }
 static void destroyUnit(uint8_t side, uint8_t i) {
   uint8_t c = unitOf(side, i).c, r = unitOf(side, i).r;
@@ -669,9 +669,7 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
     }
     break;
   }
-  bool more = unloading && !boarding;   // the TRANSPORT's second unit gets out next
   unloading = false;
-  if (more && unloadFrom(startC, startR)) return;
   dropSelection();
 }
 

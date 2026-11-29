@@ -2,8 +2,8 @@
 // Move rules on the square grid, the move range of a selected unit, the path to the cursor,
 // and how the range and the movement arrow are drawn.
 
-// Unit kinds: see Match.h. Move distance per kind, from the old game. APC and AIRLIFT new in Arduwars FX.
-const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4, 6,  5, 7, 4, 8,  5, 6, 7 };
+// Unit kinds: see Match.h. Move distance per kind, from the old game.
+const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4,  5, 7, 4, 8,  5, 6 };
 
 // Terrain kinds (tools/mapconv.py): 0 Plains, 1 Forest, 2 Mountain, 3 Sea, 4 Shore, 5 Road, 6 Hill.
 // The move range adds 7: a shipyard, land for land units and water for ships.
@@ -15,8 +15,8 @@ static uint8_t terrainBits(uint8_t kind) {
 }
 
 // Price per kind in hundreds, and sight in tiles, from Arduwars 1.1.
-const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 100, 150, 50,  90, 150, 220, 80,  120, 200, 120 };
-const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 2, 2, 2,  4, 5, 4, 3,  4, 5, 3 };
+const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 100, 150,  90, 150, 220, 80,  120, 200 };
+const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 2, 2,  4, 5, 4, 3,  4, 5 };
 
 // Building i on the FX chip: its tile and kind.
 uint8_t bldC, bldR, bldKind;
@@ -55,22 +55,21 @@ static uint8_t buildingAt(uint8_t c, uint8_t r) {
 // defense (taken off every hit).
 const uint8_t unitStats[KindCount][3] PROGMEM = {
   {2,1,0}, {5,1,0}, {6,1,0},
-  {5,1,1}, {2,1,1}, {7,1,2}, {11,1,3}, {6,3,1}, {9,4,1}, {8,4,0}, {0,0,1},
+  {5,1,1}, {2,1,1}, {7,1,2}, {11,1,3}, {6,3,1}, {9,4,1}, {8,4,0},
   {6,1,1}, {9,1,2}, {11,1,3}, {0,0,0},
-  {8,1,1}, {9,4,3}, {0,0,1},
+  {8,1,1}, {9,4,3},
 };
 static __attribute__((noinline)) uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
 static uint8_t unitReach(uint8_t kind) { return unitStat(kind, 1); }
 
-// Who can hit whom: per attacker, one bit per defender, kind 0 in bit 17 (KindBit >> kind).
-// The carriers hit nothing. The APC is hit like a Scout, the AIRLIFT like a Heli.
-constexpr uint32_t KindBit = 0x20000;
-const uint32_t attackTable[KindCount] PROGMEM = {
-  0b111111111111001111, 0b111111111111001111, 0b111111111110000111,
-  0b111111111110000111, 0b111111111110000111, 0b111111111110000111, 0b111111111110000111,
-  0b111111111110000111, 0b000000000001111111, 0b111111111110000111, 0,
-  0b111111111111111111, 0b000000000001111000, 0b111111111111111111, 0,
-  0b000000000001111111, 0b111111111111111111, 0,
+// Who can hit whom: per attacker, one bit per defender, kind 0 in the top bit (KindBit >> kind).
+// The AIRLIFT hits nothing and is hit like a Heli.
+constexpr uint16_t KindBit = 0x8000;
+const uint16_t attackTable[KindCount] PROGMEM = {
+  0b1111111111100111, 0b1111111111100111, 0b1111111111000011,
+  0b1111111111000011, 0b1111111111000011, 0b1111111111000011, 0b1111111111000011, 0b1111111111000011, 0b0000000000111111, 0b1111111111000011,
+  0b1111111111111111, 0b0000000000111100, 0b1111111111111111, 0,
+  0b0000000000111111, 0b1111111111111111,
 };
 
 constexpr uint8_t FullHealth = 10;
@@ -92,7 +91,7 @@ static uint8_t coverAt(uint8_t c, uint8_t r) {
 // Fortify, at least 1. 0 when `a` can not hit `d`. Planes get no cover.
 static uint8_t damage(const AWUnit &a, const AWUnit &d) {
   uint8_t ak = a.kind(), dk = d.kind();
-  if (!(pgm_read_dword(&attackTable[ak]) & (KindBit >> dk))) return 0;
+  if (!(pgm_read_word(&attackTable[ak]) & (KindBit >> dk))) return 0;
   uint8_t hit = (unitStat(ak, 0) * a.health + FullHealth - 1) / FullHealth;
   uint8_t block = unitStat(dk, 2) + (d.fortified ? FortifyBonus : 0);
   if (dk < FirstPlane || dk >= FirstShip) block += coverAt(d.c, d.r);
@@ -172,7 +171,7 @@ static __attribute__((noinline)) bool mine(uint8_t b) { return ownerOf(b) == sel
 // An enemy unit the side whose turn it is does not know about: in its fog, or for the AI not seen this turn.
 // Enemy unit i. Units inside a carrier are always hidden.
 static __attribute__((noinline)) bool hidden(uint8_t i) {
-  return inside(selSide ^ 1, i) || (aiTurn ? !bitAt(aiSeen, i) : isFog(enemy(i).c, enemy(i).r));
+  return inside(selSide ^ 1, i) || (aiTurn ? !enemy(i).seen : isFog(enemy(i).c, enemy(i).r));
 }
 
 // Flood scratch in the screen buffer, for the window around rangeC, rangeR. Rows of 18 bytes: a pad tile
@@ -203,14 +202,13 @@ static void readWindow(uint24_t from, uint8_t *to, uint8_t mask) {
   }
 }
 
-// The selected unit may board own unit i: a carrier with room for it. Foot units go into every
-// carrier, other ground units only into the TRANSPORT, an APC only when it is empty.
+// The selected unit may board own unit i: a foot unit into an empty carrier.
 static bool canBoard(uint8_t i) {
   AWUnit &u = selected(), &o = unitOf(selSide, i);
   uint8_t k = o.kind(), uk = u.kind();
   if (!capacity(k) || i == selUnit || inside(selSide, i)) return false;
-  if (uk >= 3 && (k != Transport || uk >= FirstPlane || (uk == APC && loadOf(selSide, u.c, u.r)))) return false;
-  return loadOf(selSide, o.c, o.r) < capacity(k);
+  if (uk >= 3) return false;
+  return !loadOf(selSide, o.c, o.r);
 }
 
 // Terrain, units and buildings of the window, as the selected unit's side knows them.

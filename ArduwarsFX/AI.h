@@ -29,7 +29,7 @@ static void aiPause() {
 // The AI's view: marks the enemy units it sees now. Seen stays seen for the rest of its turn.
 static void aiLook() {
   labCheck();
-  for (uint8_t i = 0; i < enemyCount(); i++) if (seenBy(selSide, enemy(i).c, enemy(i).r)) setBit(aiSeen, i);
+  for (uint8_t i = 0; i < enemyCount(); i++) enemy(i).seen |= seenBy(selSide, enemy(i).c, enemy(i).r);
 }
 
 // Closeness of tile (c, r) to building b for a unit of `kind`, from the route maps. Move classes: foot, wheels, air, ship.
@@ -207,9 +207,9 @@ static void aiPlay() {
     }
   if (winner) return;
   uint8_t infantry = 0;
-  uint32_t worth = KindBit;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
+  uint16_t worth = KindBit;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
   for (uint8_t i = 0; i < enemyCount(); i++)
-    if (bitAt(aiSeen, i)) worth |= KindBit >> enemy(i).kind();
+    if (enemy(i).seen) worth |= KindBit >> enemy(i).kind();
   AWUnit *own = &unitOf(selSide, 0);
   for (uint8_t i = match.unitCount[selSide]; i; i--, own++) infantry += own->kind() < 3;
   // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3).
@@ -221,7 +221,7 @@ static void aiPlay() {
     uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
-      if (price > match.money[selSide] || !(pgm_read_dword(&attackTable[k]) & worth)) continue;
+      if (price > match.money[selSide] || !(pgm_read_word(&attackTable[k]) & worth)) continue;
       if ((k >= 3 || infantry >= 3) && !routeAt(k, hq, bldC, bldR)) continue;
       if (choice == 255 || (infantry >= 3 && price > choicePrice)) { choice = k; choicePrice = price; }
     }
