@@ -4,7 +4,7 @@
 // All files here except this one and loca.txt are made by run.sh. Do not edit them.
 include "maps.txt"       // tools/mapconv.py: the maps, mapBlocks (baked map pictures, no mask) and mapTops
 include "cursor.txt"     // 48x24
-include "marks.txt"      // owner marks, 8x8: player 1, player 2
+include "marks.txt"      // owner marks, 8x8: player 1, player 2, the escort star
 include "unitsA.txt"     // player 1 units, 24x24, 16 kinds
 include "unitsB.txt"     // player 2 units
 include "unitsADone.txt" // player 1 units that are done for the turn: a dark gray checker over them
@@ -20,8 +20,12 @@ include "battleBacks.txt"  // the battle scene: 14 backgrounds of one half, 64x6
 include "battleUnits.txt"  // the battle scene's units, 48x48: side * 32 + facing left * 16 + kind
 include "battleFx.txt"     // 32x32: muzzle flash, shot, sparks, explosion
 include "shield.txt"       // 5x8: one point of defense
+include "portraits.txt"     // tools/story.py: story portraits, 48x48: (cast * 3 + face) * 2 + side (1: mirrored)
+include "portraitsDone.txt" // the same with a dark checker: who listens
+include "continent.txt"     // the continent of story mode, 256x128 as 2 frames of 128x128, no mask
 include "tunes.txt"      // tools/tunes.py: the notes of the themes, the end tunes and the beeps
 include "loca.txt"       // all text on screen, hand-written
+include "story.txt"      // tools/story.py: the story's names and scenes, right after loca.txt (16-bit text numbers)
 
 // The saved match: this game's own 4 KB save block at the end of the FX chip (FX::saveGameState).
 savesection

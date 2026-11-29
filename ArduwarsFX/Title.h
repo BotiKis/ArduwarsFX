@@ -4,7 +4,7 @@
 // - Start screen: the picture in layers that glide with the D-pad, the logo and a white PRESS B.
 // - Menu screen: the battlefield one shade darker, the pinup slides in on the left, a heading top right,
 //   a list of slanted plates under it that scrolls, the chosen plate slides out. 1 PLAYER waits for the AI (step 4),
-//   2 PLAYER opens the map list, SOUND switches the sound and keeps it, CREDITS lists the names.
+//   2 PLAYER opens the map list, SOUND switches the sound and keeps it, CREDITS plays the names as story boxes.
 // Then the match (loop in ArduwarsFX.ino), then the results box over the last map view.
 
 constexpr uint8_t MenuX = 54;         // left edge of the plates, they run off the right edge
@@ -12,7 +12,6 @@ constexpr uint8_t MenuY = 15;         // top of the first plate
 constexpr uint8_t MenuStep = 12;      // plates apart
 constexpr uint8_t MenuRows = 4;       // rows on screen, the list scrolls through more
 constexpr int8_t ChosenOut = 6;       // the chosen plate slides this far out to the left
-constexpr uint8_t CreditRows = 18;    // lines from LOCA_creditSheet on
 constexpr uint8_t PinupW = 56;        // Assets/Sprites/pinup_56x64.png
 
 // The list's state (`list`) shares its bytes with the top bar's letters, see Turn.h.
@@ -39,53 +38,6 @@ static void drawMenu() {
     printAt(x + 7 + 4 * back, y + 4, text);
   }
   textWhite = false;
-}
-
-// The credits: the BACK plate (B or A goes back) and a white sheet under it, a name in black and its role
-// under it in dark gray, dotted lines between people. Up and down scroll a line. See LOCA_creditSheet.
-static void credits() {
-  list.first = TX(LOCA_creditsBack);   // the menu screen with one line: BACK
-  list.count = 1;
-  list.heading = 2;
-  list.chosen = list.top = list.slide = 0;
-  uint8_t top = 0, total = 0;   // the sheet's row at its top, all its rows
-  while (true) {
-    drawMenu();
-    uint8_t plane = arduboy.currentPlane();
-    SpritesU::fillRect_i8(50, 28, 76, 34, 0);   // 2 pixels short of the screen's right and bottom edges
-    SpritesU::fillRect_i8(51, 29, 74, 32, 1);
-    // Every line gets its row on the whole sheet (pos), shown from row 31 on, scrolled by `top`. Only whole
-    // lines show. A name has 4 free rows under it, a role line 1. Between people: 8 free rows, the dots, 6 free rows.
-    AWText text = TX(LOCA_creditSheet);
-    uint8_t pos = 0;
-    for (uint8_t i = 0; i < CreditRows; i++) {
-      AWText line = text;
-      text += textLength(line) + 1;
-      seekText(line);
-      bool role = FX::readEnd() == '~';
-      if (!role && i) {
-        int16_t dots = 31 + pos + 7 - top;   // light gray dots: dark in the dim layer
-        if (plane == 0 && dots >= 30 && dots <= 59)
-          for (uint8_t x = 53; x < 121; x += 2) arduboy.getBuffer()[(dots >> 3) * WIDTH + x] &= ~(1 << (dots & 7));
-        pos += 14;
-      }
-      int16_t y = 31 + pos - top;
-      pos += role ? 5 : 8;
-      if (y < 30 || y > 56) continue;
-      if (!role) printAt(53, y, line);
-      else if (plane) printAt(53, y, line + 1);   // dark gray: black only in the bright layer
-    }
-    total = pos;
-    uint8_t range = total - 30;
-    drawScrollBar(123, 29, 32, top, range);   // the sheet's full height
-    if (!sendLayer()) continue;
-    if (confirmed()) { return; }
-    if (backed()) { return; }
-    list.slide += (ChosenOut - list.slide + 1) / 2;
-    int8_t step = scrollStep();   // 5 rows a step
-    if (step > 0) top = top + 5 < range ? top + 5 : range;
-    if (step < 0) top = top > 5 ? top - 5 : 0;
-  }
 }
 
 // `count` texts from `first` on as a list on the menu screen. Returns the chosen line on B, -1 on A.
@@ -199,31 +151,68 @@ static void startScreen() {
   }
 }
 
-// The title screens. Returns the map picked, + VsAI for 1 PLAYER, or Continue (the saved match is in `match`).
-static uint8_t titleScreens() {
+// The title screens. Returns the map picked, + VsAI for 1 PLAYER, StoryMission + a mission, or Continue
+// (the saved match is in `match`). toStory: back from a story mission, straight to the continent (after a
+// won one its scene after the battle plays first).
+static uint8_t titleScreens(bool toStory) {
   playMenuTheme();
   while (true) {
-    startScreen();
+    if (!toStory) startScreen();
     list.pinupX = -PinupW;
     uint8_t saved = FX::loadGameState(match) && match.day;   // a finished match is saved with day 0
     int8_t chosen = 0;
     while (true) {
-      chosen = menu(0, saved ? TX(LOCA_continue) : TX(LOCA_mainMenu), 4 + saved, chosen);
-      if (chosen < 0) break;   // A: back to the start screen
-      int8_t line = chosen - saved;   // 0 is 1 PLAYER
-      if (line < 0) { wipe(false); return Continue; }
-      if (line == 2) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
-#ifndef AW_MEASURE   // the measuring build has no room for the credits sheet (the speed test never opens it)
-      if (line == 3) credits();
+      int8_t line = 0;   // 0 is STORY
+      bool intro = false;
+      if (toStory) {
+        toStory = false;
+        uint8_t m = match.mission - 1;
+        storyCamera(m, true);
+#ifdef AW_MEASURE
+        if (winner == 1) playScene(missionText(m, MisAfter));   // no room for the lost scene in the measuring build
+#else
+        if (winner != Quit) playScene(winner == 1 ? missionText(m, MisAfter) : TX(storyLost));   // won, or lost or a draw (QUIT plays nothing)
 #endif
-      if (line > 1) continue;
+      } else {
+        chosen = menu(0, saved ? TX(LOCA_continue) : TX(LOCA_mainMenu), 5 + saved, chosen);
+        if (chosen < 0) break;   // A: back to the start screen
+        line = chosen - saved;
+        if (line < 0) { wipe(false); return Continue; }
+        intro = !line && !match.storyWon;   // STORY while no mission is won: the intro and mission 1's scene first
+      }
+      if (line == 3) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
+      // the credits: a scene over the continent, boxes as high as the screen (tools/story.py).
+#ifdef AW_MEASURE
+      if (intro) {   // no room for the credits in the measuring build (the speed test never opens them)
+#else
+      if (line == 4 || intro) {
+#endif
+        storyCamera(0, true);
+#ifdef AW_MEASURE
+        playScene(TX(storyScenes));
+#else
+        playScene(line ? TX(storyText) : TX(storyScenes));
+#endif
+        if (intro) {   // then mission 1's scene, then the continent to pick it (its scene does not play again)
+          storyCamera(0, true);
+          playScene(missionText(0, MisBefore));
+        }
+      }
+      if (line > 2) continue;
+      int8_t m = 0;
+      if (!line && (m = storyMap()) < 0) continue;
       const AWText sure[2] = { TX(LOCA_no), TX(LOCA_yes) };
       if (saved && showBox(TX(LOCA_abandon), sure, 2) != 1) continue;   // a new match takes the save's place
-      uint8_t maps = fxPeek(mapList);
-      int8_t map = menu(1, TX(LOCA_mapsMenu), maps + 1, 1) - 1;   // BACK, then the maps: starts on the first map
+      if (!line) {
+        if (m) playScene(missionText(m, MisBefore));   // mission 1's plays after the intro
+        wipe(false);
+        return StoryMission + m;
+      }
+      // the maps before the story maps (Assets/Maps/Story: tools/story.py)
+      int8_t map = menu(1, TX(LOCA_mapsMenu), fxPeek(storyMissions + 1) + 1, 1) - 1;   // BACK, then the maps: starts on the first map
       if (map < 0) continue;
       wipe(false);
-      return map + (line ? 0 : VsAI);
+      return map + (line == 1 ? VsAI : 0);
     }
   }
 }

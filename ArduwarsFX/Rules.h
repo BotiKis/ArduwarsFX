@@ -28,10 +28,10 @@ static void readBuilding(uint8_t i) {
   bldKind = FX::readEnd() & 15;
 }
 
-// The HQ of the other side than `side`: its index, its tile in bldC, bldR.
+// The HQ of the other side than `side`: its index, its tile in bldC, bldR. A story map may have none: buildingCount.
 static __attribute__((noinline)) uint8_t enemyHQ(uint8_t side) {
   uint8_t hq = 0;
-  do readBuilding(hq); while ((bldKind || ownerOf(hq) == side + 1) && ++hq);
+  do readBuilding(hq); while ((bldKind || ownerOf(hq) == side + 1) && ++hq < buildingCount);
   return hq;
 }
 

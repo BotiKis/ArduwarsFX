@@ -239,6 +239,7 @@ static void prepareList() {
       addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0)),
                   u.kind | u.health << 4, tileX(c, r) + 12, tileY(c, r) + 10);
       if (drawCount == before) continue;
+      if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem((c + r) * 4 + 3, AWPic::Mark, 2, tileX(c, r) + 20, tileY(c, r) + 2);   // a story mission: the escort's star over its head
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);
@@ -254,7 +255,7 @@ static void prepareList() {
     uint8_t r = FX::readPendingUInt8();
     if (c + r > sEnd) break;
     uint8_t kb = FX::readPendingUInt8(), kind = kb & 15;
-    uint8_t top = kb == 0x20 ? 6 : kind;   // player 2's HQ has its own picture, after the 6 kinds (tools/mapconv.py)
+    uint8_t top = kb >> 4;   // its picture: the kinds, the power plant (a City), player 2's HQ (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
     if (!inList(x, y)) continue;

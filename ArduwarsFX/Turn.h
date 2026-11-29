@@ -21,11 +21,13 @@ const uint8_t TINYFONT_SPRITE[] PROGMEM = {
 
 enum class AWTurn : uint8_t { Free, Selected };
 AWTurn turn = AWTurn::Free;
-// What boxes and the wipe draw behind them: the map, black, the menu screen (Title.h) or the battle scene (Battle.h).
-enum class AWScene : uint8_t { Map, Black, Menu, Battle };
+// What boxes and the wipe draw behind them: the map, black, the menu screen (Title.h), the battle scene (Battle.h)
+// or story mode's continent (Story.h).
+enum class AWScene : uint8_t { Map, Black, Menu, Battle, Story };
 AWScene scene;
 static void drawMenu();
 static void drawBattle();
+static void drawStory();
 
 // ---- Text and boxes ----
 
@@ -142,16 +144,16 @@ static __attribute__((noinline)) int8_t stepChoice(int8_t chosen, uint8_t count)
 
 // The look of every box in the match: a white panel with a black outline, 1 pixel round corners and
 // the top right corner cut. A title sits white in a black tab on top, the panel starts 5 rows lower.
-// Returns the panel's top row.
+// Returns the panel's top row. The tab starts tabX to the right of the box (story mode: on the speaker's side).
 constexpr uint8_t Notch = 5;
-static uint8_t drawBox(uint8_t x, uint8_t y, uint8_t w, uint8_t h, AWText title) {
+static uint8_t drawBox(uint8_t x, uint8_t y, uint8_t w, uint8_t h, AWText title, uint8_t tabX = 0) {
   if (title) {
-    uint8_t tab = textLength(title) * 5 + 6;
-    SpritesU::fillRect_i8(x + 1, y, tab - 1, 7, 0);
-    SpritesU::fillRect_i8(x, y + 1, 1, 6, 0);
-    for (uint8_t i = 0; i < 4; i++) SpritesU::fillRect_i8(x + tab + i, y + i, 1, 7 - i, 0);   // slope
+    uint8_t tab = textLength(title) * 5 + 6, tx = x + tabX;
+    SpritesU::fillRect_i8(tx + 1, y, tab - 1, 7, 0);
+    SpritesU::fillRect_i8(tx, y + 1, 1, 6, 0);
+    for (uint8_t i = 0; i < 4; i++) SpritesU::fillRect_i8(tx + tab + i, y + i, 1, 7 - i, 0);   // slope
     textWhite = true;
-    printAt(x + 3, y + 1, title);
+    printAt(tx + 3, y + 1, title);
     textWhite = false;
     y += 5;
     h -= 5;
@@ -180,6 +182,7 @@ static void drawScene() {
   if (scene == AWScene::Map) drawMap();
   else if (scene == AWScene::Black) memset(arduboy.getBuffer(), 0, WIDTH * HEIGHT / 8);
   else if (scene == AWScene::Battle) drawBattle();
+  else if (scene == AWScene::Story) drawStory();
   else drawMenu();
 }
 
@@ -187,8 +190,11 @@ static void drawScene() {
 // The chosen option sits on a light gray bar (drawBar), 1 pixel to the right. Returns the chosen option, -1 when A closed the list.
 // `number` goes in front of the first option.
 static int8_t showBox(AWText title, const AWText options[], uint8_t count, uint8_t number = 0) {
-  uint8_t w = textLength(title) * 5 + 16;   // a long title (ABANDON BATTLE?) widens the box
-  if (w < 56) w = 56;
+  uint8_t w = 56;   // a long title (ABANDON BATTLE?) or option (START MISSION) widens the box
+  for (int8_t i = -1; i < int8_t(count); i++) {
+    uint8_t l = textLength(i < 0 ? title : options[i]) * 5 + 16;
+    if (l > w) w = l;
+  }
   uint8_t x = WIDTH - w - 3;
   int8_t chosen = 0;
   while (true) {
@@ -274,10 +280,22 @@ struct AWBattle {
   uint8_t shotX;                // the shot in flight (255: none)
   uint8_t boomHalf, boomSlot, boomTime;   // a lost figure blowing up
 };
+// Story mode (Story.h) keeps its state there too: the continent and the match never show together.
+struct AWStory {
+  uint8_t camX, camY;     // the continent's part on screen: x in 2 pixel steps 0-192, y 0-192
+  uint8_t faces[2];       // who stands left and right: cast * 3 + face, 255 nobody
+  uint8_t speaker;        // the side whose box shows, 255 no box
+  uint8_t typed;          // letters of the box shown so far
+  bool full;              // all of them show
+  AWText box;             // the box: the speaker's name, then the text
+  uint8_t chosen;         // the mission under the cursor, 255 none
+  uint8_t open;           // the missions to pick, a bit each
+};
 static union {
   char barText[BarLetters];
   AWList list;
   AWBattle arena;
+  AWStory story;
 };
 static_assert(sizeof(AWBattle) <= BarLetters, "the battle state must fit into the top bar's bytes");
 
@@ -400,6 +418,7 @@ static void endTurn() {
   }
   match.side ^= 1;
   if (match.side == 0) match.day++;
+  if (match.goal[0] == GoalDays && match.day >= match.goal[1]) { winner = 1; return; }   // a story mission: held out
   startTurn();
 }
 
@@ -460,7 +479,7 @@ static void destroyUnit(uint8_t side, uint8_t i) {
   match.destroyed[side ^ 1]++;
   uint8_t c = unitOf(side, i).c, r = unitOf(side, i).r;
   unitOf(side, i) = unitOf(side, --match.unitCount[side]);
-  if (!match.unitCount[side]) winner = 2 - side;   // the last unit is gone: the other side wins
+  if (!match.unitCount[side] || (!side && !i && match.goal[0] == GoalEscort)) winner = 2 - side;   // the last unit, or the escorted one (player 1's first), is gone: the other side wins
   refog(c, r);   // its sight is gone, or it no longer blocks the view
   refreshMap();
 }
@@ -531,6 +550,12 @@ static bool chooseTarget() {
 
 // Infantry on a building that is not its side's: the building loses the unit's health in capture
 // points. At 0 it changes owner, the HQ ends the match. The unit hops on its tile meanwhile.
+// A story mission: the selected unit is player 1's and stands on the goal building of a goal of this kind.
+static __attribute__((noinline)) bool onGoal(uint8_t kind) {
+  AWUnit &u = selected();
+  return !selSide && match.goal[0] == kind && u.c == match.goal[1] && u.r == match.goal[2];
+}
+
 static void capture(uint8_t b) {
   static const uint8_t hop[12] PROGMEM = { 0, 2, 4, 5, 6, 6, 5, 4, 2, 0, 0, 0 };
   AWUnit &u = selected();
@@ -555,7 +580,7 @@ static void capture(uint8_t b) {
   bd.owner = selSide + 1;
   match.captured[selSide]++;
   bd.capture = fullCapture(bldKind);
-  if (!bldKind) { winner = selSide + 1; return; }
+  if (!bldKind || onGoal(GoalTake)) { winner = selSide + 1; return; }
   refog(u.c, u.r);
   if (aiTurn) { aiLook(); return; }
   updateMapView();
@@ -740,17 +765,41 @@ static void nextTestView() {
 }
 #endif
 
+// A 16-bit offset in a story mission's record (Match.h) into storyText, as a text number.
+static AWText missionText(uint8_t m, uint8_t field) {
+  return TX(storyText) + missionByte(m, field) + (missionByte(m, field + 1) << 8);
+}
+
 // A new match on a map, as in Arduwars 1.1: no units, 1000 money, the start buildings from the map.
-// map: the map + VsAI for 1 PLAYER, or Continue (titleScreens loaded the saved match).
+// map: the map + VsAI for 1 PLAYER, StoryMission + a mission (against the AI, start money and units from
+// the mission), or Continue (titleScreens loaded the saved match).
 static void startMatch(uint8_t map) {
   bool saved = map == Continue;
+  uint8_t mission = 0, won = match.storyWon;
   if (saved) map = match.map;
+  else if (map >= StoryMission && map < VsAI) {
+    mission = map - StoryMission + 1;
+    map = missionByte(mission - 1, MisMap) | VsAI;
+  }
   memset(&match, 0, sizeof(match));
+  match.storyWon = won;
+  match.mission = mission;
   match.aiSide = map & VsAI ? 1 : NoAI;   // the AI plays player 2
   loadMap(map & ~VsAI);
   playGameTheme();
   match.day = 1;
   match.money[0] = match.money[1] = 10;
+  if (mission--) {   // its goal and start setup: money, then per side the unit count and the units (tools/story.py)
+    for (uint8_t i = 0; i < 3; i++) match.goal[i] = missionByte(mission, MisGoal + i);
+    seekText(missionText(mission, MisStart));
+    match.money[0] = FX::readPendingUInt8();
+    match.money[1] = FX::readPendingUInt8();
+    for (uint8_t side = 0; side < 2; side++) {
+      uint8_t n = match.unitCount[side] = FX::readPendingUInt8();
+      fxReadBytes((uint8_t *)match.units[side], n * sizeof(AWUnit));
+    }
+    FX::readEnd();
+  }
   if (saved) FX::loadGameState(match);   // over the start: loadMap set the start owners and views
 #ifdef AW_MEASURE
   testArmy();
@@ -795,12 +844,14 @@ static void updateTurn() {
     if (!cursorOn || !canStop(cursorC, cursorR)) return;
     playSound(SoundConfirm);
     bool ambushed = arrowOn && cutAtAmbush();
+    AWUnit &u = selected();
     if (arrowOn && pathLength) {
       walkPath();
-      AWUnit &u = selected();
       refog(u.c, u.r);   // the new view first
       refog(startC, startR);
     }
+    // a story mission: the escorted unit (player 1's first) stops on the goal building
+    if (!selUnit && onGoal(GoalEscort)) { winner = 1; return; }
     updateMapView();
     if (ambushed) dialog(TX(LOCA_ambush));
     unitMenu(ambushed);

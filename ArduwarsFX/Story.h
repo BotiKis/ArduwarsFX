@@ -1,0 +1,163 @@
+#pragma once
+// Story mode: a continent map with up to 8 missions against the AI, scenes before and after them.
+// The script is Assets/Story/story.txt, tools/story.py packs it (storyMissions, storyText: see Match.h).
+// - The continent (512x256, Assets/Story/continentIso_128x128.png) scrolls freely with the D-pad.
+//   Won missions show a flag, open ones (not won, all they need won) a dot with a blinking ring, the chosen one in the cursor.
+//   The map is free, A held pans twice as fast. Let go of the D-pad with an open mission near the screen's middle: it is
+//   chosen and the map glides to it. The chosen one's name box has the tab B SELECT. B opens a list box under its name:
+//   START MISSION, CANCEL, QUIT TO MENU (asks NO, YES; the name box shows the goal meanwhile). With none chosen: STORY, CANCEL, QUIT TO MENU.
+// - A scene: the characters stand at the bottom left (your side) and right, 48x48, the box over their lower
+//   half. The speaker shows bright, the other one dark (portraitsDone). The letters type in, one per picture,
+//   B shows them all, then the next box.
+// The state lives in `story`, in the top bar's bytes (Turn.h).
+
+constexpr uint8_t DPad = UP_BUTTON | DOWN_BUTTON | LEFT_BUTTON | RIGHT_BUTTON;
+constexpr uint8_t SnapDistance = 32;   // pixels (across plus down) from the screen's middle that pick a mission
+
+// noinline: copied into drawScene its locals would sit on the stack in every fight (14 bytes).
+static __attribute__((noinline)) void drawStory() {
+  uint8_t plane = arduboy.currentPlane();
+  int16_t cx = story.camX * 2;   // 4x2 frames of 128x128, no mask, those off screen return at once
+  bool card = story.speaker == 2;   // the intro's cards: white letters on black, nobody stands
+  if (card) arduboy.fillScreen(0);
+  else for (uint8_t f = 0; f < 8; f++)
+    SpritesU::drawBasic((f & 3) * 128 - cx, (f >> 2) * 128 - story.camY, 128, 128, continentIso + 4, f * Planes + plane, SpritesU::MODE_OVERWRITEFX);
+  uint8_t count = fxPeek(storyMissions), pick = 255;
+  uint16_t best = SnapDistance;
+  for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
+    int16_t x = missionByte(m, MisX) * 2 - cx, y = missionByte(m, MisY) - story.camY;
+    if (match.storyWon & bit) drawFX(x - 1, y - 7, 8, 8, marks, 0);   // player 1's flag, its pole on the spot
+    else if (story.open & bit) {
+      if (m == story.chosen) drawFX(x - 24, y - 12, 48, 24, cursor, 0);
+      uint16_t d = abs(x - 64) + abs(y - 28);   // from its resting place near the screen's middle
+      if (d < best) { best = d; pick = m; }
+      if (pictureCount & 16) {   // a 10x10 black ring blinks around it
+        SpritesU::fillRect(x - 5, y - 5, 10, 10, 0);
+        SpritesU::fillRect(x - 4, y - 4, 8, 8, 1);
+      }
+      SpritesU::fillRect(x - 2, y - 2, 4, 4, 0);
+    }
+  }
+  // the D-pad held: nothing chosen. Let go: the open one nearest the middle, if near. Not while a box shows.
+  if (!story.box) story.chosen = Arduboy2Base::currentButtonState & DPad ? 255 : pick;
+  if (story.speaker > 2) {   // no scene: the chosen mission's name at the bottom (its goal while the list box shows), its tab top right
+    if (story.chosen > 7) return;
+    AWText name = missionText(story.chosen, MisName);
+    if (story.box) name += textLength(name) + 1;   // the goal comes right after the name (tools/story.py)
+    printAt(6, drawBox(1, 45, 126, 18, TX(LOCA_select), 78) + 4, name);
+    return;
+  }
+  for (uint8_t side = 0; side < 2; side++)
+    if (story.faces[side] != 255)
+      drawFX(side * 80, 0, 48, 48, side == story.speaker ? portraits : portraitsDone, story.faces[side] * 2 + side);
+  bool tall = story.box < TX(storyScenes);   // the credits: a box as high as the screen
+  uint8_t top = card ? 18 : drawBox(1, tall ? 1 : 34, 126, tall ? 62 : 29, story.box, fxPeek(TextBase + story.box - 1));   // the tab's place before the name
+  printX = 4;
+  printY = top + 3;
+  uint8_t n = story.typed;
+  if (tall) {   // the credits: all shown, after 1.6 seconds they scroll up once
+    if (n > 82) printY -= (n - 82) / 4;
+    n = 255;
+  } else n = n > 127 ? 255 : n * 2;   // 2 letters a picture
+  story.full = true;
+  textWhite = card;
+  seekText(story.box + textLength(story.box) + 1);
+  for (char c; (c = FX::readPendingUInt8()) != 0; ) {
+    if (!n--) { story.full = false; break; }
+    if (c == '\n') { printX = 4; printY += 7; }
+    else if (printY > top && printY < 57) printChar(c);   // only inside the box (the credits scroll)
+  }
+  FX::readEnd();
+  textWhite = false;
+  if (story.full && pictureCount & 16) SpritesU::fillRect_i8(119, 57, 3, 3, 0);   // B for more
+}
+
+// Moves the continent a quarter of the way to mission m's spot (at once with `now`). camX counts 2 pixels
+// (0-192), camY 1 (0-192). ponytail: it stops up to 3 steps short, nobody sees it.
+static void storyCamera(uint8_t m, bool now) {
+  for (uint8_t i = 0; i < 2; i++) {
+    uint8_t &cam = (&story.camX)[i], to = missionByte(m, MisCam + i);
+    cam = now ? to : cam + ((int16_t(to) - cam) >> 2);
+  }
+}
+
+// A scene from storyText (see tools/story.py) over the continent as it stands.
+static void playScene(AWText at) {
+  scene = AWScene::Story;
+  story.faces[0] = story.faces[1] = 255;
+  story.open = 0;   // no dots while it plays
+  while (true) {
+    seekText(at);
+    uint8_t step = FX::readPendingUInt8(), arg = FX::readEnd();
+    if (!step) break;
+    if (step & 0x40) { storyCamera(arg, true); at += 2; continue; }   // the intro: the camera jumps to a mission's spot
+    uint8_t side = step & 3;   // 2: a card
+    if (step & 0x10) { story.faces[side] = arg; at += 2; continue; }
+    story.speaker = side;
+    story.box = at + 2;   // after the step and the name tab's place
+    story.typed = 0;
+    while (true) {
+      drawScene();
+      if (!sendLayer()) continue;
+      if (story.typed < 250) story.typed++;
+      if (backed()) goto skip;   // A skips the rest of the scene
+      if (confirmed()) {
+        if (story.full) break;
+        story.typed = 250;
+      }
+    }
+    at = story.box + textLength(story.box) + 1;
+    at += textLength(at) + 1;
+  }
+skip:
+  story.speaker = 255;
+}
+
+// The continent until START on an open mission (returns it) or QUIT (returns -1).
+static int8_t storyMap() {
+  scene = AWScene::Story;
+  story.speaker = 255;
+  uint8_t count = fxPeek(storyMissions);
+  story.open = 0;
+  story.box = 0;   // no list box
+  story.chosen = 255;
+  for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
+    uint8_t needs = missionByte(m, MisNeeds);
+    if (!(match.storyWon & bit) && (needs & match.storyWon) == needs) {
+      story.open |= bit;
+      if (story.chosen > 7) story.chosen = m;   // the first open one
+    }
+  }
+  if (story.chosen > 7) story.chosen = 0;   // all won: the camera rests on the first mission
+  storyCamera(story.chosen, true);
+  while (true) {
+    drawScene();
+    if (!sendLayer()) continue;
+    // the D-pad slides it 2 pixels a picture (4 with A held), once per picture: both layers show the same part
+    for (uint8_t i = !arduboy.pressed(A_BUTTON); i < 2; i++) {   // twice with A held
+      if (arduboy.pressed(LEFT_BUTTON) && story.camX) story.camX--;
+      if (arduboy.pressed(RIGHT_BUTTON) && story.camX < 192) story.camX++;
+      if (arduboy.pressed(UP_BUTTON) && story.camY > 1) story.camY -= 2;
+      if (arduboy.pressed(DOWN_BUTTON) && story.camY < 191) story.camY += 2;
+    }
+    if (story.chosen < 8) storyCamera(story.chosen, false);   // a chosen one (only after letting go): the map glides to it
+    if (confirmed()) {   // B: the list box. None chosen: no START, STORY on top
+      AWText options[3];   // filled here, not copied from RAM (a constant list takes 6 bytes of RAM)
+      options[0] = TX(LOCA_start);
+      options[1] = TX(LOCA_cancel);
+      options[2] = TX(LOCA_quitToMenu);
+      uint8_t none = story.chosen > 7;
+      story.box = 1;   // the D-pad steps through the box, the mission stays chosen
+      int8_t c = showBox(none ? TX(LOCA_mainMenu) : missionText(story.chosen, MisName), options + none, 3 - none);
+      if (c >= 0) c += none;   // A (-1) closes it, like CANCEL
+      if (c == 2) {   // QUIT TO MENU asks again: NO, YES
+        options[0] = TX(LOCA_no);
+        options[1] = TX(LOCA_yes);
+        c = showBox(TX(LOCA_quitToMenu), options, 2) == 1 ? 3 : -1;
+      }
+      story.box = 0;
+      if (c == 0) return story.chosen;
+      if (c == 3) return -1;
+    }
+  }
+}

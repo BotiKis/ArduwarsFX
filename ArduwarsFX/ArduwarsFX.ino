@@ -96,6 +96,7 @@ static bool sendLayer() {
 
 #include "Turn.h"
 #include "AI.h"
+#include "Story.h"
 #include "Title.h"
 
 void setup() {
@@ -106,12 +107,17 @@ void setup() {
   FX::enableOLED();
   arduboy.startGray();
   FX::disableOLED();
+#ifdef AW_MEASURE
+  match.storyWon = 1;   // the speed test's STORY tour starts with mission 1 won, so it reaches the continent
+#endif
 }
 
-// Title, match, results, title again.
+// Title, match, results, title again. After a story mission the continent instead of the title.
 void loop() {
-  uint8_t map = titleScreens();
+  static bool next;   // back to the continent
+  uint8_t map = titleScreens(next);
   startMatch(map);
+  next = match.mission;   // a story mission: back to the continent after it, also after QUIT
   while (!winner) {
     if (aiTurn) { aiPlay(); continue; }
     drawMap();
@@ -121,8 +127,10 @@ void loop() {
   }
   if (winner == Quit) wipe(false);   // the save stays: CONTINUE starts that turn again
   else {
-    results();
+    if (!match.mission) results();   // a story mission: no stats, its card or scene follows at once
     match.day = 0;   // a finished match: no CONTINUE
+    if (uint8_t m = match.mission)   // a lost mission stays open
+      if (winner == 1) match.storyWon |= 1 << (m - 1);
     FX::saveGameState(match);
   }
 }

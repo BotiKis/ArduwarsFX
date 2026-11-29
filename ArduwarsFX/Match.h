@@ -8,6 +8,7 @@ constexpr uint8_t MaxMapSize = 32;    // width and height
 constexpr uint8_t NoAI = 2;
 constexpr uint8_t VsAI = 128;       // titleScreens: the map + VsAI for 1 PLAYER
 constexpr uint8_t Continue = 255;   // titleScreens: CONTINUE, the saved match
+constexpr uint8_t StoryMission = 64;  // titleScreens: StoryMission + mission index, a story mission (Story.h)
 
 enum class AWOwner : uint8_t { Neutral, Player1, Player2 };
 
@@ -49,6 +50,20 @@ struct AWMatch {
   uint16_t spent[2];
   AWUnit units[2][MaxUnits];
   AWBuilding buildings[MaxBuildings];
+  uint8_t mission;        // story mode: the mission 1-8, 0 none
+  uint8_t goal[3];        // story mode: a Goal, then the day or the building's tile (Take, Escort)
+  uint8_t storyWon;       // story mode: the won missions, a bit each. startMatch keeps it, so the save keeps it.
 };
 
 AWMatch match;
+
+// A story mission's record on the FX chip (storyMissions, tools/story.py): map, goal, goal values (the day,
+// or the tile of the building to take), needs (a bit per mission), spot on the continent (x halved), the continent's
+// camera on it, then 16-bit offsets in storyText: name, start setup, scene before, scene after.
+enum : uint8_t { MisMap, MisGoal, MisNeeds = 4, MisX, MisY, MisCam, MisName = 9, MisStart = 11,
+                 MisBefore = 13, MisAfter = 15, MissionSize = 17 };
+enum : uint8_t { GoalHQ, GoalDays, GoalTake, GoalEscort, GoalDestroy };   // as tools/story.py. Destroy: no code, every match ends so
+static __attribute__((noinline)) uint8_t missionByte(uint8_t m, uint8_t field) {
+  FX::seekData(storyMissions + 2 + m * MissionSize + field);   // after the count and the first story map
+  return FX::readEnd();
+}
