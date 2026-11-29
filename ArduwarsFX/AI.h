@@ -29,12 +29,12 @@ static void aiPause() {
 // The AI's view: marks the enemy units it sees now. Seen stays seen for the rest of its turn.
 static void aiLook() {
   labCheck();
-  for (uint8_t i = 0; i < enemyCount(); i++) enemy(i).seen |= seenBy(selSide, enemy(i).c, enemy(i).r);
+  for (uint8_t i = 0; i < enemyCount(); i++) if (seenBy(selSide, enemy(i).c, enemy(i).r)) setBit(aiSeen, i);
 }
 
 // Closeness of tile (c, r) to building b for a unit of `kind`, from the route maps. Move classes: foot, wheels, air, ship.
 static __attribute__((noinline)) uint8_t routeAt(uint8_t kind, uint8_t b, uint8_t c, uint8_t r) {
-  uint8_t moveClass = kind < 3 ? 0 : kind < 10 ? 1 : kind < 13 ? 2 : 3;
+  uint8_t moveClass = kind < 3 ? 0 : kind < FirstPlane ? 1 : kind < FirstShip ? 2 : 3;
   return gridByte(mapRoutes + uint24_t(moveClass * buildingCount + b) * (mapW * mapH), c, r);
 }
 
@@ -54,7 +54,7 @@ static uint8_t aiValue(AWUnit &e) {
 // An enemy on one of its buildings within 2 turns gets 128 more. With no goal the unit keeps its own tile.
 static void aiGoal() {
   AWUnit &u = selected();
-  uint8_t twoTurns = 2 * (pgm_read_byte(&unitMove[u.kind]) + 1), best = 0, enemies = enemyCount();
+  uint8_t twoTurns = 2 * (pgm_read_byte(&unitMove[u.kind()]) + 1), best = 0, enemies = enemyCount();
   work.ai.goalC = u.c;
   work.ai.goalR = u.r;
   work.ai.goalB = 255;
@@ -62,7 +62,7 @@ static void aiGoal() {
     uint8_t closeness, b, c, r;
     if (i < enemies) {
       AWUnit &e = enemy(i);
-      if (hidden(e)) continue;
+      if (hidden(i)) continue;
       c = e.c;
       r = e.r;
       b = buildingAt(c, r);
@@ -73,10 +73,10 @@ static void aiGoal() {
       readBuilding(b);
       c = bldC;
       r = bldR;
-      if (mine(b) || (bldKind && u.kind >= 3)) continue;
+      if (mine(b) || (bldKind && u.kind() >= 3)) continue;
     }
     if (b != 255) {
-      closeness = routeAt(u.kind, b, u.c, u.r);
+      closeness = routeAt(u.kind(), b, u.c, u.r);
       if (i < enemies && mine(b) && closeness > FarAway - twoTurns) closeness += 128;
     }
     if (closeness > best) { best = closeness; work.ai.goalC = c; work.ai.goalR = r; work.ai.goalB = b; }
@@ -87,25 +87,25 @@ static void aiGoal() {
 // Scores one tile the unit can reach.
 static void aiScoreTile(uint8_t c, uint8_t r) {
   AWUnit &u = selected();
-  uint8_t reach = unitReach(u.kind);
+  uint8_t reach = unitReach(u.kind());
   // a unit it knows about stands there (a hidden enemy's tile looks free)
   uint8_t who = unitOn(c, r);
-  if (who && (c != u.c || r != u.r) && (who == selSide + 1 || !hidden(enemy(unitAt(selSide ^ 1, c, r))))) return;
+  if (who && (c != u.c || r != u.r) && (who == selSide + 1 || !hidden(unitAt(selSide ^ 1, c, r)))) return;
   // get closer to the goal along a real route (enemy units: straight), prefer cover
-  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(u.kind, work.ai.goalB, c, r);
+  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(u.kind(), work.ai.goalB, c, r);
   int16_t score = 4 * closeness + coverAt(c, r);
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
   // building that is not the AI's, not on it (in 1.1 a tank parked on the HQ and blocked the infantry),
   // and no unit stays on the AI's own shops (they blocked the buying on ISLANDS). A unit on its own lab stays
   // there: the AI sees the whole map (step 10).
   uint8_t b = buildingAt(c, r);
-  if (b != 255 && (!mine(b) ? u.kind >= 3 : isShop(bldKind))) score -= 16;
+  if (b != 255 && (!mine(b) ? u.kind() >= 3 : isShop(bldKind))) score -= 16;
   else if (b != 255) score += !mine(b) ? (bldKind ? 200 : 1000) : bldKind == Lab ? 64 : 0;
   // attack (units with reach over 1 only without moving)
   uint8_t tileTarget = 255, hit = 0;
   for (uint8_t i = 0; (reach == 1 || (c == startC && r == startR)) && i < enemyCount(); i++) {
     AWUnit &e = enemy(i);
-    if (hidden(e) || dist(e.c, e.r, c, r) > reach) continue;
+    if (hidden(i) || dist(e.c, e.r, c, r) > reach) continue;
     uint8_t v = aiValue(e);
     if (v > hit) { hit = v; tileTarget = i; }
   }
@@ -184,13 +184,13 @@ static void aiMove() {
     return;
   }
   uint8_t b = buildingAt(u.c, u.r);
-  if (!ambushed && u.kind < 3 && b != 255 && !mine(b)) {
+  if (!ambushed && u.kind() < 3 && b != 255 && !mine(b)) {
     aiShow(u.c, u.r);
     capture(b);
     return;
   }
   // it stayed with nothing to attack or capture: a land unit fortifies
-  if (!pathLength && u.kind < 10) u.fortified = 1;
+  if (!pathLength && u.kind() < FirstPlane) u.fortified = 1;
   if (!pathLength) refreshMap();
 }
 
@@ -207,11 +207,11 @@ static void aiPlay() {
     }
   if (winner) return;
   uint8_t infantry = 0;
-  uint16_t worth = 0x8000;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
+  uint32_t worth = KindBit;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
   for (uint8_t i = 0; i < enemyCount(); i++)
-    if (enemy(i).seen) worth |= 0x8000 >> enemy(i).kind;
+    if (bitAt(aiSeen, i)) worth |= KindBit >> enemy(i).kind();
   AWUnit *own = &unitOf(selSide, 0);
-  for (uint8_t i = match.unitCount[selSide]; i; i--, own++) infantry += own->kind < 3;
+  for (uint8_t i = match.unitCount[selSide]; i; i--, own++) infantry += own->kind() < 3;
   // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3).
   // On ISLANDS it filled up on land units that could never leave its island.
   uint8_t hq = enemyHQ(selSide);
@@ -221,7 +221,7 @@ static void aiPlay() {
     uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
-      if (price > match.money[selSide] || !(pgm_read_word(&attackTable[k]) & worth)) continue;
+      if (price > match.money[selSide] || !(pgm_read_dword(&attackTable[k]) & worth)) continue;
       if ((k >= 3 || infantry >= 3) && !routeAt(k, hq, bldC, bldR)) continue;
       if (choice == 255 || (infantry >= 3 && price > choicePrice)) { choice = k; choicePrice = price; }
     }

@@ -21,11 +21,11 @@ static int16_t mirrorX(uint8_t h, int16_t x, uint8_t w) { return h ? WIDTH - x -
 static void setFighter(uint8_t h, uint8_t side, const AWUnit &u) {
   AWFighter &f = arena.fighters[h];
   f.side = side;
-  f.kind = u.kind;
+  f.kind = u.kind();
   f.health = u.health;
   f.dx = 0;   // the state shares its bytes with the top bar's letters: a leftover letter shifted the figures
   uint8_t b = buildingAt(u.c, u.r);
-  bool plane = u.kind >= 10 && u.kind <= 12;
+  bool plane = f.kind >= FirstPlane && f.kind < FirstShip;
   f.back = plane ? 13 : b == 255 ? terrainAt(u.c, u.r) : bldKind == 0 && ownerOf(b) == 2 ? 12 : 7 + (bldKind == Lab ? 1 : bldKind);   // a lab fights on the city's
   f.shields = plane ? 0 : coverAt(u.c, u.r) + (u.fortified ? FortifyBonus : 0);
 }
@@ -38,7 +38,7 @@ static void drawBattle() {
     for (uint8_t i = 3 - figures(f.health); i < 3; i++) {
       int16_t x = mirrorX(h, int8_t(pgm_read_byte(&figureXY[i][0])) + f.dx, 48);   // int8_t: the back figure stands at -16
       int8_t y = pgm_read_byte(&figureXY[i][1]);
-      drawFX(x, y, 48, 48, battleUnits, f.side * 32 + h * 16 + f.kind);
+      drawFX(x, y, 48, 48, battleUnits, f.side * (2 * KindCount) + h * KindCount + f.kind);
       if (arena.fxFrame != 255 && arena.fxHalf == h)   // muzzle flash at the front, sparks in the middle
         drawFX(x + (arena.fxFrame < SparkFrame ? (h ? -12 : 28) : 8), y + 12, 32, 32, battleFx, arena.fxFrame);
     }

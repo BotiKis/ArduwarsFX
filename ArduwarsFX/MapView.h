@@ -70,12 +70,14 @@ constexpr uint8_t WaveSteps = 16, WavePictures = 10;
 uint8_t waveStep, waveTick, waveAt;
 
 // Bar: capture points left of a building, frame = points.
-enum class AWPic : uint8_t { Top, Cursor, Mark, Bar, UnitA, UnitB, UnitADone, UnitBDone };
+// Cargo: units inside a carrier, frame = how many (drawn with the HP badges).
+enum class AWPic : uint8_t { Top, Cursor, Mark, Bar, Cargo, UnitA, UnitB, UnitADone, UnitBDone };
 constexpr uint8_t PicFortified = 0x80;   // added to a unit's pic: sandbags at its feet. Bits 4-5: its facing.
+constexpr uint8_t PicKind16 = 0x40;      // added to a unit's pic: kind 16 and up (frame holds the kind's low 4 bits)
 struct AWDrawItem {
   uint8_t key;            // draw order: diagonal c+r times 4, then top 0, mark 1, cursor 2, unit 3
   AWPic pic;
-  uint8_t frame;          // units: kind + 16 * health
+  uint8_t frame;          // units: kind (low 4 bits) + 16 * health
   int16_t x, y;           // on the map picture
 };
 // The draw list: first the units' part (units, owner marks, tops in front of units), made for the screen
@@ -107,6 +109,23 @@ static __attribute__((noinline)) uint8_t fxPeek(uint24_t at) {
 }
 
 #include "Fog.h"
+
+// Carrying (new in Arduwars FX): APC and AIRLIFT hold 1 foot unit, the TRANSPORT 2 ground units.
+// A unit inside keeps its carrier's tile and has its bit in match.cargo: it is not drawn, selected or attacked.
+static __attribute__((noinline)) bool inside(uint8_t side, uint8_t i) { return bitAt(match.cargo[side], i); }
+static uint8_t capacity(uint8_t kind) { return kind == Transport ? 2 : kind == APC || kind == Airlift; }
+// The first unit of a side from unit `from` on that is inside the carrier on (c, r), 255 for none.
+static __attribute__((noinline)) uint8_t cargoAt(uint8_t side, uint8_t c, uint8_t r, uint8_t from) {
+  for (; from < match.unitCount[side]; from++)
+    if (inside(side, from) && unitOf(side, from).c == c && unitOf(side, from).r == r) return from;
+  return 255;
+}
+// How many units of a side are inside the carrier on (c, r).
+static uint8_t loadOf(uint8_t side, uint8_t c, uint8_t r) {
+  uint8_t n = 0;
+  for (uint8_t k = 0; (k = cargoAt(side, c, r, k)) != 255; k++) n++;
+  return n;
+}
 
 // The map's byte of tile (c, r) on the FX chip: terrain in the low 4 bits, the top's number + 1 above.
 static __attribute__((noinline)) uint8_t gridByte(uint24_t base, uint8_t c, uint8_t r) {
@@ -229,16 +248,18 @@ static void prepareList() {
   for (uint8_t side = 0; side < 2; side++)
     for (uint8_t i = 0; i < match.unitCount[side]; i++) {
       AWUnit &u = unitOf(side, i);
-      if (walking && side == selSide && i == selUnit) continue;
+      if ((walking && side == selSide && i == selUnit) || inside(side, i)) continue;
       int8_t c = u.c, r = u.r;
       int8_t s = c + r, d = c - r;   // small numbers: 8-bit compares
       if (s < sLo || s > sHi || d < dLo || d > dHi) continue;
       if (side != viewer && isFog(c, r)) continue;   // hidden in the fog
       // unit bottom 6 pixels below the diamond center
       uint8_t before = drawCount;
-      addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0)),
-                  u.kind | u.health << 4, tileX(c, r) + 12, tileY(c, r) + 10);
+      addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) + u.kind16 * PicKind16),
+                  u.kindLow | u.health << 4, tileX(c, r) + 12, tileY(c, r) + 10);
       if (drawCount == before) continue;
+      uint8_t load = capacity(u.kind()) ? loadOf(side, c, r) : 0;
+      if (load) addDrawItem((c + r) * 4 + 3, AWPic::Cargo, load, tileX(c, r) + 12, tileY(c, r) + 10);
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);
@@ -303,7 +324,7 @@ static void prepareCursor() {
   drawLimit = MaxDrawItems;
   if (walking && !(selSide != viewer && isFog(walkC, walkR))) {   // an enemy walk in the fog stays hidden
     AWUnit &u = selected();
-    addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide + (u.facing << 4)), u.kind | u.health << 4, walkX, walkY);
+    addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide + (u.facing << 4) + u.kind16 * PicKind16), u.kindLow | u.health << 4, walkX, walkY);
     addFronts(walkC, walkR);
     addFronts(u.c, u.r);
   }
@@ -374,7 +395,7 @@ static void drawMap() {
     int16_t x = d.x - camX, y = d.y - camY;
     if (x <= -48 || x >= WIDTH || y <= -48 || y >= HEIGHT) continue;
     if (underShop(x, y, d.pic >= AWPic::Mark ? 24 : 48)) continue;   // tops and the cursor are 48 wide
-    uint8_t pic = uint8_t(d.pic), kind = d.frame & 15;
+    uint8_t pic = uint8_t(d.pic), kind = (d.frame & 15) | (pic & PicKind16) >> 2;
     switch (AWPic(pic & 15)) {
       case AWPic::Top: {
         AWTop t;
@@ -384,7 +405,8 @@ static void drawMap() {
       }
       case AWPic::Cursor: drawFX(x, y, 48, 24, cursor, d.frame); break;
       case AWPic::Mark:   drawFX(x, y, 8, 8, marks, d.frame); break;
-      case AWPic::Bar: break;
+      case AWPic::Bar:
+      case AWPic::Cargo: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip
         uint24_t sheet = unitsA;
         for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA); n; n--) sheet += UnitSheetSize;
@@ -407,8 +429,9 @@ static void drawMap() {
       SpritesU::fillRect(x + 14, y + 36, d.frame, 2, 1);
       continue;
     }
-    if (d.pic < AWPic::UnitA || health >= 10 || x < -20 || x > WIDTH - 24 || y < -19 || y > HEIGHT - 23 || underShop(x, y, 24)) continue;
-    drawBadge(x + 18, y + 17, health);
+    if (d.pic < AWPic::Cargo || x < -20 || x > WIDTH - 24 || y < -19 || y > HEIGHT - 23 || underShop(x, y, 24)) continue;
+    if (d.pic == AWPic::Cargo) { if (x >= 0) drawBadge(x, y + 17, d.frame); }   // units inside: bottom left
+    else if (health < 10) drawBadge(x + 18, y + 17, health);
   }
   drawTopBar();
 }

@@ -335,11 +335,11 @@ static void upkeep() {
     if (bldKind == 1) match.money[side] = min(match.money[side] + 20, 999);
     uint8_t u = unitAt(side, bldC, bldR);
     if (u == 255) continue;
-    uint8_t kind = unitOf(side, u).kind;
-    if (kind < 10 ? bldKind != 3 && bldKind != 4 : bldKind == (kind < 13 ? 3 : 4)) heal(unitOf(side, u), 2);
+    uint8_t kind = unitOf(side, u).kind();
+    if (kind < FirstPlane ? bldKind != 3 && bldKind != 4 : bldKind == (kind < FirstShip ? 3 : 4)) heal(unitOf(side, u), 2);
   }
   for (uint8_t a = 0; a < match.unitCount[side]; a++) {
-    if (unitOf(side, a).kind != 4) continue;
+    if (unitOf(side, a).kind() != Assist) continue;
     for (uint8_t i = 0; i < match.unitCount[side]; i++)
       if (distance(unitOf(side, a), unitOf(side, i)) == 1) heal(unitOf(side, i), 1);
   }
@@ -373,8 +373,7 @@ static void startTurn() {
   computeFog();
   if (aiTurn) {
     selSide = match.side;
-    AWUnit *u = &unitOf(viewer, 0);
-    for (uint8_t i = match.unitCount[viewer]; i; i--, u++) u->seen = 0;
+    memset(aiSeen, 0, sizeof(aiSeen));
     aiLook();
   }
   cursorShown = !aiTurn;
@@ -388,9 +387,9 @@ static void startTurn() {
 
 static void endTurn() {
   if (match.side && match.day == 255) { winner = 3; return; }   // after 255 days: a draw
-  // The units that acted stand ready again, so the other player sees them as usual.
-  AWUnit *u = &unitOf(match.side, 0);
-  for (uint8_t i = match.unitCount[match.side]; i; i--, u++) u->moved = 0;
+  // The units that acted stand ready again, so the other player sees them as usual. Units inside a carrier
+  // stay done: they do not count as ready.
+  for (uint8_t i = 0; i < match.unitCount[match.side]; i++) unitOf(match.side, i).moved = inside(match.side, i);
   mapChanged = true;
   if (!aiTurn) {   // after the AI's turn the map stays, see startTurn
     match.viewX[match.side] = camX;
@@ -408,6 +407,15 @@ static void dropSelection() {
   rangeOn = arrowOn = false;
   cursorShown = true;
   prepareCursor();
+}
+
+// The units inside the selected carrier come along from (c0, r0) to its tile.
+static void moveCargo(uint8_t c0, uint8_t r0) {
+  AWUnit &u = selected();
+  for (uint8_t k = 0; (k = cargoAt(selSide, c0, r0, k)) != 255; k++) {
+    unitOf(selSide, k).c = u.c;
+    unitOf(selSide, k).r = u.r;
+  }
 }
 
 // The selected unit walks along the arrow, 6 pictures per tile, the camera glides after it.
@@ -437,6 +445,7 @@ static void walkPath() {
   walking = false;
   u.fortified = 0;   // walking leaves the sandbags behind
   setHigh(u);
+  moveCargo(startC, startR);
   centerOn(u.c, u.r);
   refreshMap();
 }
@@ -456,10 +465,18 @@ static void glideTo(uint8_t c, uint8_t r) {
 }
 
 // Unit i of a side leaves the map (it blew up in the battle scene).
-static void destroyUnit(uint8_t side, uint8_t i) {
+// The units inside a carrier go down with it.
+static void removeUnit(uint8_t side, uint8_t i) {
   match.destroyed[side ^ 1]++;
+  uint8_t last = --match.unitCount[side];
+  unitOf(side, i) = unitOf(side, last);
+  moveBit(match.cargo[side], i, last);
+  if (side != selSide) moveBit(aiSeen, i, last);   // the AI's seen mark moves with the unit
+}
+static void destroyUnit(uint8_t side, uint8_t i) {
   uint8_t c = unitOf(side, i).c, r = unitOf(side, i).r;
-  unitOf(side, i) = unitOf(side, --match.unitCount[side]);
+  removeUnit(side, i);
+  for (uint8_t k; (k = cargoAt(side, c, r, 0)) != 255;) removeUnit(side, k);
   if (!match.unitCount[side]) winner = 2 - side;   // the last unit is gone: the other side wins
   refog(c, r);   // its sight is gone, or it no longer blocks the view
   refreshMap();
@@ -488,7 +505,7 @@ static void fight(uint8_t t) {
   setFighter(1, enemy, d);
   uint8_t hit = rollDamage(damage(a, d));
   d.health = hit >= d.health ? 0 : d.health - hit;
-  if (d.health && distance(a, d) == 1 && unitReach(a.kind) == 1 && unitReach(d.kind) == 1 && (hit = damage(d, a)))
+  if (d.health && distance(a, d) == 1 && unitReach(a.kind()) == 1 && unitReach(d.kind()) == 1 && (hit = damage(d, a)))
     a.health = (hit = rollDamage(hit)) >= a.health ? 0 : a.health - hit;
   battle(a.health, d.health);
   if (!d.health) destroyUnit(enemy, t);
@@ -563,46 +580,82 @@ static void capture(uint8_t b) {
   dialog(TX(LOCA_captured));
 }
 
+// UNLOAD: the next unit inside the carrier on (c, r) gets out, a move of one tile (unloading, see floodRange).
+// B on the carrier puts it back in. Returns false when nobody is left inside.
+static bool unloadFrom(uint8_t c, uint8_t r) {
+  uint8_t k = cargoAt(selSide, c, r, 0);
+  if (k == 255) return false;
+  clearBit(match.cargo[selSide], k);
+  selUnit = k;
+  startFortified = false;
+  unloading = true;
+  floodRange();
+  turn = AWTurn::Selected;
+  arrowOn = false;
+  cursorShown = true;
+  prepareCursor();
+  refreshMap();
+  return true;
+}
+
 // After the walk (or staying): ATTACK when a target is in reach, CAPTURE for infantry on a building
-// of another owner, WAIT (FORTIFY for a land unit that stayed and has no sandbags yet), CANCEL.
+// of another owner, UNLOAD for a carrier with units inside, WAIT (FORTIFY for a land unit that stayed
+// and has no sandbags yet), CANCEL. On an own carrier: LOAD, CANCEL. A unit that got out of a carrier: WAIT.
 // A works as CANCEL. After an ambush: no CAPTURE, no CANCEL. No CANCEL either when the walk
 // uncovered an enemy.
-static void unitMenu(bool ambushed) {
+static __attribute__((noinline)) void unitMenu(bool ambushed) {
   AWUnit &u = selected();
-  bool canFortify = u.c == startC && u.r == startR && u.kind < 10 && !u.fortified;
+  uint8_t carrier = 255;   // the own carrier the unit walked onto
+  for (uint8_t i = 0; i < match.unitCount[selSide]; i++)
+    if (i != selUnit && !inside(selSide, i) && unitOf(selSide, i).c == u.c && unitOf(selSide, i).r == u.r) carrier = i;
+  bool boarding = carrier != 255;
+  bool canFortify = !boarding && !unloading && u.c == startC && u.r == startR && u.kind() < FirstPlane && !u.fortified;
   uint8_t b = buildingAt(u.c, u.r);
-  bool canCapture = !ambushed && u.kind < 3 && b != 255 && !mine(b);
-  bool canCancel = !ambushed && !uncovered();
+  bool canCapture = !boarding && !unloading && !ambushed && u.kind() < 3 && b != 255 && !mine(b);
+  bool canCancel = !ambushed && !unloading && !uncovered();
   while (true) {
     rangeOn = arrowOn = cursorShown = false;
     prepareCursor();
     AWText options[4];
     uint8_t n = 0;
-    bool canAttack = markTargets();
-    if (canAttack) options[n++] = TX(LOCA_attack);
-    if (canCapture) options[n++] = TX(LOCA_capture);
-    options[n++] = canFortify ? TX(LOCA_fortify) : TX(LOCA_wait);
+    if (boarding) options[n++] = TX(LOCA_load);
+    else {
+      if (!unloading) {
+        if (markTargets()) options[n++] = TX(LOCA_attack);
+        if (canCapture) options[n++] = TX(LOCA_capture);
+        if (loadOf(selSide, u.c, u.r)) options[n++] = TX(LOCA_unload);
+      }
+      options[n++] = canFortify ? TX(LOCA_fortify) : TX(LOCA_wait);
+    }
     if (canCancel) options[n++] = TX(LOCA_cancel);
     int8_t chosen = showBox(TX(LOCA_orders), options, n);
     if (chosen < 0) {
       if (!canCancel) continue;
       chosen = n - 1;
     }
-    if (canAttack && chosen == 0) {
+    AWText o = options[chosen];
+    if (o == TX(LOCA_attack)) {
       if (chooseTarget()) break;
       continue;
     }
-    if (canCapture && chosen == canAttack) {
+    if (o == TX(LOCA_capture)) {
       capture(b);
       break;
     }
-    if (canCancel && chosen == n - 1) {
+    if (o == TX(LOCA_unload)) {
+      u.moved = 1;
+      unloadFrom(u.c, u.r);
+      return;
+    }
+    if (o == TX(LOCA_cancel)) {
       // Cancel: back to where it stood, the selection drops (A is the fast pan on the map, as in Arduwars 1.1).
+      uint8_t c = u.c, r = u.r;
       refog(startC, startR);
-      refog(u.c, u.r);
+      refog(c, r);
       u.c = startC;
       u.r = startR;
       u.fortified = startFortified;
+      if (!boarding) moveCargo(c, r);
       setHigh(u);
       centerOn(startC, startR);
       updateMapView();
@@ -610,8 +663,15 @@ static void unitMenu(bool ambushed) {
     }
     u.moved = 1;
     u.fortified |= canFortify;
+    if (boarding) {
+      setBit(match.cargo[selSide], selUnit);
+      refreshMap();
+    }
     break;
   }
+  bool more = unloading && !boarding;   // the TRANSPORT's second unit gets out next
+  unloading = false;
+  if (more && unloadFrom(startC, startR)) return;
   dropSelection();
 }
 
@@ -619,7 +679,7 @@ static void unitMenu(bool ambushed) {
 // sells, the chosen one on a light gray bar, its picture, price, attack and speed. B buys (the unit waits until
 // the next turn), A closes. An X marks what the player can not buy.
 // Per shop (workshop, airport, shipyard): its first unit kind (and the end), its title, its list of names.
-const uint8_t shopFirstOf[4] PROGMEM = { 0, 10, 13, 15 };
+const uint8_t shopFirstOf[4] PROGMEM = { 0, FirstPlane, FirstShip, KindCount };
 const AWText shopTexts[2][3] PROGMEM = { { TX(LOCA_workshop), TX(LOCA_airport), TX(LOCA_shipyard) }, { TX(LOCA_unitNames), TX(LOCA_planeNames), TX(LOCA_shipNames) } };
 static uint8_t shopFirst(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 2); }
 static uint8_t shopCount(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 1) - shopFirst(kind); }
@@ -634,7 +694,7 @@ static void addUnit(uint8_t side, uint8_t k, uint8_t c, uint8_t r) {
   u = AWUnit();
   u.c = c;
   u.r = r;
-  u.kind = k;
+  u.setKind(k);
   u.health = FullHealth;
   u.moved = 1;
   setHigh(u);
@@ -699,12 +759,12 @@ static void shop(uint8_t kind) {
 static void testArmy() {
   for (uint8_t i = 0; i < 16; i++) {
     AWUnit &u = unitOf(0, i);
-    u.c = 6 + i % 4; u.r = 5 + i / 4; u.kind = i % 10; u.health = FullHealth - i % 3; u.facing = i;
+    u.c = 6 + i % 4; u.r = 5 + i / 4; u.setKind(i % 10); u.health = FullHealth - i % 3; u.facing = i;
     setHigh(u);
   }
   for (uint8_t i = 0; i < 4; i++) {
     AWUnit &u = unitOf(1, i);
-    u.c = 10 + i % 2; u.r = 6 + i / 2; u.kind = 5; u.health = FullHealth; u.facing = 1;
+    u.c = 10 + i % 2; u.r = 6 + i / 2; u.setKind(5); u.health = FullHealth; u.facing = 1;
   }
   match.unitCount[0] = 16;
   match.unitCount[1] = 4;
