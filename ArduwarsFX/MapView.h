@@ -272,7 +272,7 @@ static void prepareList() {
     uint8_t r = FX::readPendingUInt8();
     if (c + r > sEnd) break;
     uint8_t kb = FX::readPendingUInt8(), kind = kb & 15;
-    uint8_t top = kb == 0x20 ? 6 : kind;   // player 2's HQ has its own picture, after the 6 kinds (tools/mapconv.py)
+    uint8_t top = kb == 0x20 ? 6 : kb & 64 ? 7 : kind;   // player 2's HQ and the mirrored shipyard have their own pictures, after the 6 kinds (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
     if (!inList(x, y)) continue;
@@ -367,7 +367,7 @@ static __attribute__((noinline)) void drawPlaced(int16_t x, int16_t y, const AWT
 // Map block bc, br of the 2 to 6 on screen.
 static __attribute__((noinline)) void drawBlock(uint8_t bc, uint8_t br) {
   int16_t x = (blockC + bc) * 64 - camX, y = (blockR + br) * 64 - camY;
-  if (x < WIDTH && y < HEIGHT)
+  if (x < WIDTH && y < HEIGHT && uint8_t(blockC + bc) < blockCols && uint8_t(blockR + br) < blockRows)   // past the map: black
     SpritesU::drawBasic(x, y, 64, 64, mapBlocks, blocks[br][bc] * Planes + arduboy.currentPlane(), SpritesU::MODE_OVERWRITEFX);
 }
 
@@ -448,8 +448,9 @@ static __attribute__((noinline)) int16_t clampTo(int16_t v, int16_t top) { retur
 // Once per picture, after the camera moved: blocks, cursor and draw list.
 static void updateMapView() {
   int16_t span = (mapW + mapH) * 12;
-  camX = clampTo(camX, 2 * span - WIDTH);
-  camY = clampTo(camY, span + 24 - HEIGHT);
+  // One tile past the map on every side, so the screen center reaches the corner tiles (under 64: blockC stays 0).
+  camX = clampTo(camX + 48, 2 * span - WIDTH + 96) - 48;
+  camY = clampTo(camY + 24, span + 72 - HEIGHT) - 24;
   uint8_t lastC = cursorC, lastR = cursorR;
   bool wasOn = cursorOn;
   findCursor();

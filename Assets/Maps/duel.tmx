@@ -31,7 +31,7 @@
   <object id="7" gid="42" x="96" y="240" width="48" height="64"/>
   <object id="8" gid="42" x="264" y="240" width="48" height="64"/>
   <object id="9" gid="44" x="288" y="264" width="48" height="64"/>
-  <object id="10" gid="45" x="240" y="96" width="48" height="64"/>
+  <object id="10" gid="45" x="240" y="72" width="48" height="64"/>
   <object id="11" gid="47" x="192" y="120" width="48" height="64"/>
   <object id="12" gid="49" x="288" y="168" width="48" height="64"/>
   <object id="13" gid="49" x="288" y="192" width="48" height="64"/>
