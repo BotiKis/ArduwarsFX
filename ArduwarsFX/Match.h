@@ -1,11 +1,13 @@
 #pragma once
-// The state of a running match, in one compact block. A save game (todo 5) stores this block as it is.
+// The state of a running match, in one compact block. The save game stores this block as it is (FX::saveGameState).
 // Everything that never changes during a match (terrain, building places and kinds) stays on the FX chip.
 
 constexpr uint8_t MaxUnits = 24;      // per side
 constexpr uint8_t MaxBuildings = 48;  // per map, all owners
 constexpr uint8_t MaxMapSize = 32;    // width and height
 constexpr uint8_t NoAI = 2;
+constexpr uint8_t VsAI = 128;       // titleScreens: the map + VsAI for 1 PLAYER
+constexpr uint8_t Continue = 255;   // titleScreens: CONTINUE, the saved match
 
 enum class AWOwner : uint8_t { Neutral, Player1, Player2 };
 

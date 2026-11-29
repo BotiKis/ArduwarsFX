@@ -22,3 +22,7 @@ include "battleFx.txt"     // 32x32: muzzle flash, shot, sparks, explosion
 include "shield.txt"       // 5x8: one point of defense
 include "tunes.txt"      // tools/tunes.py: the notes of the themes, the end tunes and the beeps
 include "loca.txt"       // all text on screen, hand-written
+
+// The saved match: this game's own 4 KB save block at the end of the FX chip (FX::saveGameState).
+savesection
+uint8_t 0xFF

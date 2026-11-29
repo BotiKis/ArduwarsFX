@@ -199,27 +199,31 @@ static void startScreen() {
   }
 }
 
-// The title screens. Returns the map picked, + VsAI for 1 PLAYER.
-constexpr uint8_t VsAI = 128;
+// The title screens. Returns the map picked, + VsAI for 1 PLAYER, or Continue (the saved match is in `match`).
 static uint8_t titleScreens() {
   playMenuTheme();
   while (true) {
     startScreen();
     list.pinupX = -PinupW;
+    uint8_t saved = FX::loadGameState(match) && match.day;   // a finished match is saved with day 0
     int8_t chosen = 0;
     while (true) {
-      chosen = menu(0, TX(LOCA_mainMenu), 4, chosen);
-      if (chosen < 0) break;   // back to the start screen
-      if (chosen == 2) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
+      chosen = menu(0, saved ? TX(LOCA_continue) : TX(LOCA_mainMenu), 4 + saved, chosen);
+      if (chosen < 0) break;   // A: back to the start screen
+      int8_t line = chosen - saved;   // 0 is 1 PLAYER
+      if (line < 0) { wipe(false); return Continue; }
+      if (line == 2) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
 #ifndef AW_MEASURE   // the measuring build has no room for the credits sheet (the speed test never opens it)
-      if (chosen == 3) credits();
+      if (line == 3) credits();
 #endif
-      if (chosen > 1) continue;
+      if (line > 1) continue;
+      const AWText sure[2] = { TX(LOCA_no), TX(LOCA_yes) };
+      if (saved && showBox(TX(LOCA_abandon), sure, 2) != 1) continue;   // a new match takes the save's place
       uint8_t maps = fxPeek(mapList);
       int8_t map = menu(1, TX(LOCA_mapsMenu), maps + 1, 1) - 1;   // BACK, then the maps: starts on the first map
       if (map < 0) continue;
       wipe(false);
-      return map + (chosen ? 0 : VsAI);
+      return map + (line ? 0 : VsAI);
     }
   }
 }

@@ -187,7 +187,9 @@ static void drawScene() {
 // The chosen option sits on a light gray bar (drawBar), 1 pixel to the right. Returns the chosen option, -1 when A closed the list.
 // `number` goes in front of the first option.
 static int8_t showBox(AWText title, const AWText options[], uint8_t count, uint8_t number = 0) {
-  constexpr uint8_t w = 56, x = WIDTH - w - 3;
+  uint8_t w = textLength(title) * 5 + 16;   // a long title (ABANDON BATTLE?) widens the box
+  if (w < 56) w = 56;
+  uint8_t x = WIDTH - w - 3;
   int8_t chosen = 0;
   while (true) {
     drawScene();
@@ -355,6 +357,9 @@ static void startTurn() {
   bool hotSeat = match.aiSide == NoAI;
   aiTurn = match.side == match.aiSide;
   viewer = hotSeat ? match.side : match.aiSide ^ 1;
+  // Save game: the match as the turn starts, into the save block. About 18 saves fill it, then it is
+  // erased first (tens of ms without a layer).
+  FX::saveGameState(match);
   upkeep();
   if (onMap) {
     cursorShown = true;
@@ -735,13 +740,17 @@ static void nextTestView() {
 #endif
 
 // A new match on a map, as in Arduwars 1.1: no units, 1000 money, the start buildings from the map.
-static void startMatch(uint8_t map, bool vsAI) {
+// map: the map + VsAI for 1 PLAYER, or Continue (titleScreens loaded the saved match).
+static void startMatch(uint8_t map) {
+  bool saved = map == Continue;
+  if (saved) map = match.map;
   memset(&match, 0, sizeof(match));
-  match.aiSide = vsAI ? 1 : NoAI;   // the AI plays player 2
-  loadMap(map);
+  match.aiSide = map & VsAI ? 1 : NoAI;   // the AI plays player 2
+  loadMap(map & ~VsAI);
   playGameTheme();
   match.day = 1;
   match.money[0] = match.money[1] = 10;
+  if (saved) FX::loadGameState(match);   // over the start: loadMap set the start owners and views
 #ifdef AW_MEASURE
   testArmy();
 #endif

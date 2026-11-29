@@ -100,7 +100,7 @@ static bool sendLayer() {
 
 void setup() {
   arduboy.boot();
-  FX::begin(FX_DATA_PAGE);
+  FX::begin(FX_DATA_PAGE, FX_SAVE_PAGE);   // the save block holds the saved match
   arduboy.audio.begin();   // the sound switch, kept in EEPROM
   soundBegin();            // music and beeps, moved on by sendLayer (AWSounds.cpp)
   FX::enableOLED();
@@ -111,7 +111,7 @@ void setup() {
 // Title, match, results, title again.
 void loop() {
   uint8_t map = titleScreens();
-  startMatch(map & ~VsAI, map & VsAI);
+  startMatch(map);
   while (!winner) {
     if (aiTurn) { aiPlay(); continue; }
     drawMap();
@@ -119,6 +119,10 @@ void loop() {
     if (fogSweeping) fogSweep(FogPerLayer);   // the rest of the sweep of your turn's start
     else fogStep(FogPerLayer);   // here, not in sendLayer: in a box or a fight the stack is too deep for it
   }
-  if (winner == Quit) wipe(false);
-  else results();
+  if (winner == Quit) wipe(false);   // the save stays: CONTINUE starts that turn again
+  else {
+    results();
+    match.day = 0;   // a finished match: no CONTINUE
+    FX::saveGameState(match);
+  }
 }

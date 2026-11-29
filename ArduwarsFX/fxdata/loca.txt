@@ -58,12 +58,17 @@ string 'BATTLESHIP'
 // Title: start screen and menu screen
 LOCA_pressB      = string 'PRESS B'
 // The main menu, read one after the other: keep the order and nothing between the lines.
-// SOUND OFF shows in the place of SOUND ON.
+// SOUND OFF shows in the place of SOUND ON. CONTINUE shows only while a match is saved.
+LOCA_continue    = string 'CONTINUE'
 LOCA_mainMenu    = string '1 PLAYER'
 string '2 PLAYER'
 LOCA_soundOn     = string 'SOUND ON'
 string 'CREDITS'
 LOCA_soundOff    = string 'SOUND OFF'
+// A new match while one is saved
+LOCA_abandon     = string 'ABANDON BATTLE?'
+LOCA_no          = string 'NO'
+LOCA_yes         = string 'YES'
 
 // The maps list: BACK, then the map names in map order (file name order in Assets/Maps). One name per map,
 // nothing between them.

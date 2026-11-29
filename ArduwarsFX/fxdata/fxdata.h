@@ -6,8 +6,11 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xf6ca;
-constexpr uint24_t FX_DATA_BYTES = 603488;
+constexpr uint16_t FX_DATA_PAGE  = 0xf6ba;
+constexpr uint24_t FX_DATA_BYTES = 603520;
+
+constexpr uint16_t FX_SAVE_PAGE  = 0xfff0;
+constexpr uint24_t FX_SAVE_BYTES = 1;
 
 constexpr uint24_t mapBlocks = 0x000000;
 constexpr uint24_t mapTops = 0x016800;
@@ -83,18 +86,22 @@ constexpr uint24_t LOCA_unitNames = 0x09335C;
 constexpr uint24_t LOCA_planeNames = 0x0933A5;
 constexpr uint24_t LOCA_shipNames = 0x0933B9;
 constexpr uint24_t LOCA_pressB = 0x0933CC;
-constexpr uint24_t LOCA_mainMenu = 0x0933D4;
-constexpr uint24_t LOCA_soundOn = 0x0933E6;
-constexpr uint24_t LOCA_soundOff = 0x0933F7;
-constexpr uint24_t LOCA_mapsMenu = 0x093401;
-constexpr uint24_t LOCA_mapNames = 0x093406;
-constexpr uint24_t LOCA_creditsBack = 0x093413;
-constexpr uint24_t LOCA_creditSheet = 0x093418;
-constexpr uint24_t LOCA_quit = 0x0934E9;
-constexpr uint24_t LOCA_quitNow = 0x0934EE;
-constexpr uint24_t LOCA_resultRows = 0x0934F7;
-constexpr uint24_t LOCA_orders = 0x093537;
-constexpr uint24_t LOCA_command = 0x09353E;
-constexpr uint24_t LOCA_workshop = 0x093546;
-constexpr uint24_t LOCA_airport = 0x09354F;
-constexpr uint24_t LOCA_shipyard = 0x093557;
+constexpr uint24_t LOCA_continue = 0x0933D4;
+constexpr uint24_t LOCA_mainMenu = 0x0933DD;
+constexpr uint24_t LOCA_soundOn = 0x0933EF;
+constexpr uint24_t LOCA_soundOff = 0x093400;
+constexpr uint24_t LOCA_abandon = 0x09340A;
+constexpr uint24_t LOCA_no = 0x09341A;
+constexpr uint24_t LOCA_yes = 0x09341D;
+constexpr uint24_t LOCA_mapsMenu = 0x093421;
+constexpr uint24_t LOCA_mapNames = 0x093426;
+constexpr uint24_t LOCA_creditsBack = 0x093433;
+constexpr uint24_t LOCA_creditSheet = 0x093438;
+constexpr uint24_t LOCA_quit = 0x093509;
+constexpr uint24_t LOCA_quitNow = 0x09350E;
+constexpr uint24_t LOCA_resultRows = 0x093517;
+constexpr uint24_t LOCA_orders = 0x093557;
+constexpr uint24_t LOCA_command = 0x09355E;
+constexpr uint24_t LOCA_workshop = 0x093566;
+constexpr uint24_t LOCA_airport = 0x09356F;
+constexpr uint24_t LOCA_shipyard = 0x093577;
