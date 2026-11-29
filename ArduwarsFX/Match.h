@@ -25,7 +25,9 @@ struct AWUnit {
 };
 
 // 1 byte per building. Building i is building i of the map on the FX chip.
-// Building kinds (map order): 0 HQ, 1 City, 2 Workshop, 3 Airport, 4 Shipyard.
+// Building kinds (map order): 0 HQ, 1 City, 2 Workshop, 3 Airport, 4 Shipyard, 5 Lab. The shops are 2-4.
+constexpr uint8_t Lab = 5;
+static bool isShop(uint8_t kind) { return uint8_t(kind - 2) < 3; }
 struct AWBuilding {
   uint8_t owner : 2;      // AWOwner
   uint8_t capture : 6;    // capture points left

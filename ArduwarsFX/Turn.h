@@ -361,6 +361,7 @@ static void startTurn() {
   // erased first (tens of ms without a layer).
   FX::saveGameState(match);
   upkeep();
+  labCheck();
   if (onMap) {
     cursorShown = true;
     fogSweepStart();
@@ -819,7 +820,7 @@ static void updateTurn() {
     }
     if (!unitOn(cursorC, cursorR)) {
       uint8_t b = buildingAt(cursorC, cursorR);
-      if (b != 255 && ownerOf(b) == match.side + 1 && bldKind >= 2) {
+      if (b != 255 && ownerOf(b) == match.side + 1 && isShop(bldKind)) {
         shopOpen = true;
         shop(bldKind);
         shopOpen = false;

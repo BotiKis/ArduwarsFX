@@ -254,7 +254,7 @@ static void prepareList() {
     uint8_t r = FX::readPendingUInt8();
     if (c + r > sEnd) break;
     uint8_t kb = FX::readPendingUInt8(), kind = kb & 15;
-    uint8_t top = kb == 0x20 ? 5 : kind;   // player 2's HQ has its own picture, after the 5 kinds (tools/mapconv.py)
+    uint8_t top = kb == 0x20 ? 6 : kind;   // player 2's HQ has its own picture, after the 6 kinds (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
     if (!inList(x, y)) continue;

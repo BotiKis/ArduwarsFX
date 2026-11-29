@@ -505,7 +505,19 @@ static bool lineOfSight(int8_t c0, int8_t r0, int8_t c, int8_t r, uint8_t side) 
 
 // A side sees tile (c, r): one of its units has it in sight on a free line, or one of its buildings is
 // at most 2 steps away (through everything).
+// A unit on its side's own lab: that side sees the whole map (bit side of fullView). labCheck sets it again.
+uint8_t fullView;
+static void labCheck() {
+  fullView = 0;
+  for (uint8_t i = 0; i < buildingCount; i++) {
+    uint8_t o = ownerOf(i);
+    readBuilding(i);
+    if (bldKind == Lab && o && unitAt(o - 1, bldC, bldR) != 255) fullView |= o;
+  }
+}
+
 static bool seenBy(uint8_t side, int8_t c, int8_t r) {
+  if (fullView & (side + 1)) return true;
   for (uint8_t i = 0; i < match.unitCount[side]; i++) {
     AWUnit &u = unitOf(side, i);
     uint8_t d = dist(u.c, u.r, c, r);
@@ -566,7 +578,10 @@ static void fogStep(uint8_t tiles) {
 }
 
 static void refog(uint8_t c, uint8_t r) {
+  uint8_t was = fullView;
+  labCheck();
   if (aiTurn) return;
+  if ((was ^ fullView) & (viewer + 1)) { fogSweepStart(); return; }   // a lab's view came or went: the whole map
   while (work.fog.jobs == 2) fogStep(1);
   work.fog.c[work.fog.jobs] = c;
   work.fog.r[work.fog.jobs++] = r;

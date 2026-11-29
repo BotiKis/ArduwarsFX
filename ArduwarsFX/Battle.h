@@ -26,7 +26,7 @@ static void setFighter(uint8_t h, uint8_t side, const AWUnit &u) {
   f.dx = 0;   // the state shares its bytes with the top bar's letters: a leftover letter shifted the figures
   uint8_t b = buildingAt(u.c, u.r);
   bool plane = u.kind >= 10 && u.kind <= 12;
-  f.back = plane ? 13 : b == 255 ? terrainAt(u.c, u.r) : bldKind == 0 && ownerOf(b) == 2 ? 12 : 7 + bldKind;
+  f.back = plane ? 13 : b == 255 ? terrainAt(u.c, u.r) : bldKind == 0 && ownerOf(b) == 2 ? 12 : 7 + (bldKind == Lab ? 1 : bldKind);   // a lab fights on the city's
   f.shields = plane ? 0 : coverAt(u.c, u.r) + (u.fortified ? FortifyBonus : 0);
 }
 

@@ -28,6 +28,7 @@ static void aiPause() {
 
 // The AI's view: marks the enemy units it sees now. Seen stays seen for the rest of its turn.
 static void aiLook() {
+  labCheck();
   for (uint8_t i = 0; i < enemyCount(); i++) enemy(i).seen |= seenBy(selSide, enemy(i).c, enemy(i).r);
 }
 
@@ -95,10 +96,11 @@ static void aiScoreTile(uint8_t c, uint8_t r) {
   int16_t score = 4 * closeness + coverAt(c, r);
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
   // building that is not the AI's, not on it (in 1.1 a tank parked on the HQ and blocked the infantry),
-  // and no unit stays on the AI's own shops (they blocked the buying on ISLANDS).
+  // and no unit stays on the AI's own shops (they blocked the buying on ISLANDS). A unit on its own lab stays
+  // there: the AI sees the whole map (step 10).
   uint8_t b = buildingAt(c, r);
-  if (b != 255 && (!mine(b) ? u.kind >= 3 : bldKind >= 2)) score -= 16;
-  else if (b != 255 && !mine(b)) score += bldKind ? 200 : 1000;
+  if (b != 255 && (!mine(b) ? u.kind >= 3 : isShop(bldKind))) score -= 16;
+  else if (b != 255) score += !mine(b) ? (bldKind ? 200 : 1000) : bldKind == Lab ? 64 : 0;
   // attack (units with reach over 1 only without moving)
   uint8_t tileTarget = 255, hit = 0;
   for (uint8_t i = 0; (reach == 1 || (c == startC && r == startR)) && i < enemyCount(); i++) {
@@ -215,7 +217,7 @@ static void aiPlay() {
   uint8_t hq = enemyHQ(selSide);
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
-    if (!mine(b) || bldKind < 2 || unitOn(bldC, bldR)) continue;
+    if (!mine(b) || !isShop(bldKind) || unitOn(bldC, bldR)) continue;
     uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
