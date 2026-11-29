@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="32" height="32" tilewidth="48" tileheight="24" infinite="0" nextlayerid="3" nextobjectid="21">
- <tileset firstgid="1" source="terrain.tsx"/>
- <tileset firstgid="41" source="buildings.tsx"/>
+ <tileset firstgid="1" source="tiles.tsx"/>
  <layer id="1" name="Terrain" width="32" height="32">
   <data encoding="csv">
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,

@@ -127,10 +127,12 @@ static uint8_t loadOf(uint8_t side, uint8_t c, uint8_t r) {
   return n;
 }
 
-// The map's byte of tile (c, r) on the FX chip: terrain in the low 4 bits, the top's number + 1 above.
+// The map's byte of tile (c, r) on the FX chip: terrain in the low 3 bits, 8 for a bridge, the top's number + 1 above.
 static __attribute__((noinline)) uint8_t gridByte(uint24_t base, uint8_t c, uint8_t r) {
   return fxPeek(base + r * mapW + c);
 }
+// A unit on a bridge stands on its deck, 5 pixels up (user, 2026-11-29).
+static __attribute__((noinline)) uint8_t liftAt(uint8_t c, uint8_t r) { return gridByte(mapGrid, c, r) & 8 ? 5 : 0; }
 // Starts a read at building i of the map record.
 static __attribute__((noinline)) void seekBuilding(uint8_t i) { FX::seekData(mapBuildings + i * 7); }
 // tileX, tileY, gridByte, seekBuilding: shared calls (noinline). Copied into every caller they cost about 400 bytes more.
@@ -255,11 +257,12 @@ static void prepareList() {
       if (side != viewer && isFog(c, r)) continue;   // hidden in the fog
       // unit bottom 6 pixels below the diamond center
       uint8_t before = drawCount;
+      int16_t y = tileY(c, r) + 10 - liftAt(c, r);
       addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) + u.kind16 * PicKind16),
-                  u.kindLow | u.health << 4, tileX(c, r) + 12, tileY(c, r) + 10);
+                  u.kindLow | u.health << 4, tileX(c, r) + 12, y);
       if (drawCount == before) continue;
       uint8_t load = capacity(u.kind()) ? loadOf(side, c, r) : 0;
-      if (load) addDrawItem((c + r) * 4 + 3, AWPic::Cargo, load, tileX(c, r) + 12, tileY(c, r) + 10);
+      if (load) addDrawItem((c + r) * 4 + 3, AWPic::Cargo, load, tileX(c, r) + 12, y);
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);

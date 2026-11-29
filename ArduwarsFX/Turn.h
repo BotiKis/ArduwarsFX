@@ -436,7 +436,7 @@ static void walkPath() {
     t++;
     int8_t sx = d == 0 || d == 3 ? 1 : -1, sy = d < 2 ? 1 : -1;
     walkX = tileX(u.c, u.r) + 12 + sx * 4 * t;
-    walkY = tileY(u.c, u.r) + 10 + sy * 2 * t;
+    walkY = tileY(u.c, u.r) + 10 + sy * 2 * t - (t < 3 ? liftAt(u.c, u.r) : liftAt(nc, nr));   // onto a bridge: up halfway through the step
     if (t == 6) { u.c = nc; u.r = nr; t = 0; i++; }
     camX += (walkX + 12 - WIDTH / 2 - camX) / 4;
     camY += (walkY + 18 - CenterY - camY) / 4;
@@ -560,7 +560,7 @@ static void capture(uint8_t b) {
     if (!sendLayer()) continue;
     walkX = tileX(u.c, u.r) + 12;
     if (f % 12 == 9) playSound(SoundThump);   // lands
-    walkY = tileY(u.c, u.r) + 10 - pgm_read_byte(&hop[f++ % 12]);
+    walkY = tileY(u.c, u.r) + 10 - liftAt(u.c, u.r) - pgm_read_byte(&hop[f++ % 12]);
     mapChanged = f == 1;
     updateMapView();
   }

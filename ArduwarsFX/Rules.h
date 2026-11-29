@@ -78,7 +78,7 @@ constexpr uint8_t FortifyBonus = 2;   // extra defense behind sandbags, the same
 
 // The terrain kind of tile (c, r).
 static uint8_t terrainAt(uint8_t c, uint8_t r) {
-  return gridByte(mapGrid, c, r) & 15;
+  return gridByte(mapGrid, c, r) & 7;   // 8: a bridge (liftAt)
 }
 
 // Cover on tile (c, r) for ground units and ships: HQ 3, other buildings 2, mountain 3, hill 2, forest 1.
@@ -218,7 +218,7 @@ static void fillWindow() {
   uint8_t *ground = groundAt(), *who = whoAt();
   memset(arduboy.getBuffer(), 15, WinBytes + 2 * Stride);
   memset(leftAt(), 0, 2 * WinBytes);
-  readWindow(mapGrid, ground, 15);
+  readWindow(mapGrid, ground, 7);
   // units: enemies hidden in the fog do not block, running into one is an ambush
   for (uint8_t side = 0; side < 2; side++)
     for (uint8_t i = 0; i < match.unitCount[side]; i++) {
