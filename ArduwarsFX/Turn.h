@@ -186,7 +186,7 @@ static void drawScene() {
   else drawMenu();
 }
 
-// A dialog (one line in the middle, B closes it) or a list of options at the top right with a title.
+// A dialog (one line in the middle, B closes it) or a list of options at the top right (top left on the continent) with a title.
 // The chosen option sits on a light gray bar (drawBar), 1 pixel to the right. Returns the chosen option, -1 when A closed the list.
 // `number` goes in front of the first option.
 static int8_t showBox(AWText title, const AWText options[], uint8_t count, uint8_t number = 0) {
@@ -195,11 +195,12 @@ static int8_t showBox(AWText title, const AWText options[], uint8_t count, uint8
     uint8_t l = textLength(i < 0 ? title : options[i]) * 5 + 16;
     if (l > w) w = l;
   }
-  uint8_t x = WIDTH - w - 3;
+  bool story = scene == AWScene::Story;   // on the continent: top left, 1 pixel from the edges
+  uint8_t x = story ? 1 : WIDTH - w - 3;
   int8_t chosen = 0;
   while (true) {
     drawScene();
-    uint8_t ty = drawBox(x, 10, w, 12 + count * 7, title) + 5;
+    uint8_t ty = drawBox(x, story ? 1 : 10, w, 12 + count * 7, title) + 5;
     for (uint8_t i = 0; i < count; i++, ty += 7) {
       bool bar = i == chosen;
       uint8_t tx = x + 6 + bar;

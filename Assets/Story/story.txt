@@ -45,10 +45,10 @@ LEFT   MIRA NORMAL
 MIRA: WE FELL BACK. REGROUP. WE TRY AGAIN.
 
 MISSION 1  FIRST LIGHT
-MAP    first-light
+MAP    01-first-light
 SPOT   200 125
 NEEDS  -
-GOAL   HQ
+GOAL   DESTROY ALL
 
 BEFORE
 LEFT   PIP EXCITED
@@ -79,7 +79,7 @@ LEFT   MIRA NORMAL
 MIRA: FOCUS, PIP. ONE ROAD AT A TIME.
 
 MISSION 2  SALT FLATS
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    02-salt-flats
 SPOT   270 205
 NEEDS  1
 GOAL   HQ
@@ -113,7 +113,7 @@ LEFT   MIRA NORMAL
 MIRA: LET THEM WATCH.
 
 MISSION 3  EMBER WORKS
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    03-ember-works
 SPOT   280 95
 NEEDS  1
 GOAL   TAKE POWERPLANT
@@ -141,10 +141,10 @@ LEFT   PIP NORMAL
 PIP: THEN WHO USES ALL THAT POWER?
 
 MISSION 4  TWIN REEFS
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    04-twin-reefs
 SPOT   125 110
 NEEDS  2
-GOAL   HQ
+GOAL   DESTROY ALL
 
 BEFORE
 LEFT   MIRA NORMAL
@@ -171,10 +171,10 @@ LEFT   MIRA NORMAL
 MIRA: FOG DOES NOT MOVE AGAINST THE WIND, PIP.
 
 MISSION 5  COLD HARBOR
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    05-cold-harbor
 SPOT   235 55
 NEEDS  3
-GOAL   HQ
+GOAL   TAKE SHIPYARD
 
 BEFORE
 LEFT   PIP NORMAL
