@@ -225,12 +225,11 @@ static void dialog(AWText text) {
   } while (!sendLayer() || !confirmed());
 }
 
-// The wipe: black bars close in from the top and the bottom, 1.5 rows each per picture.
+// The wipe: black bars close in from the top and the bottom, about 3 rows each per picture (12 pictures, 0.24 s).
 // Out: they meet in the middle. In: they open from black. (The old game's sliding rows cost 114 bytes more, user 2026-11-30.)
 static void wipe(bool in) {
-  for (uint8_t step = 0; step < 22;) {
-    uint8_t shift = in ? 128 - 6 * step : 6 * (step + 1);
-    if (shift > 128) shift = 128;
+  for (uint8_t step = 0; step < 12;) {
+    uint8_t shift = in ? 128 - 11 * step : 11 * (step + 1);   // the last out step overshoots to 132: the bars overlap
     if (shift < 128) drawScene();   // all black: no time spent on a scene nobody sees (the battle scene cuts in on black)
     SpritesU::fillRect_i8(0, 0, WIDTH, shift / 4, 0);
     SpritesU::fillRect_i8(0, HEIGHT - shift / 4, WIDTH, shift / 4, 0);
