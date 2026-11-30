@@ -233,7 +233,7 @@ static int8_t showBox(AWText title, const AWText *list, uint8_t shown, uint8_t n
   }
 }
 // The answers of every question, and the ORDERS box's lines with their places (unitMenu).
-const AWText noYes[] PROGMEM = { TX(LOCA_no), TX(LOCA_yes) };
+const AWText noYes[] PROGMEM = { TX(LOCA_no), TX(LOCA_yes), TX(LOCA_no) };   // noYes + 1: YES, NO (the buy box)
 const AWText orders[] PROGMEM = { TX(LOCA_load), TX(LOCA_attack), TX(LOCA_capture), TX(LOCA_unload), TX(LOCA_fortify), TX(LOCA_skipTurn), TX(LOCA_moveOrder), TX(LOCA_return) };
 enum : uint8_t { OLoad, OAttack, OCapture, OUnload, OFortify, OSkip, OMove, OReturn };
 
@@ -788,7 +788,7 @@ static void shop(uint8_t kind) {
   while ((chosen = menu(HeadingShop + kind - 2, pgm_read_word(&shopNames[kind - 2]), shopCount(kind), chosen)) >= 0) {
     uint8_t k = shopFirst(kind) + chosen;
     if (!canPay(k)) continue;   // too dear, or a full army
-    if (showBox(TX(LOCA_buyAsk), noYes, 3) != 1) continue;   // BUY? NO, YES: no buy by a slip (user, 2026-12-01)
+    if (showBox(TX(LOCA_buyAsk), noYes + 1, 3) != 0) continue;   // BUY? YES, NO: YES is the default (user, 2026-12-01)
     addUnit(side, k, cursorC, cursorR);
     break;
   }
