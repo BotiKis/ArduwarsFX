@@ -225,19 +225,15 @@ static void dialog(AWText text) {
   } while (!sendLayer() || !confirmed());
 }
 
-// The wipe from the old game: rows of 8 pixels slide sideways, even rows one way, odd rows the other,
-// 6 pixels per picture. Out: the scene slides away to black. In: it slides in from black.
+// The wipe: black bars close in from the top and the bottom, 1.5 rows each per picture.
+// Out: they meet in the middle. In: they open from black. (The old game's sliding rows cost 114 bytes more, user 2026-11-30.)
 static void wipe(bool in) {
-  uint8_t *buf = arduboy.getBuffer();
   for (uint8_t step = 0; step < 22;) {
     uint8_t shift = in ? 128 - 6 * step : 6 * (step + 1);
     if (shift > 128) shift = 128;
     if (shift < 128) drawScene();   // all black: no time spent on a scene nobody sees (the battle scene cuts in on black)
-    for (uint8_t y = 0; y < 8; y++) {
-      uint8_t *row = buf + y * WIDTH;
-      if (y % 2 == 0) { memmove(row, row + shift, WIDTH - shift); memset(row + WIDTH - shift, 0, shift); }
-      else { memmove(row + shift, row, WIDTH - shift); memset(row, 0, shift); }
-    }
+    SpritesU::fillRect_i8(0, 0, WIDTH, shift / 4, 0);
+    SpritesU::fillRect_i8(0, HEIGHT - shift / 4, WIDTH, shift / 4, 0);
     if (sendLayer()) step++;
   }
 }
