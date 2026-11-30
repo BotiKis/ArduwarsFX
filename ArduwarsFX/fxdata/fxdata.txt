@@ -3,8 +3,8 @@
 // a mask byte after each picture byte. Draw with MODE_PLUSMASKFX, frame*3 + currentPlane().
 // All files here except this one and loca.txt are made by run.sh. Do not edit them.
 include "maps.txt"       // tools/mapconv.py: the maps, mapBlocks (baked map pictures, no mask) and mapTops
-include "cursor.txt"     // 48x24
-include "marks.txt"      // owner marks, 8x8: player 1, player 2, the escort star
+include "cursor.txt"     // 48x24: the cursor, then its blink (black and white swapped)
+include "marks.txt"      // owner marks, 8x8: player 1, player 2, the escort star, the crate, the cursor's arrow (stand-in)
 include "unitsA.txt"     // player 1 units, 24x24, 16 kinds
 include "unitsB.txt"     // player 2 units
 include "unitsADone.txt" // player 1 units that are done for the turn: a dark gray checker over them

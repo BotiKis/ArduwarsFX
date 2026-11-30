@@ -316,9 +316,10 @@ static void addFronts(uint8_t c, uint8_t r) {
   addFront(c + 1, r + 1);
   for (uint8_t i = 0; i < nearCount; i++) {
     AWNearBuilding &b = nearBuildings[i];
-    uint8_t dc = b.c - c, dr = b.r - r;   // (1, 0), (0, 1) or (1, 1)
-    if (dc < 2 && dr < 2 && (dc | dr) && !isFog(b.c, b.r))
-      addTop((b.c + b.r) * 4, AWPic::Top, b.top, b.x, b.y);
+    uint8_t dc = b.c - c, dr = b.r - r;   // (1, 0), (0, 1) or (1, 1), or (0, 0): its own tile
+    uint8_t own = !(dc | dr);   // on its own tile: its cover (frame + 16), after the cursor, hides the cursor's back half
+    if (dc < 2 && dr < 2 && !isFog(b.c, b.r))
+      addTop((b.c + b.r) * 4 + 2 * own, AWPic::Top, b.top | own << 4, b.x, b.y);
   }
 }
 
@@ -338,7 +339,14 @@ static void prepareCursor() {
   }
   if (!cursorOn || !cursorShown) return;
   uint8_t c = cursorC, r = cursorR;
-  addDrawItem(arrowOn ? 0 : (c + r) * 4 + 2, AWPic::Cursor, 0, tileX(c, r), tileY(c, r) + 16);   // with the arrow: first, the arrow over it
+  int16_t x = tileX(c, r);
+  addDrawItem(arrowOn ? 0 : (c + r) * 4 + 2, AWPic::Cursor, 0, x, tileY(c, r) + 16);   // with the arrow: first, the arrow over it
+  // A unit on the cursor's tile hides the cursor: a still arrow over its head. Not over a plane, it flies above the cursor.
+  for (uint8_t i = 0; i < listCount; i++) {
+    AWDrawItem &d = drawItems[i];
+    if (d.pic >= AWPic::UnitA && d.key == (c + r) * 4 + 3 && d.x == x + 12 && uint8_t((d.frame & 15) - FirstPlane) >= FirstShip - FirstPlane)
+      addDrawItem(d.key, AWPic::Mark, 4, d.x + 8, d.y - 8);
+  }
   addFronts(c, r);
 }
 
@@ -404,13 +412,17 @@ static void drawMap() {
     uint8_t pic = uint8_t(d.pic), kind = d.frame & 15, lift = 0;
     switch (AWPic(pic & 15)) {
       case AWPic::Top: {
+        if (d.frame & 16) {   // a building's cover over the cursor on its tile (tools/mapconv.py)
+          SpritesU::drawBasic(x, y - 20, 48, 48, covers, (d.frame & 15) * Planes + plane, SpritesU::MODE_PLUSMASKFX);
+          break;
+        }
         AWTop t;
         memcpy_P(&t, &mapTopTable[d.frame], sizeof(t));
         SpritesU::drawBasic(x + t.x, y + t.y, t.w, t.h, mapTops + t.start, plane, SpritesU::MODE_PLUSMASKFX);
         break;
       }
       case AWPic::Cursor:
-        drawFX(x, y, 48, 24, cursor, d.frame);
+        drawFX(x, y, 48, 24, cursor, pictureCount * 3 >> 5 & 1);   // blinks: white and black swap every 10 to 11 pictures
         if (arrowOn) drawArrow(plane);   // under the units, over the cursor
         break;
       case AWPic::Mark:   drawFX(x, y, 8, 8, marks, d.frame); break;

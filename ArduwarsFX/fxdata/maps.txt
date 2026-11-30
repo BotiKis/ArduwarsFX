@@ -12,6 +12,7 @@
 // (index in mapBlocks, draw frame index * 2 + layer) row by row, then the same for the next wave step (16 tables).
 mapBlocks = raw_t "mapBlocks.bin"
 mapTops = raw_t "mapTops.bin"   // tops, see mapTops.h
+covers = raw_t "covers.bin"   // per building picture: its part down to its tile's middle line, 48x48, 2 frames with mask
 map0Routes = raw_t "map0Routes.bin"
 map1Routes = raw_t "map1Routes.bin"
 map2Routes = raw_t "map2Routes.bin"
