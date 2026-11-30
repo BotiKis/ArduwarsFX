@@ -3,12 +3,12 @@
 // left half, the defender in the right half, each on the background of its own tile. On top of each half:
 // the side (PLAYER 1, PLAYER 2 or COMPUTER), a health bar with the number and a shield per point of cover.
 // One figure per 3 or so health points (1 to 3, figures()). The attacker fires, the shot flies across, the
-// defender's health counts down and its figures blow up one by one. Then the counterattack, then back.
+// defender's health counts down and its figures flicker out one by one. Then the counterattack, then back.
 // The rules (damage and roll) are decided in fight() (Turn.h) before the scene plays.
 // Art (all on the FX chip, tools/battleart.py): battleBacks, battleUnits, battleFx, shield.
 // Its state (`arena`, AWBattle in Turn.h) shares its bytes with the top bar's letters: fight() remakes the bar after it.
 
-constexpr uint8_t BoomFrame = 5, ShotFrame = 2, SparkFrame = 3;
+constexpr uint8_t ShotFrame = 2, SparkFrame = 3;   // battleFx frames 5 to 8 (the explosion) are not drawn since 2026-12-01
 // Figure places in the left half (the right half is mirrored), back to front. n figures use the last n.
 // A figure stays inside its half: x + 48 <= 64.
 const int8_t figureXY[3][2] PROGMEM = { {-16, 8}, {16, 8}, {0, 16} };
@@ -34,43 +34,43 @@ static void drawBattle() {
   uint8_t plane = arduboy.currentPlane();
   for (uint8_t h = 0; h < 2; h++) {
     AWFighter &f = arena.fighters[h];
-    SpritesU::drawBasic(h * 64, 0, 64, 64, battleBacks + 4, f.back * Planes + plane, SpritesU::MODE_OVERWRITEFX);
-    for (uint8_t i = 3 - figures(f.health); i < 3; i++) {
+    drawSquare(h * 64, 0, 64, battleBacks + 4, f.back);
+    // The figure lost last flickers out in its place: it is the slot before the first figure left.
+    uint8_t first = 3 - figures(f.health);
+    if (arena.boomTime & 2 && arena.boomHalf == h) first--;
+    for (uint8_t i = first; i < 3; i++) {
       int16_t x = mirrorX(h, int8_t(pgm_read_byte(&figureXY[i][0])) + f.dx, 48);   // int8_t: the back figure stands at -16
       int8_t y = pgm_read_byte(&figureXY[i][1]);
       drawFX(x, y, 48, 48, battleUnits, f.side * (2 * KindCount) + h * KindCount + f.kind);
       if (arena.fxFrame != 255 && arena.fxHalf == h)   // muzzle flash at the front, sparks in the middle
         drawFX(x + (arena.fxFrame < SparkFrame ? (h ? -12 : 28) : 8), y + 12, 32, 32, battleFx, arena.fxFrame);
     }
-    if (arena.boomTime && arena.boomHalf == h)
-      drawFX(mirrorX(h, int8_t(pgm_read_byte(&figureXY[arena.boomSlot][0])) + 8, 32), pgm_read_byte(&figureXY[arena.boomSlot][1]) + 14,
-             32, 32, battleFx, BoomFrame + (12 - arena.boomTime) / 3);
   }
   if (arena.shotX != 255) drawFX(arena.shotX, 20, 32, 32, battleFx, ShotFrame);
-  SpritesU::fillRect(63, 0, 2, HEIGHT, 0);   // the line between the halves
+  SpritesU::fillRect_i8(63, 0, 2, HEIGHT, 0);   // the line between the halves
   // The top strip of each half: side, health bar and number, shields.
   for (uint8_t h = 0; h < 2; h++) {
     AWFighter &f = arena.fighters[h];
-    SpritesU::fillRect(h * 65, 0, 63, 15, 1);
-    SpritesU::fillRect(h * 65, 15, 63, 1, 0);
-    // PLAYER 1, PLAYER 2 and COMPUTER all have 8 letters: one tab width.
-    AWText label = f.side == match.aiSide ? TX(LOCA_computer) : TX(LOCA_player1) + f.side * (LOCA_player2 - LOCA_player1);
-    constexpr uint8_t w = 8 * 5 + 3;
+    SpritesU::fillRect_i8(h * 65, 0, 63, 15, 1);
+    SpritesU::fillRect_i8(h * 65, 15, 63, 1, 0);
+    // Against the AI: YOU and ENEMY, like the turn box. Multiplayer: PLAYER 1, PLAYER 2.
+    AWText label = f.side == match.aiSide ? TX(LOCA_enemy) : match.aiSide != NoAI ? TX(LOCA_you) : TX(LOCA_player1) + f.side * (LOCA_player2 - LOCA_player1);
+    uint8_t w = textLength(label) * 5 + 3;
     int16_t x = mirrorX(h, 0, w);
-    SpritesU::fillRect(x, 0, w, 7, 0);
+    SpritesU::fillRect_i8(x, 0, w, 7, 0);
     textWhite = true;
     printAt(x + 2, 1, label);
     textWhite = false;
     x = mirrorX(h, 2, 22);
-    SpritesU::fillRect(x, 8, 22, 6, 0);
-    SpritesU::fillRect(x + 1, 9, 20, 4, 1);
-    SpritesU::fillRect(x + 1, 9, f.health * 2, 4, plane == 0);   // dark gray: only in the dim layer
+    SpritesU::fillRect_i8(x, 8, 22, 6, 0);
+    SpritesU::fillRect_i8(x + 1, 9, 20, 4, 1);
+    SpritesU::fillRect_i8(x + 1, 9, f.health * 2, 4, plane == 0);   // dark gray: only in the dim layer
     printNumber(h ? x - 2 - (f.health > 9 ? 10 : 5) + 1 : x + 24, 9, f.health);
     for (uint8_t k = 0; k < f.shields; k++) drawFX(mirrorX(h, 58 - 5 * k, 5), 9, 5, 8, shield, 0);
   }
 }
 
-// n pictures of the scene. A lost figure's explosion runs on by itself.
+// n pictures of the scene. A lost figure's flicker runs on by itself.
 static void battlePictures(uint8_t n) {
   while (n) {
     drawBattle();
@@ -106,7 +106,6 @@ static void battleShot(uint8_t h, uint8_t left) {
       uint8_t before = figures(t.health);
       if (figures(--t.health) < before) {
         arena.boomHalf = h ^ 1;
-        arena.boomSlot = 3 - before;
         arena.boomTime = 12;
         playSound(t.health ? SoundHit : SoundDestroyed);
       }
@@ -131,7 +130,7 @@ static void battle(uint8_t left0, uint8_t left1) {
   do {   // A or B goes back to the map, PRESS B blinks
     drawBattle();
     if (pictureCount & 32) {
-      SpritesU::fillRect(45, 57, 38, 6, 0);
+      SpritesU::fillRect_i8(45, 57, 38, 6, 0);
       textWhite = true;
       printAt(47, 58, TX(LOCA_pressB));
       textWhite = false;

@@ -16,10 +16,8 @@
 
 CAST MIRA PIP BRANKA VREE NIL+NOLL ORM
 
-# The credits (CREDITS in the menu plays them): NAME: LINE|LINE is a box as high as the screen,
-# 13 lines of 24 letters at most, the name in its tab. 7 lines show, then it scrolls up once. B goes back to the menu.
-CREDITS
-<BACK WITH B: BOTI KIS|PRODUCER AND GAME DESIGN||PHARAP AND BITB4NGER|DEVELOPERS||TIBERIUSBROWN|ARDUBOYG AND SPRITESU|ARDENS EMULATOR||MRBLINKY|ARDUBOY FX BOARD PACKAGE|FX DATA TOOL
+# The credits are no scene any more (2026-12-01): CREDITS in the menu lists the names of fxdata/loca.txt (LOCA_creditNames),
+# each name's card is a frame of Assets/Sprites/pinup_56x64.png. tools/story.py still reads a CREDITS block if one comes back.
 
 # The intro: STORY plays it while no mission is won. NAME: TEXT is a box with that name in its tab
 # and nobody standing (the name needs no CAST entry). CARD: TEXT is a black card with white letters,

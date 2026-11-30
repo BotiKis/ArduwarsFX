@@ -12,21 +12,24 @@ LOCA_yourTurn    = string 'YOUR TURN'
 LOCA_enemyTurn   = string 'ENEMY TURN'
 LOCA_youWin      = string 'YOU WIN'
 LOCA_youLose     = string 'YOU LOSE'
-// The AI's side in the battle scene
-LOCA_computer    = string 'COMPUTER'
+// The sides in the battle scene against the AI
+LOCA_you         = string 'YOU'
+LOCA_enemy       = string 'ENEMY'
 
 // End turn box. The number of units that can still act stands in front of LEFT.
 LOCA_unitsLeft   = string ' LEFT'
 LOCA_endTurn     = string 'END TURN'
-LOCA_cancel      = string 'CANCEL'
 
 // Unit menu
 LOCA_attack      = string 'ATTACK'
 LOCA_capture     = string 'CAPTURE'
-LOCA_wait        = string 'WAIT'
+LOCA_moveOrder   = string 'MOVE'
+LOCA_skipTurn    = string 'SKIP TURN'
 LOCA_load        = string 'LOAD'
 LOCA_unload      = string 'UNLOAD'
 LOCA_fortify     = string 'FORTIFY'
+LOCA_return      = string 'RETURN'
+LOCA_back        = string 'BACK'
 LOCA_captured    = string 'CAPTURED'
 LOCA_ambush      = string 'AMBUSH'
 
@@ -34,29 +37,33 @@ LOCA_ambush      = string 'AMBUSH'
 LOCA_p1          = string 'P1'
 LOCA_p2          = string 'P2'
 LOCA_day         = string 'DAY:'
-LOCA_money       = string 'M:'
+LOCA_money       = string 'CASH '
 LOCA_hundreds    = string '00'
 LOCA_attackShort = string 'ATK'
-LOCA_speed       = string 'SPEED'
+LOCA_move        = string 'MOVE'
+LOCA_defense     = string 'DEF'
+LOCA_buyAsk      = string 'BUY?'
 
-// Unit names, game order. The shop reads a list from its first name on, one name after the other:
+// Unit names with their price (unitPrice in Rules.h), 14 letters a plate: the full price, in thousands (K) only where it does
+// not fit (user, 2026-12-01). Game order: the shop's plates. The shop reads a list
+// from its first name on, one name after the other:
 // keep the order and nothing between the names. Workshop from SOLDIER, airport from HELI, shipyard from CRUISER.
-LOCA_unitNames   = string 'SOLDIER'
-string 'MECH'
-string 'SPECOPS'
-string 'SCOUT'
-string 'ASSIST'
-string 'TANK'
-string 'BIGTANK'
-string 'ARTILLERY'
-string 'ROCKET'
-string 'MISSILES'
-LOCA_planeNames  = string 'HELI'
-string 'FIGHTER'
-string 'BOMBER'
-string 'AIRLIFT'
-LOCA_shipNames   = string 'CRUISER'
-string 'BATTLESHIP'
+LOCA_unitNames   = string 'SOLDIER   1000'
+string 'MECH      3000'
+string 'SPECOPS   5000'
+string 'SCOUT     4000'
+string 'ASSIST    5000'
+string 'TANK      6000'
+string 'BIGTANK  12000'
+string 'ARTILLERY 6000'
+string 'ROCKET   10000'
+string 'MISSILES 15000'
+LOCA_planeNames  = string 'HELI      9000'
+string 'FIGHTER  15000'
+string 'BOMBER   22000'
+string 'AIRLIFT   8000'
+LOCA_shipNames   = string 'CRUISER  12000'
+string 'BATTLESHIP 20K'
 
 // Title: start screen and menu screen
 LOCA_pressB      = string 'PRESS B'
@@ -64,31 +71,37 @@ LOCA_pressB      = string 'PRESS B'
 // SOUND OFF shows in the place of SOUND ON. CONTINUE shows only while a match is saved.
 LOCA_continue    = string 'CONTINUE'
 LOCA_mainMenu    = string 'STORY'
-string '1 PLAYER'
-string '2 PLAYER'
+string 'SINGLEPLAYER'
+string 'MULTIPLAYER'
 LOCA_soundOn     = string 'SOUND ON'
 string 'CREDITS'
 LOCA_soundOff    = string 'SOUND OFF'
-// A new match while one is saved
-LOCA_abandon     = string 'ABANDON BATTLE?'
+// A new match while one is saved asks GIVE UP BATTLE? (below): NO, YES
 LOCA_no          = string 'NO'
 LOCA_yes         = string 'YES'
-// The continent (story mode): the name box's tab, the list box's first and last line (CANCEL between them)
-LOCA_select      = string 'B SELECT'
+// The continent (story mode): the name box's tab, the list box's lines, the question
+LOCA_select      = string 'PRESS B'
 LOCA_start       = string 'START MISSION'
 LOCA_quitToMenu  = string 'QUIT TO MENU'
+LOCA_quitMenuAsk = string 'QUIT TO MENU?'
 
-// The maps list: BACK, then the map names in map order (file name order in Assets/Maps). One name per map,
+// The maps list: the map names in map order (file name order in Assets/Maps). One name per map,
 // nothing between them.
-LOCA_mapsMenu    = string 'BACK'
 LOCA_mapNames    = string 'DUEL'
 string 'ISLANDS'
 
-// The credits are a scene in Assets/Story/story.txt (tools/story.py), CREDITS in the menu plays it.
+// The credits: CREDITS in the menu shows these names as a list, each name's card is a frame of Assets/Sprites/pinup_56x64.png
+// (frame 1 for the first name). Read one after the other: keep the order and nothing between the names.
+LOCA_creditNames = string 'BOTI KIS'
+string 'PHARAP'
+string 'BITB4NGER'
+string 'TIBERIUSBROWN'
+string 'MRBLINKY'
 
 // In the match: END TURN box and results
-LOCA_quit        = string 'QUIT'
-LOCA_quitNow     = string 'QUIT NOW'
+LOCA_giveUp      = string 'GIVE UP'
+LOCA_giveUpBattle  = string 'GIVE UP BATTLE?'
+LOCA_giveUpMission = string 'GIVE UP MISSION?'
 
 // Box titles in the match
 LOCA_orders      = string 'ORDERS'

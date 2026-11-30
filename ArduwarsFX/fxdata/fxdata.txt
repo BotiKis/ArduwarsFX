@@ -17,8 +17,10 @@ include "headings.txt"   // the menu screen's headings, 80x16: MENU, MAPS, CREDI
 include "plates.txt"     // the menu screen's list plates, 80x16: a line, the chosen line
 include "menuBack.txt"   // the menu screen's background, 128x64 without mask
 include "battleBacks.txt"  // the battle scene: 14 backgrounds of one half, 64x64 without mask (tools/battleart.py)
-include "battleUnits.txt"  // the battle scene's units, 48x48: side * 32 + facing left * 16 + kind
+include "battleUnits.txt"  // the battle scene's units, 48x48: side * 32 + facing left * 16 + kind, + 64 under a gray checker (shop)
 include "battleFx.txt"     // 32x32: muzzle flash, shot, sparks, explosion
+include "shopMoney.txt"    // the shop: the money's plate, 56x8
+include "shopBand.txt"     // the shop: the darkened band behind the specs, 128x16
 include "shield.txt"       // 5x8: one point of defense
 include "portraits.txt"     // tools/story.py: story portraits, 48x48: (cast * 3 + face) * 2 + side (1: mirrored)
 include "portraitsDone.txt" // the same with a dark checker: who listens

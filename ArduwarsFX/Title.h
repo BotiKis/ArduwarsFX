@@ -3,9 +3,9 @@
 // The title, in two screens. B confirms, A goes back.
 // - Start screen: the picture in layers that glide with the D-pad, the logo and a white PRESS B.
 // - Menu screen: the battlefield one shade darker, the pinup slides in on the left, a heading top right,
-//   a list of slanted plates under it that scrolls, the chosen plate slides out. 1 PLAYER waits for the AI (step 4),
-//   2 PLAYER opens the map list, SOUND switches the sound and keeps it, CREDITS plays the names as story boxes.
-// Then the match (loop in ArduwarsFX.ino), then the results box over the last map view.
+//   a list of slanted plates under it that scrolls, the chosen plate slides out. SINGLEPLAYER plays against the AI,
+//   MULTIPLAYER is the hot seat (both open the map list), SOUND switches the sound and keeps it, CREDITS lists the names, each name's card on the left.
+// Then the match (loop in ArduwarsFX.ino), then the result on the menu screen (VICTORY, DEFEAT or DRAW).
 
 constexpr uint8_t MenuX = 54;         // left edge of the plates, they run off the right edge
 constexpr uint8_t MenuY = 15;         // top of the first plate
@@ -20,9 +20,24 @@ static void drawMenu() {
   uint8_t plane = arduboy.currentPlane();
   SpritesU::drawBasic(0, 0, WIDTH, HEIGHT, menuBack + 4, plane, SpritesU::MODE_OVERWRITEFX);   // no mask
   drawFX(48, 1, 80, 16, headings, list.heading);
-  drawFX(list.pinupX, 0, PinupW, 64, pinup, 0);   // behind the plates
+  if (list.heading >= HeadingShop) {   // a shop (Turn.h): the chosen unit's battle picture, the money on a plate, the specs on a band
+    uint8_t side = match.side, k = shopFirst(list.heading - HeadingShop + 2) + list.chosen;
+    drawFX(2, 2, 48, 48, battleUnits, side * (2 * KindCount) + k + (canPay(k) ? 0 : 4 * KindCount));   // too dear: under a gray checker
+    drawFX(0, 0, 56, 8, shopMoney, 0);
+    drawFX(0, 48, 128, 16, shopBand, 0);   // runs on behind the plates
+    textWhite = true;
+    printAt(2, 1, TX(LOCA_money));
+    printNumber(printX, 1, match.money[side]);
+    if (match.money[side]) printAt(printX, 1, TX(LOCA_hundreds));
+    printAt(2, 52, TX(LOCA_move));
+    printNumber(24, 52, pgm_read_byte(&unitMove[k]));
+    printAt(2, 58, TX(LOCA_attackShort));
+    printNumber(19, 58, unitStat(k, 0));
+    printAt(33, 58, TX(LOCA_defense));
+    printNumber(50, 58, unitStat(k, 2));
+  } else drawFX(list.pinupX, 0, PinupW, 64, pinup, list.heading == 2 ? list.chosen + 1 : 0);   // behind the plates. The credits: the chosen name's card
   // A plate per line (Assets/Sprites/plates_80x16.png): dark with white letters, the chosen one white
-  // with black letters, slid out to the left and 1 pixel up. BACK plates carry a left chevron.
+  // with black letters, slid out to the left and 1 pixel up. A goes back, no list has a BACK line.
   AWText next = list.first;
   for (uint8_t i = 0; i < list.count && i <= list.top + MenuRows; i++) {
     AWText text = next;
@@ -32,16 +47,17 @@ static void drawMenu() {
     bool chosen = i == list.chosen;
     uint8_t x = MenuX - (chosen ? list.slide : 0);
     uint8_t y = MenuY + MenuStep * (i - list.top) - (chosen && list.slide > 2);
-    bool back = list.heading && i == 0;   // the BACK line on top of the maps and credits: with a chevron
-    drawFX(x, y, 80, 16, plates, chosen + 2 * back);
-    textWhite = !chosen;
-    printAt(x + 7 + 4 * back, y + 5, text);
+    drawFX(x, y, 80, 16, plates, chosen);
+    bool dear = list.heading >= HeadingShop && !canPay(shopFirst(list.heading - HeadingShop + 2) + i);
+    textWhite = dear ? arduboy.currentPlane() : !chosen;   // a unit the player can not pay: light gray letters (lit in the bright layer only)
+    printAt(x + 7 - 2 * (list.heading >= HeadingShop), y + 5, text);   // a shop: 2 pixels more for 14 letters
   }
   textWhite = false;
 }
 
 // `count` texts from `first` on as a list on the menu screen. Returns the chosen line on B, -1 on A.
 static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) {
+  if (heading < 2) playTheme(ThemeMenu);   // MENU and MAPS: the shop, the end of a match and the credits keep their music
   scene = AWScene::Menu;
   list.first = first;
   list.count = count;
@@ -103,6 +119,7 @@ AW_FAST static void drawPixels(uint24_t at, int16_t dx, int8_t dy, uint8_t plane
 }
 
 static void startScreen() {
+  playTheme(ThemeMenu);
   constexpr uint8_t pressX = (WIDTH - 7 * 5 + 1) / 2;   // PRESS B is 7 letters
   int8_t lean = 0, leanY = 0;   // -64 to 64
   uint16_t drift = 0;   // counts pictures, 0 to 1279 (160 times 8 and 2)
@@ -143,7 +160,6 @@ static void startScreen() {
 // (the saved match is in `match`). toStory: back from a story mission, straight to the continent (after a
 // won one its scene after the battle plays first).
 static uint8_t titleScreens(bool toStory) {
-  playMenuTheme();
   while (true) {
     if (!toStory) startScreen();
     list.pinupX = -PinupW;
@@ -170,34 +186,28 @@ static uint8_t titleScreens(bool toStory) {
       }
       if (line == 3) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
       // the credits: a scene over the continent, boxes as high as the screen (tools/story.py).
-#ifdef AW_MEASURE
-      if (intro) {   // no room for the credits in the measuring build (the speed test never opens them)
-#else
-      if (line == 4 || intro) {
-#endif
+      if (line == 4) {   // the credits: the menu screen, the names as its list, each name's card on the left (user, 2026-12-01)
+        playTheme(ThemeScene4);   // the finale's music
+        menu(2, TX(LOCA_creditNames), 5, 0);   // A or B leaves
+      }
+      if (intro) {   // the intro, then mission 1's scene, then the continent to pick it (its scene does not play again)
         storyCamera(0, true);
-#ifdef AW_MEASURE
+        playTheme(ThemeScene1);
         playScene(TX(storyScenes));
-#else
-        playScene(line ? TX(storyText) : TX(storyScenes));
-#endif
-        if (intro) {   // then mission 1's scene, then the continent to pick it (its scene does not play again)
-          storyCamera(0, true);
-          playScene(missionText(0, MisBefore));
-        }
+        storyCamera(0, true);
+        playScene(missionText(0, MisBefore));
       }
       if (line > 2) continue;
       int8_t m = 0;
       if (!line && (m = storyMap()) < 0) continue;
-      const AWText sure[2] = { TX(LOCA_no), TX(LOCA_yes) };
-      if (saved && showBox(TX(LOCA_abandon), sure, 2) != 1) continue;   // a new match takes the save's place
+      if (saved && showBox(TX(LOCA_giveUpBattle), noYes, 3) != 1) continue;   // a new match takes the save's place
       if (!line) {
         if (m) playScene(missionText(m, MisBefore));   // mission 1's plays after the intro
         wipe(false);
         return StoryMission + m;
       }
       // the maps before the story maps (Assets/Maps/Story: tools/story.py)
-      int8_t map = menu(1, TX(LOCA_mapsMenu), fxPeek(storyMissions + 1) + 1, 1) - 1;   // BACK, then the maps: starts on the first map
+      int8_t map = menu(1, TX(LOCA_mapNames), fxPeek(storyMissions + 1), 0);   // the maps, A goes back
       if (map < 0) continue;
       wipe(false);
       return map + (line == 1 ? VsAI : 0);
@@ -205,16 +215,14 @@ static uint8_t titleScreens(bool toStory) {
   }
 }
 
-// The end of a match: its result in a box over the last map view, B goes back to the title.
+// The end of a match: the menu screen with VICTORY, DEFEAT or DRAW on top and the result on a plate, B goes back to the title.
 // The 8 numbers per player went for flash at the story merge (user, 2026-11-30).
 static void results() {
-  bool hotSeat = match.aiSide == NoAI;
-  playEndTune(winner < 3 && (hotSeat || winner == viewer + 1));
-  rangeOn = arrowOn = false;
-  cursorShown = true;
-  prepareCursor();
-  AWText head = winner == 3 ? TX(LOCA_draw) : !hotSeat ? (winner == viewer + 1 ? TX(LOCA_youWin) : TX(LOCA_youLose))
+  bool hotSeat = match.aiSide == NoAI, won = winner == viewer + 1;
+  AWText head = winner == 3 ? TX(LOCA_draw) : !hotSeat ? (won ? TX(LOCA_youWin) : TX(LOCA_youLose))
                 : winner == 1 ? TX(LOCA_p1Wins) : TX(LOCA_p2Wins);
-  dialog(head);
+  wipe(false);   // the bars close over the map
+  list.pinupX = -PinupW;
+  menu(winner == 3 ? 5 : hotSeat || won ? 3 : 4, head, 1, 0);   // heading VICTORY (3), DEFEAT (4) or DRAW (5), the line on its plate
   wipe(false);
 }

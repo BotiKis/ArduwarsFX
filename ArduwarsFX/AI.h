@@ -29,7 +29,7 @@ static void aiPause() {
 // The AI's view: marks the enemy units it sees now. Seen stays seen for the rest of its turn.
 static void aiLook() {
   labCheck();
-  for (uint8_t i = 0; i < enemyCount(); i++) enemy(i).seen |= seenBy(selSide, enemy(i).c, enemy(i).r);
+  for (uint8_t i = 0; i < enemyCount(); i++) { AWUnit &e = enemy(i); e.seen |= seenBy(selSide, e.c, e.r); }
 }
 
 // Closeness of tile (c, r) to building b for a unit of `kind`, from the route maps. Move classes: foot, wheels, air, ship.
@@ -179,7 +179,8 @@ static void aiMove() {
     aiPause();
   }
   if (target != 255) {
-    aiShow(enemy(target).c, enemy(target).r);
+    AWUnit &e = enemy(target);
+    aiShow(e.c, e.r);
     fight(target);   // the unit may be gone after this
     return;
   }

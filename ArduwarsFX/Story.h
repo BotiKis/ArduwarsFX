@@ -5,7 +5,7 @@
 //   Won missions show a flag, open ones (not won, all they need won) a dot with a blinking ring, the chosen one in the cursor.
 //   The map is free, A held pans twice as fast. Let go of the D-pad with an open mission near the screen's middle: it is
 //   chosen and the map glides to it. The chosen one's name box has the tab B SELECT. B opens a list box under its name:
-//   START MISSION, CANCEL, QUIT TO MENU (asks NO, YES; the name box shows the goal meanwhile). With none chosen: STORY, CANCEL, QUIT TO MENU.
+//   START MISSION, QUIT TO MENU, BACK (asks QUIT TO MENU? NO, YES; the name box shows the goal meanwhile). With none chosen: STORY, QUIT TO MENU, BACK.
 // - A scene: the characters stand at the bottom left (your side) and right, 48x48, the box over their lower
 //   half. The speaker shows bright, the other one dark (portraitsDone). The letters type in, one per picture,
 //   B shows them all, then the next box.
@@ -21,7 +21,7 @@ static __attribute__((noinline)) void drawStory() {
   bool card = story.speaker == 2;   // the intro's cards: white letters on black, nobody stands
   if (card) arduboy.fillScreen(0);
   else for (uint8_t f = 0; f < 8; f++)
-    SpritesU::drawBasic((f & 3) * 128 - cx, (f >> 2) * 128 - story.camY, 128, 128, continentIso + 4, f * Planes + plane, SpritesU::MODE_OVERWRITEFX);
+    drawSquare((f & 3) * 128 - cx, (f >> 2) * 128 - story.camY, 128, continentIso + 4, f);
   uint8_t count = fxPeek(storyMissions), pick = 255;
   uint16_t best = SnapDistance;
   for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
@@ -44,28 +44,24 @@ static __attribute__((noinline)) void drawStory() {
     if (story.chosen > 7) return;
     AWText name = missionText(story.chosen, MisName);
     if (story.box) name += textLength(name) + 1;   // the goal comes right after the name (tools/story.py)
-    printAt(6, drawBox(1, 45, 126, 18, TX(LOCA_select), 78) + 4, name);
+    printAt(6, drawBox(1, 45, 126, 18, TX(LOCA_select)) + 4, name);
     return;
   }
   for (uint8_t side = 0; side < 2; side++)
     if (story.faces[side] != 255)
       drawFX(side * 80, 0, 48, 48, side == story.speaker ? portraits : portraitsDone, story.faces[side] * 2 + side);
-  bool tall = story.box < TX(storyScenes);   // the credits: a box as high as the screen
-  uint8_t top = card ? 18 : drawBox(1, tall ? 1 : 34, 126, tall ? 62 : 29, story.box, fxPeek(TextBase + story.box - 1));   // the tab's place before the name
+  uint8_t top = card ? 18 : drawBox(1, 34, 126, 29, story.box, fxPeek(TextBase + story.box - 1));   // the tab's place before the name
   printX = 4;
   printY = top + 3;
   uint8_t n = story.typed;
-  if (tall) {   // the credits: all shown, after 1.6 seconds they scroll up once
-    if (n > 82) printY -= (n - 82) / 4;
-    n = 255;
-  } else n = n > 127 ? 255 : n * 2;   // 2 letters a picture
+  n = n > 127 ? 255 : n * 2;   // 2 letters a picture
   story.full = true;
   textWhite = card;
   seekText(story.box + textLength(story.box) + 1);
   for (char c; (c = FX::readPendingUInt8()) != 0; ) {
     if (!n--) { story.full = false; break; }
     if (c == '\n') { printX = 4; printY += 7; }
-    else if (printY > top && printY < 57) printChar(c);   // only inside the box (the credits scroll)
+    else printChar(c);
   }
   FX::readEnd();
   textWhite = false;
@@ -130,31 +126,26 @@ static int8_t storyMap() {
   }
   if (story.chosen > 7) story.chosen = 0;   // all won: the camera rests on the first mission
   storyCamera(story.chosen, true);
+  playTheme(fxPeek(missionThemes + 1 + story.chosen));   // the chapter of the first open mission
   while (true) {
     drawScene();
     if (!sendLayer()) continue;
     // the D-pad slides it 2 pixels a picture (4 with A held), once per picture: both layers show the same part
-    for (uint8_t i = !arduboy.pressed(A_BUTTON); i < 2; i++) {   // twice with A held
-      if (arduboy.pressed(LEFT_BUTTON) && story.camX) story.camX--;
-      if (arduboy.pressed(RIGHT_BUTTON) && story.camX < 192) story.camX++;
-      if (arduboy.pressed(UP_BUTTON) && story.camY > 1) story.camY -= 2;
-      if (arduboy.pressed(DOWN_BUTTON) && story.camY < 191) story.camY += 2;
+    uint8_t b = Arduboy2Base::currentButtonState;
+    for (uint8_t i = !(b & A_BUTTON); i < 2; i++) {   // twice with A held
+      if (b & LEFT_BUTTON && story.camX) story.camX--;
+      if (b & RIGHT_BUTTON && story.camX < 192) story.camX++;
+      if (b & UP_BUTTON && story.camY > 1) story.camY -= 2;
+      if (b & DOWN_BUTTON && story.camY < 191) story.camY += 2;
     }
     if (story.chosen < 8) storyCamera(story.chosen, false);   // a chosen one (only after letting go): the map glides to it
     if (confirmed()) {   // B: the list box. None chosen: no START, STORY on top
-      AWText options[3];   // filled here, not copied from RAM (a constant list takes 6 bytes of RAM)
-      options[0] = TX(LOCA_start);
-      options[1] = TX(LOCA_cancel);
-      options[2] = TX(LOCA_quitToMenu);
-      uint8_t none = story.chosen > 7;
+      static const AWText options[] PROGMEM = { TX(LOCA_start), TX(LOCA_quitToMenu), TX(LOCA_back) };
+      bool none = story.chosen > 7;
       story.box = 1;   // the D-pad steps through the box, the mission stays chosen
-      int8_t c = showBox(none ? TX(LOCA_mainMenu) : missionText(story.chosen, MisName), options + none, 3 - none);
-      if (c >= 0) c += none;   // A (-1) closes it, like CANCEL
-      if (c == 2) {   // QUIT TO MENU asks again: NO, YES
-        options[0] = TX(LOCA_no);
-        options[1] = TX(LOCA_yes);
-        c = showBox(TX(LOCA_quitToMenu), options, 2) == 1 ? 3 : -1;
-      }
+      int8_t c = showBox(none ? TX(LOCA_mainMenu) : missionText(story.chosen, MisName), options, none ? 6 : 7);   // BACK (2) or A (-1) closes it
+      if (c == 1)   // QUIT TO MENU asks again: NO, YES
+        c = showBox(TX(LOCA_quitMenuAsk), noYes, 3) == 1 ? 3 : -1;
       story.box = 0;
       if (c == 0) return story.chosen;
       if (c == 3) return -1;

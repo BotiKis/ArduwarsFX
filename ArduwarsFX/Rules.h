@@ -171,7 +171,8 @@ static __attribute__((noinline)) bool mine(uint8_t b) { return ownerOf(b) == sel
 // An enemy unit the side whose turn it is does not know about: in its fog, or for the AI not seen this turn.
 // Enemy unit i. Units inside a carrier are always hidden.
 static __attribute__((noinline)) bool hidden(uint8_t i) {
-  return inside(selSide ^ 1, i) || (aiTurn ? !enemy(i).seen : isFog(enemy(i).c, enemy(i).r));
+  AWUnit &e = enemy(i);
+  return inside(selSide ^ 1, i) || (aiTurn ? !e.seen : isFog(e.c, e.r));
 }
 
 // Flood scratch in the screen buffer, for the window around rangeC, rangeR. Rows of 18 bytes: a pad tile

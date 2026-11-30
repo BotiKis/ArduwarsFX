@@ -17,12 +17,24 @@
 constexpr uint8_t MapHeaderSize = 5 + 4 * 3 + 12;   // sizes, 4 addresses, the name (after the baked start data)
 
 uint24_t mapGrid;         // FX address: one byte per tile
-uint24_t mapFirstBuilding;  // FX address: per diagonal c+r its first building
-uint24_t mapBuildings;    // FX address: 7 bytes per building, back to front
 uint8_t tallBits[MaxMapSize * MaxMapSize / 8];   // tiles with a tree or mountain top, bit r*32 + c
-uint24_t mapBlockTable;   // FX address: one uint16 per 64x64 block, a table per wave step
-uint24_t mapRoutes;       // FX address: the AI's route maps (AI.h, tools/mapconv.py)
-uint8_t mapW, mapH, blockCols, blockRows, buildingCount;
+// The map record's header, read in one go by loadMap (54 bytes less than one variable at a time).
+struct AWMapHeader {
+  uint8_t w, h, cols, rows, count;   // size in tiles, in 64x64 blocks, the building count
+  uint24_t blockTable;     // FX address: one uint16 per 64x64 block (low byte first), a table per wave step
+  uint24_t routes;         // FX address: the AI's route maps (AI.h, tools/mapconv.py)
+  uint24_t firstBuilding;  // FX address: per diagonal c+r its first building
+  uint24_t buildings;      // FX address: 7 bytes per building, back to front
+} mapHdr;
+#define mapW mapHdr.w
+#define mapH mapHdr.h
+#define blockCols mapHdr.cols
+#define blockRows mapHdr.rows
+#define buildingCount mapHdr.count
+#define mapBlockTable mapHdr.blockTable
+#define mapRoutes mapHdr.routes
+#define mapFirstBuilding mapHdr.firstBuilding
+#define mapBuildings mapHdr.buildings
 int16_t originX;
 
 int16_t camX, camY;       // map picture pixel at the top left of the screen
@@ -162,15 +174,8 @@ static void loadMap(uint8_t index) {
   uint24_t map = fxRead24();
   FX::readEnd();
   FX::seekData(map);
-  mapW = FX::readPendingUInt8();
-  mapH = FX::readPendingUInt8();
-  blockCols = FX::readPendingUInt8();
-  blockRows = FX::readPendingUInt8();
-  buildingCount = FX::readPendingUInt8();
-  mapBlockTable = fxRead24();
-  mapRoutes = fxRead24();
-  mapFirstBuilding = fxRead24();
-  mapBuildings = fxRead24();
+  fxReadBytes((uint8_t *)&mapHdr, 5);
+  for (uint8_t i = 0; i < 4; i++) (&mapHdr.blockTable)[i] = fxRead24();   // the FX data tool writes addresses high byte first
   // Baked by tools/mapconv.py (startData), copied as they are: the tall tiles, each side's first view (on its HQ),
   // the start owners and capture points. Working them out here cost 250 bytes.
   fxReadBytes(tallBits, sizeof(tallBits));
@@ -256,11 +261,13 @@ static void prepareList() {
       // unit bottom 6 pixels below the diamond center
       uint8_t before = drawCount;
       int16_t y = tileY(c, r) + 10 - liftAt(c, r);
-      addDrawItem((c + r) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) ),
-                  u.kindLow | u.health << 4, tileX(c, r) + 12, y);
+      int16_t x = tileX(c, r) + 12;
+      uint8_t key = (c + r) * 4 + 3;
+      addDrawItem(key, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) ),
+                  u.kindLow | u.health << 4, x, y);
       if (drawCount == before) continue;
-      if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem((c + r) * 4 + 3, AWPic::Mark, 3, tileX(c, r) + 12, y + 18);
-      if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem((c + r) * 4 + 3, AWPic::Mark, 2, tileX(c, r) + 20, y - 8);   // a story mission: the escort's star over its head
+      if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem(key, AWPic::Mark, 3, x, y + 18);
+      if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem(key, AWPic::Mark, 2, x + 8, y - 8);   // a story mission: the escort's star over its head
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);
@@ -341,16 +348,9 @@ static void prepareBlocks() {
   blockR = camY / 64;
   for (uint8_t br = 0; br < 2; br++) {
     FX::seekData(mapBlockTable + (waveStep * blockRows + blockR + br) * blockCols * 2 + blockC * 2);
-    for (uint8_t bc = 0; bc < 3; bc++) blocks[br][bc] = fxRead16();
+    fxReadBytes((uint8_t *)blocks[br], 6);
     FX::readEnd();
   }
-}
-
-// While the shop is open, its box hides the middle of the screen: columns 3 to 120, rows 15 to 60 are
-// covered for sure (drawBox in shop). A picture 24 rows tall that lies inside is not drawn.
-bool shopOpen;
-static bool underShop(int16_t x, int16_t y, uint8_t w) {
-  return shopOpen && x >= 3 && x <= WIDTH - 7 - w && y >= 15 && y <= HEIGHT - 3 - 24;
 }
 
 // The unit sheets unitsA, unitsB, unitsADone, unitsBDone must follow each other in fxdata.txt.
@@ -362,6 +362,10 @@ static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, u
   SpritesU::drawBasic(x, y, w, h, image + 4, frame * Planes + arduboy.currentPlane(), SpritesU::MODE_PLUSMASKFX);
 }
 
+// A square picture without a mask (a map block, a battle background, a piece of the continent).
+static __attribute__((noinline)) void drawSquare(int16_t x, int16_t y, uint8_t size, uint24_t image, uint16_t frame) {
+  SpritesU::drawBasic(x, y, size, size, image, frame * Planes + arduboy.currentPlane(), SpritesU::MODE_OVERWRITEFX);
+}
 // A picture cut to its pixels (a top, an arrow tile): entry of a place table, drawn at x, y.
 static __attribute__((noinline)) void drawPlaced(int16_t x, int16_t y, const AWTop *entry, uint24_t pictures) {
   AWTop t;
@@ -372,10 +376,13 @@ static __attribute__((noinline)) void drawPlaced(int16_t x, int16_t y, const AWT
 static __attribute__((noinline)) void drawBlock(uint8_t bc, uint8_t br) {
   int16_t x = (blockC + bc) * 64 - camX, y = (blockR + br) * 64 - camY;
   if (x < WIDTH && y < HEIGHT && uint8_t(blockC + bc) < blockCols && uint8_t(blockR + br) < blockRows)   // past the map: black
-    SpritesU::drawBasic(x, y, 64, 64, mapBlocks, blocks[br][bc] * Planes + arduboy.currentPlane(), SpritesU::MODE_OVERWRITEFX);
+    drawSquare(x, y, 64, mapBlocks, blocks[br][bc]);
 }
 
 static void drawMap() {
+#ifdef AW_SIM
+  return;   // the map simulator draws nothing
+#endif
   uint8_t plane = arduboy.currentPlane();
   if (waveAt != pictureCount) {   // once per picture: both layers show the same wave step
     waveAt = pictureCount;
@@ -394,7 +401,6 @@ static void drawMap() {
     AWDrawItem &d = drawItems[drawOrder[i]];
     int16_t x = d.x - camX, y = d.y - camY;
     if (x <= -48 || x >= WIDTH || y <= -48 || y >= HEIGHT) continue;
-    if (underShop(x, y, d.pic >= AWPic::Mark ? 24 : 48)) continue;   // tops and the cursor are 48 wide
     uint8_t pic = uint8_t(d.pic), kind = d.frame & 15, lift = 0;
     switch (AWPic(pic & 15)) {
       case AWPic::Top: {
@@ -432,7 +438,7 @@ static void drawMap() {
       SpritesU::fillRect(x + 14, y + 36, d.frame, 2, 1);
       continue;
     }
-    if (d.pic < AWPic::UnitA || health >= 10 || x < -20 || x > WIDTH - 24 || y < -19 || y > HEIGHT - 23 || underShop(x, y, 24)) continue;
+    if (d.pic < AWPic::UnitA || health >= 10 || x < -20 || x > WIDTH - 24 || y < -19 || y > HEIGHT - 23) continue;
     drawBadge(x + 18, y + 17, health);
   }
   drawTopBar();

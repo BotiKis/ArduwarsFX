@@ -59,9 +59,7 @@ static uint8_t nextNote(uint16_t at){
 }
 constexpr uint8_t SoundUnit = 12;
 
-// Eighths of a layer (10 ms) per sixteenth. 91 is 132 beats a minute, 107 is 112.
-constexpr uint8_t MenuTempo = 91;
-constexpr uint8_t GameTempo = 107;
+// The tempo of a voice: eighths of a layer (10 ms) per sixteenth. The themes set theirs (tunes.txt).
 constexpr uint8_t Step = 8; // one layer
 
 // How long a snare hit and a soft drum hiss, in timer ticks (about 1 ms).
@@ -211,30 +209,24 @@ void soundBegin(){
   OCR0B = 128;
 }
 
-void playMenuTheme(){
-  if (voices[0].loop == TUNE(themeMelody)) return;
-  quietBass = false;
-  TIMSK3 = 0;
-  startVoice(0, TUNE(themeMelody), TUNE(themeMelody), MenuTempo);
-  startVoice(1, TUNE(themeBass), TUNE(themeBass), MenuTempo);
+static uint16_t fxRead16(){
+  uint16_t v = FX::readPendingUInt8() << 8;
+  return v | FX::readPendingUInt8();
 }
 
-void playGameTheme(){
-  // stop the menu bass on pin 1 first, then the bass moves to pin 2 at half volume
-  startVoice(1, 0, 0, GameTempo);
-  quietBass = true;
-  startVoice(0, 0, 0, GameTempo);
-  startVoice(1, TUNE(gameBass), TUNE(gameBass), GameTempo);
+// The themes are on the FX chip (`themes`, from the THEME lines in Assets/Music/tunes.txt):
+// the places of the tune and the bass, and the tempo. Without a tune the bass plays at half volume.
+void playTheme(uint8_t theme){
+  FX::seekData(themes + theme * 5);
+  uint16_t melody = fxRead16(), bass = fxRead16();
+  uint8_t tempo = FX::readEnd();
+  if (voices[1].loop == bass) return;   // it plays already
+  startVoice(1, 0, 0, 0);   // stops the old bass on its pin
+  quietBass = !melody;
+  startVoice(0, melody, melody, tempo);
+  startVoice(1, bass, bass, tempo);
 }
 
 void playSound(uint8_t sound){
   startVoice(2, pgm_read_byte(sounds + sound), 0, SoundUnit);
-}
-
-void playEndTune(bool won){
-  uint8_t tempo = won ? MenuTempo : GameTempo;
-  quietBass = false;
-  TIMSK3 = 0;
-  startVoice(0, won ? TUNE(winMelody) : TUNE(loseMelody), 0, tempo);
-  startVoice(1, won ? TUNE(winBass) : TUNE(loseBass), 0, tempo);
 }

@@ -60,18 +60,20 @@ const uint8_t gameBass[] PROGMEM = {
   0
 };
 
-// The end tunes start with the motif.
+// The end tunes start with the motif. A theme loops, so 200 whole rests (6 minutes) keep them from playing again.
 // The win turns it to D major, climbs over B flat and C, and holds a high A over a snare roll.
 const uint8_t winMelody[] PROGMEM = {
   N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
   N(d5,L8d), N(d5,L16), N(f5,L4), N(e5,L8d), N(e5,L16), N(g5,L4),
   N(fs5,L8d), N(fs5,L16), N(a5,L2d),
+  N(R,L1)*200,
   0
 };
 const uint8_t winBass[] PROGMEM = {
   N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d5,L8), N(d4,L8), N(d4,L8), N(SN,L8), N(a3,L8),
   N(as3,L8), N(as3,L8), N(SN,L8), N(as3,L8), N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8),
   N(d4,L8), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(d4,L2),
+  N(R,L1)*200,
   0
 };
 // The loss breaks off after the motif and sighs down to a low D.
@@ -80,12 +82,266 @@ const uint8_t loseMelody[] PROGMEM = {
   N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(c5,L2),
   N(as4,L4), N(a4,L4), N(f4,L4), N(e4,L4),
   N(d4,L2),
+  N(R,L1)*200,
   0
 };
 const uint8_t loseBass[] PROGMEM = {
   N(d4,L2), N(a3,L2), N(as3,L2), N(a3,L2), N(d4,L2),
+  N(R,L1)*200,
   0
 };
+
+// The story music: four chapters, each a scene theme and a battle theme, all built on the march tune.
+
+// Chapter 1, hopeful: the intro and mission 1. The march tune turned to D major, 96 beats a minute.
+// The scene track: the tune over a warm bass. 12 bars, 30 seconds.
+// Chords, one per bar: D G D A | Bm G D A | G A D D
+const uint8_t story1Melody[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(g5,L4d), N(fs5,L8), N(d5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(e5,L4d), N(cs5,L8), N(a4,L2),
+  N(b4,L8d), N(b4,L16), N(d5,L8d), N(d5,L16), N(fs5,L4), N(e5,L4),
+  N(d5,L4d), N(b4,L8), N(g4,L2),
+  N(fs4,L8d), N(fs4,L16), N(a4,L8d), N(a4,L16), N(d5,L4), N(fs5,L4),
+  N(e5,L2d), N(R,L4),
+  N(g5,L8d), N(fs5,L16), N(e5,L8d), N(d5,L16), N(b4,L2),
+  N(a4,L8d), N(cs5,L16), N(e5,L8d), N(g5,L16), N(fs5,L4), N(e5,L4),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(d5,L2d), N(R,L4),
+  0
+};
+const uint8_t story1Bass[] PROGMEM = {
+  N(d4,L4d), N(d4,L8), N(a4,L4), N(fs4,L4),
+  N(g3,L4d), N(g3,L8), N(d4,L4), N(b3,L4),
+  N(d4,L4d), N(d4,L8), N(a4,L4), N(fs4,L4),
+  N(a3,L4d), N(a3,L8), N(e4,L4), N(cs4,L4),
+  N(b3,L4d), N(b3,L8), N(fs4,L4), N(d4,L4),
+  N(g3,L4d), N(g3,L8), N(d4,L4), N(b3,L4),
+  N(a3,L4d), N(a3,L8), N(d4,L4), N(fs4,L4),
+  N(a3,L4d), N(a3,L8), N(e4,L4), N(cs4,L4),
+  N(g3,L4d), N(g3,L8), N(d4,L4), N(b3,L4),
+  N(a3,L4d), N(a3,L8), N(e4,L4), N(cs4,L4),
+  N(d4,L4d), N(d4,L8), N(a4,L4), N(fs4,L4),
+  N(d4,L2d), N(R,L4),
+  0
+};
+// The battle track: bass only at half volume. The tune low, then the bass marches with a soft drum.
+// No a5 in a bass voice: it is the soft drum there.
+const uint8_t battle1Bass[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(g5,L4d), N(fs5,L8), N(d5,L2),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(fs4,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(cs4,L8),
+  N(b4,L8d), N(b4,L16), N(d5,L8d), N(d5,L16), N(fs5,L4), N(e5,L4),
+  N(d5,L4d), N(b4,L8), N(g4,L2),
+  N(g3,L8), N(g3,L16), N(g3,L16), N(SD,L8), N(d4,L8), N(g3,L8), N(g3,L16), N(g3,L16), N(SD,L8), N(b3,L8),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(cs4,L8),
+  N(g5,L8d), N(fs5,L16), N(e5,L8d), N(d5,L16), N(b4,L2),
+  N(a4,L8d), N(cs5,L16), N(e5,L8d), N(g5,L16), N(fs5,L4), N(e5,L4),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(fs4,L8),
+  N(d4,L8), N(SD,L8), N(a3,L8), N(SD,L8), N(d4,L4), N(SD,L4),
+  0
+};
+
+// Chapter 2, sad and anxious: missions 2 to 5. The march tune in D minor, 84 beats a minute.
+// The scene track: the tune sighs down at the end of each phrase, the bass beats like a heart.
+// Chords, one per bar: Dm Bb Gm A | Dm Bb Gm A | Bb A A Dm. 12 bars, 34 seconds.
+const uint8_t story2Melody[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8), N(d5,L8), N(d5,L2d),
+  N(g4,L8d), N(g4,L16), N(as4,L8d), N(as4,L16), N(d5,L4), N(c5,L4),
+  N(as4,L8), N(a4,L8), N(a4,L2d),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(f5,L4), N(e5,L4),
+  N(d5,L4d), N(c5,L8), N(as4,L2),
+  N(as4,L8d), N(as4,L16), N(d5,L8d), N(d5,L16), N(g5,L4), N(f5,L4),
+  N(e5,L2d), N(R,L4),
+  N(f5,L8d), N(e5,L16), N(d5,L8d), N(c5,L16), N(as4,L2),
+  N(as4,L8d), N(a4,L16), N(g4,L8d), N(f4,L16), N(e4,L2),
+  N(f4,L4), N(e4,L4), N(d4,L4), N(cs4,L4),
+  N(d4,L2d), N(R,L4),
+  0
+};
+const uint8_t story2Bass[] PROGMEM = {
+  N(d4,L16), N(d4,L8d), N(R,L4), N(d4,L16), N(d4,L8d), N(R,L4),
+  N(as3,L16), N(as3,L8d), N(R,L4), N(as3,L16), N(as3,L8d), N(R,L4),
+  N(g3,L16), N(g3,L8d), N(R,L4), N(g3,L16), N(g3,L8d), N(R,L4),
+  N(a3,L16), N(a3,L8d), N(R,L4), N(a3,L16), N(a3,L8d), N(R,L4),
+  N(d4,L16), N(d4,L8d), N(R,L4), N(d4,L16), N(d4,L8d), N(R,L4),
+  N(as3,L16), N(as3,L8d), N(R,L4), N(as3,L16), N(as3,L8d), N(R,L4),
+  N(g3,L16), N(g3,L8d), N(R,L4), N(g3,L16), N(g3,L8d), N(R,L4),
+  N(a3,L16), N(a3,L8d), N(R,L4), N(a3,L16), N(a3,L8d), N(R,L4),
+  N(as3,L16), N(as3,L8d), N(R,L4), N(as3,L16), N(as3,L8d), N(R,L4),
+  N(a3,L16), N(a3,L8d), N(R,L4), N(a3,L16), N(a3,L8d), N(R,L4),
+  N(a3,L16), N(a3,L8d), N(R,L4), N(a3,L16), N(a3,L8d), N(R,L4),
+  N(d4,L2d), N(R,L4),
+  0
+};
+// The battle track: the tune low, then the heartbeat with a soft drum.
+const uint8_t battle2Bass[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8), N(d5,L8), N(d5,L2d),
+  N(d4,L16), N(d4,L8d), N(SD,L8), N(a3,L8), N(d4,L16), N(d4,L8d), N(SD,L8), N(a3,L8),
+  N(as3,L16), N(as3,L8d), N(SD,L8), N(f4,L8), N(as3,L16), N(as3,L8d), N(SD,L8), N(f4,L8),
+  N(g4,L8d), N(g4,L16), N(as4,L8d), N(as4,L16), N(d5,L4), N(c5,L4),
+  N(as4,L8), N(a4,L8), N(a4,L2d),
+  N(g3,L16), N(g3,L8d), N(SD,L8), N(d4,L8), N(g3,L16), N(g3,L8d), N(SD,L8), N(d4,L8),
+  N(a3,L16), N(a3,L8d), N(SD,L8), N(e4,L8), N(a3,L16), N(a3,L8d), N(SD,L8), N(e4,L8),
+  N(f5,L8d), N(e5,L16), N(d5,L8d), N(c5,L16), N(as4,L2),
+  N(as4,L8d), N(a4,L16), N(g4,L8d), N(f4,L16), N(e4,L2),
+  N(f4,L4), N(e4,L4), N(d4,L4), N(cs4,L4),
+  N(d4,L8), N(SD,L8), N(R,L4), N(d4,L8), N(SD,L8), N(R,L4),
+  0
+};
+
+// Chapter 3, dark and intense: missions 6 to 9. The march tune in D minor with a dark E flat, 120 beats a minute.
+// The scene track: the bass drives on in eighths. Chords: Dm Eb Dm C | Bb A Dm Eb | Dm Bb A Dm. 12 bars, 24 seconds.
+const uint8_t story3Melody[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(ds5,L4), N(d5,L4),
+  N(c5,L8d), N(as4,L16), N(a4,L2d),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(f5,L4), N(ds5,L4),
+  N(d5,L4d), N(c5,L8), N(g4,L2),
+  N(d5,L8d), N(d5,L16), N(f5,L8d), N(f5,L16), N(g5,L4), N(f5,L4),
+  N(e5,L8d), N(f5,L16), N(e5,L8d), N(d5,L16), N(cs5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(g5,L8d), N(f5,L16), N(ds5,L8d), N(d5,L16), N(c5,L4), N(as4,L4),
+  N(a4,L2d), N(R,L4),
+  N(as4,L8d), N(a4,L16), N(as4,L8d), N(c5,L16), N(d5,L2),
+  N(cs5,L8d), N(d5,L16), N(e5,L8d), N(f5,L16), N(g5,L4), N(a5,L4),
+  N(d5,L2d), N(R,L4),
+  0
+};
+const uint8_t story3Bass[] PROGMEM = {
+  N(d4,L8), N(d4,L8), N(a3,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(a3,L8), N(d4,L8),
+  N(ds4,L8), N(ds4,L8), N(as3,L8), N(ds4,L8), N(ds4,L8), N(ds4,L8), N(as3,L8), N(ds4,L8),
+  N(d4,L8), N(d4,L8), N(a3,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(a3,L8), N(d4,L8),
+  N(c4,L8), N(c4,L8), N(g4,L8), N(c4,L8), N(c4,L8), N(c4,L8), N(g4,L8), N(c4,L8),
+  N(as3,L8), N(as3,L8), N(f4,L8), N(as3,L8), N(as3,L8), N(as3,L8), N(f4,L8), N(as3,L8),
+  N(a3,L8), N(a3,L8), N(e4,L8), N(a3,L8), N(a3,L8), N(a3,L8), N(e4,L8), N(a3,L8),
+  N(d4,L8), N(d4,L8), N(a3,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(a3,L8), N(d4,L8),
+  N(ds4,L8), N(ds4,L8), N(as3,L8), N(ds4,L8), N(ds4,L8), N(ds4,L8), N(as3,L8), N(ds4,L8),
+  N(d4,L8), N(d4,L8), N(a3,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(a3,L8), N(d4,L8),
+  N(as3,L8), N(as3,L8), N(f4,L8), N(as3,L8), N(as3,L8), N(as3,L8), N(f4,L8), N(as3,L8),
+  N(a3,L8), N(a3,L8), N(e4,L8), N(a3,L8), N(a3,L8), N(a3,L8), N(e4,L8), N(a3,L8),
+  N(d4,L8), N(d4,L8), N(a3,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(a3,L8), N(d4,L8),
+  0
+};
+// The battle track: the tune low, then the drive with a soft drum. The last tune bar ends on g5, no a5 in a bass voice.
+const uint8_t battle3Bass[] PROGMEM = {
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(ds5,L4), N(d5,L4),
+  N(c5,L8d), N(as4,L16), N(a4,L2d),
+  N(d4,L8), N(d4,L8), N(SD,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(SD,L8), N(a3,L8),
+  N(ds4,L8), N(ds4,L8), N(SD,L8), N(ds4,L8), N(ds4,L8), N(ds4,L8), N(SD,L8), N(as3,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(f5,L4), N(ds5,L4),
+  N(d5,L4d), N(c5,L8), N(g4,L2),
+  N(as3,L8), N(as3,L8), N(SD,L8), N(as3,L8), N(as3,L8), N(as3,L8), N(SD,L8), N(f4,L8),
+  N(a3,L8), N(a3,L8), N(SD,L8), N(a3,L8), N(a3,L8), N(a3,L8), N(SD,L8), N(e4,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(g5,L8d), N(f5,L16), N(ds5,L8d), N(d5,L16), N(c5,L4), N(as4,L4),
+  N(d4,L8), N(d4,L8), N(SD,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(SD,L8), N(a3,L8),
+  N(a3,L8), N(a3,L8), N(SD,L8), N(a3,L8), N(a3,L8), N(a3,L8), N(SD,L8), N(e4,L8),
+  N(as4,L8d), N(a4,L16), N(as4,L8d), N(c5,L16), N(d5,L2),
+  N(cs5,L8d), N(d5,L16), N(e5,L8d), N(f5,L16), N(g5,L4), N(e5,L4),
+  N(d4,L8), N(d4,L8), N(SD,L8), N(d4,L8), N(ds4,L8), N(d4,L8), N(SD,L8), N(a3,L8),
+  N(d4,L8), N(SD,L8), N(d4,L8), N(SD,L8), N(d4,L4), N(SD,L4),
+  0
+};
+
+// Chapter 4, the finale: mission 10, the last battle. D minor, 160 beats a minute.
+// The scene track starts soft: the march tune in long notes, the bass gets faster bar by bar, a drum roll.
+// Then a riff of sixteenths over a galloping bass, the whole march tune of the menu theme over the gallop,
+// a climb into F major to a held high A, and it slows down into the soft start again. 20 bars, 30 seconds.
+// Chords: Dm Bb C A | Dm A | Dm C Dm A | Bb F Dm A | F C Bb A | Gm/A A
+const uint8_t story4Melody[] PROGMEM = {
+  N(a4,L4d), N(a4,L8), N(d5,L4d), N(d5,L8),
+  N(e5,L2), N(f5,L2),
+  N(e5,L4d), N(d5,L8), N(c5,L4), N(a4,L4),
+  N(d5,L1),
+  N(d5,L16), N(a4,L16), N(f5,L16), N(a4,L16), N(a5,L16), N(a4,L16), N(f5,L16), N(a4,L16), N(d5,L16), N(a4,L16), N(f5,L16), N(a4,L16), N(a5,L16), N(a4,L16), N(f5,L16), N(a4,L16),
+  N(cs5,L16), N(a4,L16), N(e5,L16), N(a4,L16), N(a5,L16), N(a4,L16), N(e5,L16), N(a4,L16), N(cs5,L16), N(a4,L16), N(e5,L16), N(a4,L16), N(a5,L16), N(a4,L16), N(e5,L16), N(a4,L16),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(g5,L8d), N(f5,L16), N(e5,L8), N(cs5,L8), N(a4,L2),
+  N(d5,L8d), N(d5,L16), N(f5,L8d), N(f5,L16), N(g5,L4), N(a5,L4),
+  N(g5,L8d), N(f5,L16), N(e5,L8), N(c5,L8), N(f5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(cs5,L8), N(e5,L8), N(a4,L2),
+  N(c5,L8d), N(c5,L16), N(f5,L8d), N(f5,L16), N(g5,L4), N(a5,L4),
+  N(g5,L4d), N(f5,L8), N(e5,L2),
+  N(d5,L8d), N(d5,L16), N(f5,L8d), N(f5,L16), N(g5,L4), N(a5,L4),
+  N(a5,L1),
+  N(g5,L8), N(f5,L8), N(e5,L4), N(cs5,L2),
+  N(a4,L1),
+  0
+};
+const uint8_t story4Bass[] PROGMEM = {
+  N(d4,L1),
+  N(as3,L4), N(as3,L4), N(as3,L4), N(as3,L4),
+  N(c4,L8), N(c4,L8), N(c4,L8), N(c4,L8), N(c4,L8), N(c4,L8), N(c4,L8), N(c4,L8),
+  N(a3,L4), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16), N(SN,L16),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16), N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16), N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16), N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16),
+  N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c4,L16), N(c4,L16), N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c4,L16), N(c4,L16),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16), N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16), N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as3,L16), N(as3,L16), N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as3,L16), N(as3,L16),
+  N(f4,L8), N(f4,L16), N(f4,L16), N(SN,L8), N(f4,L16), N(f4,L16), N(f4,L8), N(f4,L16), N(f4,L16), N(SN,L8), N(f4,L16), N(f4,L16),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16), N(d4,L8), N(d4,L16), N(d4,L16), N(SN,L8), N(d4,L16), N(d4,L16),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16), N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16),
+  N(f4,L8), N(f4,L16), N(f4,L16), N(SN,L8), N(f4,L16), N(f4,L16), N(f4,L8), N(f4,L16), N(f4,L16), N(SN,L8), N(f4,L16), N(f4,L16),
+  N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c4,L16), N(c4,L16), N(c4,L8), N(c4,L16), N(c4,L16), N(SN,L8), N(c4,L16), N(c4,L16),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as3,L16), N(as3,L16), N(as3,L8), N(as3,L16), N(as3,L16), N(SN,L8), N(as3,L16), N(as3,L16),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16), N(a3,L8), N(a3,L16), N(a3,L16), N(SN,L8), N(a3,L16), N(a3,L16),
+  N(g3,L4), N(g3,L4), N(a3,L2),
+  N(a3,L1),
+  0
+};
+// The battle track: a short soft start, then the gallop and the march tune low, at half volume. Then the tune
+// and the drums take turns, half a bar each, and the gallop leads back to the soft start. 18 bars, 27 seconds.
+// No a5 in a bass voice: it is the soft drum there.
+const uint8_t battle4Bass[] PROGMEM = {
+  N(a4,L4d), N(a4,L8), N(d5,L4d), N(d5,L8),
+  N(e5,L2), N(f5,L2),
+  N(e5,L4d), N(d5,L8), N(c5,L4), N(a4,L4),
+  N(d4,L4), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16), N(SD,L16),
+  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L16), N(d4,L16), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L16), N(d4,L16),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L16), N(as3,L16), N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L16), N(as3,L16),
+  N(c4,L8), N(c4,L16), N(c4,L16), N(SD,L8), N(c4,L16), N(c4,L16), N(c4,L8), N(c4,L16), N(c4,L16), N(SD,L8), N(c4,L16), N(c4,L16),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L16), N(a3,L16), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L16), N(a3,L16),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(f5,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(SD,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(d4,L16), N(d4,L16),
+  N(e5,L8d), N(e5,L16), N(f5,L8d), N(f5,L16), N(SD,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L16), N(as3,L16),
+  N(g5,L8d), N(g5,L16), N(e5,L8d), N(e5,L16), N(SD,L8), N(c4,L16), N(c4,L16), N(SD,L8), N(c4,L16), N(c4,L16),
+  N(e5,L8d), N(d5,L16), N(e5,L8d), N(e5,L16), N(SD,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L16), N(a3,L16),
+  N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L16), N(as3,L16), N(as3,L8), N(as3,L16), N(as3,L16), N(SD,L8), N(as3,L16), N(as3,L16),
+  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L16), N(a3,L16), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(a3,L16), N(a3,L16),
+  0
+};
+
+// The themes, in the order of the Theme names in AWSounds.h: name, tune (- for none: the bass plays alone
+// at half volume), bass, and the tempo in eighths of a layer per sixteenth (91 is 132 beats a minute,
+// 107 is 112, 125 is 96, 143 is 84, 100 is 120, 75 is 160). tools/tunes.py packs them for the FX chip.
+THEME menu    themeMelody  themeBass   91
+THEME game    -            gameBass    107
+THEME scene1  story1Melody story1Bass  125
+THEME battle1 -            battle1Bass 125
+THEME scene2  story2Melody story2Bass  143
+THEME battle2 -            battle2Bass 143
+THEME scene3  story3Melody story3Bass  100
+THEME battle3 -            battle3Bass 100
+THEME scene4  story4Melody story4Bass  75
+THEME battle4 -            battle4Bass 75
+THEME win     winMelody    winBass     91
+THEME lose    loseMelody   loseBass    107
+// The scene theme of each story mission, 1 to 10. Its battles play the theme after it.
+// Chapters: hopeful (the intro and mission 1), sad and anxious (2 to 5), dark (6 to 9), the finale (10).
+// First the menu for a match that is no mission: its battle is the game theme.
+MISSIONS menu scene1 scene2 scene2 scene2 scene2 scene3 scene3 scene3 scene3 scene4
 
 // Short sounds, in the order of the Sound names in AWSounds.h.
 // A sixteenth is 1.5 layers here (15 ms). The tune voice reaches down to b3.

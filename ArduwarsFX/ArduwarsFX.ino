@@ -63,6 +63,11 @@ static void drawNumber(uint8_t x, uint16_t n) {
 // Sends the layer just drawn. Returns true once per picture, after reading the buttons: then think.
 // The thinking time counts toward the next layer.
 static bool sendLayer() {
+#ifdef AW_SIM   // no screen, no sound, no waiting: every call is a picture
+  arduboy.pollButtons();
+  pictureCount++;
+  return true;
+#endif
 #ifdef AW_MEASURE
   uint16_t took = micros() - layerStart;
   if (took > worstTime) worstTime = took;
@@ -94,6 +99,14 @@ static bool sendLayer() {
   return true;
 }
 
+// Map simulator build (SIM=1 ./run.sh build, -DAW_SIM, tools/ardens/sim.py): the AI plays both sides, no title,
+// no screen. tools/ardens/sim.py finds this block in RAM by its tag, pokes the map and the seed in, sets go,
+// reads the match at each turn start (turn, then it sets ack) and the winner. A normal build has none of it.
+#ifdef AW_SIM
+struct AWSim { char tag[4]; uint8_t size, map, seed, go, turn, ack; AWMatch *m; uint8_t *winner; uint8_t buys[2][KindCount]; };
+volatile AWSim sim = { { 'A', 'W', 'S', 'M' }, sizeof(AWMatch) };
+#endif
+
 #include "Turn.h"
 #include "AI.h"
 #include "Story.h"
@@ -117,6 +130,10 @@ void setup() {
   FX::enableOLED();
   arduboy.startGray();
   FX::disableOLED();
+#ifdef AW_SIM
+  sim.m = &match;
+  sim.winner = &winner;
+#endif
 #ifdef AW_MEASURE
   storyWon = 1;   // the speed test's STORY tour starts with mission 1 won, so it reaches the continent
 #endif
@@ -125,7 +142,16 @@ void setup() {
 // Title, match, results, title again. After a story mission the continent instead of the title.
 void loop() {
   static bool next;   // back to the continent
+#ifdef AW_SIM
+  while (!sim.go) {}
+  sim.go = 0;
+  memset((void *)sim.buys, 0, sizeof(sim.buys));
+  randomState = sim.seed;
+  pictureCount = 0;   // the same seed plays the same match
+  uint8_t map = sim.map;
+#else
   uint8_t map = titleScreens(next);
+#endif
   startMatch(map);
   next = match.mission;   // a story mission: back to the continent after it, also after QUIT
   while (!winner) {
@@ -137,8 +163,12 @@ void loop() {
     if (fogSweeping) fogSweep(FogPerLayer);   // the rest of the sweep of your turn's start
     else fogStep(FogPerLayer);   // here, not in sendLayer: in a box or a fight the stack is too deep for it
   }
+#ifdef AW_SIM
+  return;
+#endif
   if (winner == Quit) wipe(false);   // the save stays: CONTINUE starts that turn again
   else {
+    playTheme(ThemeLose - (winner < 3 && (match.aiSide == NoAI || winner == viewer + 1)));   // the end tune
     if (!match.mission) results();   // a story mission: no stats, its card or scene follows at once
     match.day = 0;   // a finished match: no CONTINUE
     if (uint8_t m = match.mission)   // a lost mission stays open
