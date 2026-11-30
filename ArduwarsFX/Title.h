@@ -9,8 +9,8 @@
 
 constexpr uint8_t MenuX = 54;         // left edge of the plates, they run off the right edge
 constexpr uint8_t MenuY = 15;         // top of the first plate
-constexpr uint8_t MenuStep = 12;      // plates apart
-constexpr uint8_t MenuRows = 4;       // rows on screen, the list scrolls through more
+constexpr uint8_t MenuStep = 14;      // plates apart
+constexpr uint8_t MenuRows = 3;       // whole rows on screen, the top half of the next shows there is more
 constexpr int8_t ChosenOut = 6;       // the chosen plate slides this far out to the left
 constexpr uint8_t PinupW = 56;        // Assets/Sprites/pinup_56x64.png
 
@@ -24,7 +24,7 @@ static void drawMenu() {
   // A plate per line (Assets/Sprites/plates_80x16.png): dark with white letters, the chosen one white
   // with black letters, slid out to the left and 1 pixel up. BACK plates carry a left chevron.
   AWText next = list.first;
-  for (uint8_t i = 0; i < list.count && i < list.top + MenuRows; i++) {
+  for (uint8_t i = 0; i < list.count && i <= list.top + MenuRows; i++) {
     AWText text = next;
     next += textLength(text) + 1;
     if (i < list.top) continue;
@@ -35,7 +35,7 @@ static void drawMenu() {
     bool back = list.heading && i == 0;   // the BACK line on top of the maps and credits: with a chevron
     drawFX(x, y, 80, 16, plates, chosen + 2 * back);
     textWhite = !chosen;
-    printAt(x + 7 + 4 * back, y + 4, text);
+    printAt(x + 7 + 4 * back, y + 5, text);
   }
   textWhite = false;
 }
