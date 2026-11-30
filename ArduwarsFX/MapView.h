@@ -30,7 +30,7 @@ uint8_t cursorC, cursorR;   // the tile under the screen center
 bool cursorOn;              // false when the screen center is off the map
 bool mapChanged;          // set when units or owners change: the draw list is made again
 uint8_t pictureCount;     // counts pictures, for the marching outline of the range
-bool cursorShown = true;  // false while the arrow, a walk or a box shows
+bool cursorShown = true;  // false while a walk or a box shows
 uint8_t viewer;           // the side whose view the screen shows: whose turn it is, the human's in 1 PLAYER
 bool aiTurn;              // the AI plays the side whose turn it is
 
@@ -60,7 +60,7 @@ static __attribute__((noinline)) uint8_t ownerOf(uint8_t i) { return match.build
 static __attribute__((noinline)) uint8_t enemyCount() { return match.unitCount[selSide ^ 1]; }
 extern bool rangeOn, arrowOn;
 static void drawTiles(uint8_t plane, uint8_t phase, bool fog);
-static void drawArrow(uint8_t plane);
+static __attribute__((noinline)) void drawArrow(uint8_t plane);
 
 // The 2 to 6 blocks on screen: block index in mapBlocks.
 uint16_t blocks[2][3];
@@ -331,7 +331,7 @@ static void prepareCursor() {
   }
   if (!cursorOn || !cursorShown) return;
   uint8_t c = cursorC, r = cursorR;
-  addDrawItem((c + r) * 4 + 2, AWPic::Cursor, 0, tileX(c, r), tileY(c, r) + 16);
+  addDrawItem(arrowOn ? 0 : (c + r) * 4 + 2, AWPic::Cursor, 0, tileX(c, r), tileY(c, r) + 16);   // with the arrow: first, the arrow over it
   addFronts(c, r);
 }
 
@@ -390,7 +390,6 @@ static void drawMap() {
   uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 3;   // step: units' idle, all together
   drawTiles(plane, 0, true);   // the fog
   if (rangeOn) drawTiles(plane, phase, false);
-  if (arrowOn) drawArrow(plane);
   for (uint8_t i = 0; i < drawCount; i++) {
     AWDrawItem &d = drawItems[drawOrder[i]];
     int16_t x = d.x - camX, y = d.y - camY;
@@ -404,7 +403,10 @@ static void drawMap() {
         SpritesU::drawBasic(x + t.x, y + t.y, t.w, t.h, mapTops + t.start, plane, SpritesU::MODE_PLUSMASKFX);
         break;
       }
-      case AWPic::Cursor: drawFX(x, y, 48, 24, cursor, d.frame); break;
+      case AWPic::Cursor:
+        drawFX(x, y, 48, 24, cursor, d.frame);
+        if (arrowOn) drawArrow(plane);   // under the units, over the cursor
+        break;
       case AWPic::Mark:   drawFX(x, y, 8, 8, marks, d.frame); break;
       case AWPic::Bar: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip

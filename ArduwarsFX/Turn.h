@@ -825,8 +825,7 @@ static void nextTestView() {
   if (mode == 2) {
     for (uint8_t i = 0; i < MaxPath; i++) pathDir[i] = i & 1 ? 3 : 0;
     pathLength = MaxPath;
-    arrowOn = true;
-    cursorShown = false;
+    arrowOn = true;   // drawn after the cursor (drawMap), so the cursor stays
   }
   centerOn(pgm_read_byte(&testViews[view][0]), pgm_read_byte(&testViews[view][1]));
   refreshMap();
@@ -903,8 +902,7 @@ static void updateTurn() {
   updateMapView();
   if (turn == AWTurn::Selected && (cursorC != lastC || cursorR != lastR)) {
     buildPath(cursorC, cursorR);
-    cursorShown = !arrowOn;
-    prepareCursor();
+    prepareCursor();   // the cursor stays on the arrow's end (user, 2026-11-30)
   }
 #ifdef AW_MEASURE
   if (arduboy.justPressed(A_BUTTON)) { nextTestView(); return; }

@@ -457,7 +457,7 @@ static void drawTiles(uint8_t plane, uint8_t phase, bool fog) {
 // The arrow: one tile picture per step of the path, in path order, later tiles over earlier ones.
 // Tiles from Assets/Sprites/arrow_48x24.png (tools/arrowart.py): starts 0-3 by direction, straights
 // 4-5 by axis, corners 6-9 by the two neighbors they join, heads 10-13 by direction.
-static void drawArrow(uint8_t plane) {
+static __attribute__((noinline)) void drawArrow(uint8_t plane) {
   uint8_t c = startC, r = startR, from = 0;
   for (uint8_t i = 0; i <= pathLength; i++) {
     uint8_t d = i < pathLength ? pathDir[i] : from, tile;
