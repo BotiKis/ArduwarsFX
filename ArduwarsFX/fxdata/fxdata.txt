@@ -27,6 +27,11 @@ include "tunes.txt"      // tools/tunes.py: the notes of the themes, the end tun
 include "loca.txt"       // all text on screen, hand-written
 include "story.txt"      // tools/story.py: the story's names and scenes, right after loca.txt (16-bit text numbers)
 
-// The saved match: this game's own 4 KB save block at the end of the FX chip (FX::saveGameState).
+// The save area at the end of the FX chip, two 4 KB blocks (FX::saveGameState): the saved match, then the
+// won missions of story mode (progress in ArduwarsFX.ino). The aligns make it 2 blocks.
+align 4096
 savesection
 uint8_t 0xFF
+align 4096
+uint8_t 0xFF
+align 4096

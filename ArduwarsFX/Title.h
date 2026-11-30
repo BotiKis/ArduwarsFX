@@ -166,7 +166,7 @@ static uint8_t titleScreens(bool toStory) {
         if (chosen < 0) break;   // A: back to the start screen
         line = chosen - saved;
         if (line < 0) { wipe(false); return Continue; }
-        intro = !line && !match.storyWon;   // STORY while no mission is won: the intro and mission 1's scene first
+        intro = !line && !storyWon;   // STORY while no mission is won: the intro and mission 1's scene first
       }
       if (line == 3) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
       // the credits: a scene over the continent, boxes as high as the screen (tools/story.py).

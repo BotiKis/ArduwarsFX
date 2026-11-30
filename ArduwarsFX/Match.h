@@ -60,10 +60,10 @@ struct AWMatch {
   AWBuilding buildings[MaxBuildings];
   uint8_t mission;        // story mode: the mission 1-8, 0 none
   uint8_t goal[3];        // story mode: a Goal, then the day or the building's tile (Take, Escort)
-  uint8_t storyWon;       // story mode: the won missions, a bit each. startMatch keeps it, so the save keeps it.
 };
 
 AWMatch match;
+uint8_t storyWon;   // story mode: the won missions, a bit each, in their own save block (progress, ArduwarsFX.ino)
 
 // A story mission's record on the FX chip (storyMissions, tools/story.py): map, goal, goal values (the day,
 // or the tile of the building to take), needs (a bit per mission), spot on the continent (x halved), the continent's

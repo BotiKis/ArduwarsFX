@@ -844,14 +844,13 @@ static AWText missionText(uint8_t m, uint8_t field) {
 // the mission), or Continue (titleScreens loaded the saved match).
 static void startMatch(uint8_t map) {
   bool saved = map == Continue;
-  uint8_t mission = 0, won = match.storyWon;
+  uint8_t mission = 0;
   if (saved) map = match.map;
   else if (map >= StoryMission && map < VsAI) {
     mission = map - StoryMission + 1;
     map = missionByte(mission - 1, MisMap) | VsAI;
   }
   memset(&match, 0, sizeof(match));
-  match.storyWon = won;
   match.mission = mission;
   match.aiSide = map & VsAI ? 1 : NoAI;   // the AI plays player 2
   loadMap(map & ~VsAI);

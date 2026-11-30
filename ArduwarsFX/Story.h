@@ -26,7 +26,7 @@ static __attribute__((noinline)) void drawStory() {
   uint16_t best = SnapDistance;
   for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
     int16_t x = missionByte(m, MisX) * 2 - cx, y = missionByte(m, MisY) - story.camY;
-    if (match.storyWon & bit) drawFX(x - 1, y - 7, 8, 8, marks, 0);   // player 1's flag, its pole on the spot
+    if (storyWon & bit) drawFX(x - 1, y - 7, 8, 8, marks, 0);   // player 1's flag, its pole on the spot
     else if (story.open & bit) {
       if (m == story.chosen) drawFX(x - 24, y - 12, 48, 24, cursor, 0);
       uint16_t d = abs(x - 64) + abs(y - 28);   // from its resting place near the screen's middle
@@ -123,7 +123,7 @@ static int8_t storyMap() {
   story.chosen = 255;
   for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
     uint8_t needs = missionByte(m, MisNeeds);
-    if (!(match.storyWon & bit) && (needs & match.storyWon) == needs) {
+    if (!(storyWon & bit) && (needs & storyWon) == needs) {
       story.open |= bit;
       if (story.chosen > 7) story.chosen = m;   // the first open one
     }

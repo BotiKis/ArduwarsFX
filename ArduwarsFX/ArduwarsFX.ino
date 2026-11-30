@@ -99,16 +99,26 @@ static bool sendLayer() {
 #include "Story.h"
 #include "Title.h"
 
+// The won missions in the progress block, the second of the two save blocks (16 pages of 256 bytes on).
+// Only a won mission writes it, 1 PLAYER and 2 PLAYER never touch it.
+static void __attribute__((noinline)) progress(bool save) {
+  FX::programSavePage += 16;
+  if (save) FX::saveGameState(storyWon);
+  else FX::loadGameState(storyWon);
+  FX::programSavePage -= 16;
+}
+
 void setup() {
   arduboy.boot();
-  FX::begin(FX_DATA_PAGE, FX_SAVE_PAGE);   // the save block holds the saved match
+  FX::begin(FX_DATA_PAGE, FX_SAVE_PAGE);   // the save area: the match block, then the progress block
+  progress(false);   // the won missions
   arduboy.audio.begin();   // the sound switch, kept in EEPROM
   soundBegin();            // music and beeps, moved on by sendLayer (AWSounds.cpp)
   FX::enableOLED();
   arduboy.startGray();
   FX::disableOLED();
 #ifdef AW_MEASURE
-  match.storyWon = 1;   // the speed test's STORY tour starts with mission 1 won, so it reaches the continent
+  storyWon = 1;   // the speed test's STORY tour starts with mission 1 won, so it reaches the continent
 #endif
 }
 
@@ -132,7 +142,7 @@ void loop() {
     if (!match.mission) results();   // a story mission: no stats, its card or scene follows at once
     match.day = 0;   // a finished match: no CONTINUE
     if (uint8_t m = match.mission)   // a lost mission stays open
-      if (winner == 1) match.storyWon |= 1 << (m - 1);
+      if (winner == 1) { storyWon |= 1 << (m - 1); progress(true); }
     FX::saveGameState(match);
   }
 }
