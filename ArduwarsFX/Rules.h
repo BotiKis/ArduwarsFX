@@ -27,10 +27,10 @@ static void readBuilding(uint8_t i) {
   bldKind = FX::readEnd() & 15;
 }
 
-// The HQ of the other side than `side`: its index, its tile in bldC, bldR.
+// The HQ of the other side than `side`: its index, its tile in bldC, bldR. A story map may have none: buildingCount.
 static __attribute__((noinline)) uint8_t enemyHQ(uint8_t side) {
   uint8_t hq = 0;
-  do readBuilding(hq); while ((bldKind || ownerOf(hq) == side + 1) && ++hq);
+  do readBuilding(hq); while ((bldKind || ownerOf(hq) == side + 1) && ++hq < buildingCount);
   return hq;
 }
 
@@ -378,7 +378,8 @@ const uint8_t twoBits[8] PROGMEM = { 0x03, 0x06, 0x0c, 0x18, 0x30, 0x60, 0xc0, 0
 // q-1 on their right half), one diamond under the other, c+r going up by 1 each. Reached tiles one
 // under the other make one run of rows: fill it, and its first and last 2 rows are the outline.
 // The tiles in a column change only every 24 columns, so the runs are found once per group.
-AW_FAST static void drawTiles(uint8_t plane, uint8_t phase, bool fog) {
+// Built for size since the story merge (user, 2026-11-30): 272 bytes, every map view 0.25 to 0.4 ms slower.
+static void drawTiles(uint8_t plane, uint8_t phase, bool fog) {
   int8_t sLo = (camY - 40) / 12, sHi = (camY + HEIGHT - 16) / 12;   // small numbers: at most 64 diagonals
   for (uint8_t x = 0; x < WIDTH;) {
     int16_t rel = camX + x - originX;

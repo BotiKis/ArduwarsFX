@@ -222,7 +222,7 @@ static void aiPlay() {
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
       if (price > match.money[selSide] || !(pgm_read_word(&attackTable[k]) & worth)) continue;
-      if ((k >= 3 || infantry >= 3) && !routeAt(k, hq, bldC, bldR)) continue;
+      if ((k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any
       if (choice == 255 || (infantry >= 3 && price > choicePrice)) { choice = k; choicePrice = price; }
     }
     if (choice == 255) continue;

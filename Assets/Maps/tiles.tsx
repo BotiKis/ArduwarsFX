@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.0" name="tiles" tilewidth="48" tileheight="64" tilecount="49" columns="5">
+<tileset version="1.10" tiledversion="1.11.0" name="tiles" tilewidth="48" tileheight="64" tilecount="50" columns="5">
  <tileoffset x="0" y="8"/>
  <grid orientation="isometric" width="48" height="24"/>
  <image source="tiles.png" width="240" height="640"/>

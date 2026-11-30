@@ -59,7 +59,7 @@ static AWUnit &enemy(uint8_t i) { return unitOf(selSide ^ 1, i); }
 static __attribute__((noinline)) uint8_t ownerOf(uint8_t i) { return match.buildings[i].owner; }
 static __attribute__((noinline)) uint8_t enemyCount() { return match.unitCount[selSide ^ 1]; }
 extern bool rangeOn, arrowOn;
-AW_FAST static void drawTiles(uint8_t plane, uint8_t phase, bool fog);
+static void drawTiles(uint8_t plane, uint8_t phase, bool fog);
 static void drawArrow(uint8_t plane);
 
 // The 2 to 6 blocks on screen: block index in mapBlocks.
@@ -257,6 +257,7 @@ static void prepareList() {
                   u.kindLow | u.health << 4, tileX(c, r) + 12, y);
       if (drawCount == before) continue;
       if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem((c + r) * 4 + 3, AWPic::Mark, 3, tileX(c, r) + 12, y + 18);
+      if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem((c + r) * 4 + 3, AWPic::Mark, 2, tileX(c, r) + 20, y - 8);   // a story mission: the escort's star over its head
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);
@@ -272,7 +273,7 @@ static void prepareList() {
     uint8_t r = FX::readPendingUInt8();
     if (c + r > sEnd) break;
     uint8_t kb = FX::readPendingUInt8(), kind = kb & 15;
-    uint8_t top = kb == 0x20 ? 6 : kb & 64 ? 7 : kind;   // player 2's HQ and the mirrored shipyard have their own pictures, after the 6 kinds (tools/mapconv.py)
+    uint8_t top = kb >> 4;   // its picture: the kinds, the power plant (a City), player 2's HQ, the mirrored shipyard (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
     if (!inList(x, y)) continue;
