@@ -113,6 +113,9 @@ static __attribute__((noinline)) uint8_t fxPeek(uint24_t at) {
 // A unit inside keeps its carrier's tile and has its bit in match.cargo: it is not drawn, selected or attacked.
 static __attribute__((noinline)) bool inside(uint8_t side, uint8_t i) { return bitAt(match.cargo[side], i); }
 static bool capacity(uint8_t kind) { return kind == Assist || kind == Airlift; }
+// Planes fly (new in Arduwars FX): drawn this many pixels higher, their shadow (sandbags frame 1) on their tile.
+// Their health number and crate stay on the ground (32 bytes instead of 112, user 2026-11-30).
+constexpr uint8_t PlaneLift = 14;
 // The first unit of a side from unit `from` on that is inside the carrier on (c, r), 255 for none.
 static __attribute__((noinline)) uint8_t cargoAt(uint8_t side, uint8_t c, uint8_t r, uint8_t from) {
   for (; from < match.unitCount[side]; from++)
@@ -393,7 +396,7 @@ static void drawMap() {
     int16_t x = d.x - camX, y = d.y - camY;
     if (x <= -48 || x >= WIDTH || y <= -48 || y >= HEIGHT) continue;
     if (underShop(x, y, d.pic >= AWPic::Mark ? 24 : 48)) continue;   // tops and the cursor are 48 wide
-    uint8_t pic = uint8_t(d.pic), kind = d.frame & 15;
+    uint8_t pic = uint8_t(d.pic), kind = d.frame & 15, lift = 0;
     switch (AWPic(pic & 15)) {
       case AWPic::Top: {
         AWTop t;
@@ -408,11 +411,12 @@ static void drawMap() {
         uint24_t sheet = unitsA;
         for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA); n; n--) sheet += UnitSheetSize;
         // 16 frames per kind: 4 facings of 4 idle steps (done units: 4 equal steps)
-        drawFX(x, y, 24, 24, sheet, kind * 16 + (pic & 0x30) / 4 + step);
+        if (uint8_t(kind - FirstPlane) < FirstShip - FirstPlane) { lift = PlaneLift; pic |= PicFortified; }   // a plane: up, and its shadow
+        drawFX(x, y - lift, 24, 24, sheet, kind * 16 + (pic & 0x30) / 4 + step);
         break;
       }
     }
-    if (pic & PicFortified) drawFX(x, y + 15, 24, 8, sandbags, 0);
+    if (pic & PicFortified) drawFX(x, y + 15, 24, 8, sandbags, lift != 0);   // sandbags, or a plane's shadow
   }
   // A hurt unit shows its health at its bottom right, over everything, so a unit in front can not
   // hide it. Only where the number fits on screen: the letters do not clip.

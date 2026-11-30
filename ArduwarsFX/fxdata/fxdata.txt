@@ -10,7 +10,7 @@ include "unitsB.txt"     // player 2 units
 include "unitsADone.txt" // player 1 units that are done for the turn: a dark gray checker over them
 include "unitsBDone.txt"
 include "arrowTiles.txt" // tools/arrowart.py: the movement arrow's 14 tiles, see arrowTiles.h
-include "sandbags.txt"   // 24x8, over the feet of a fortified unit
+include "sandbags.txt"   // 24x8: 0 over the feet of a fortified unit, 1 a plane's shadow on the ground
 include "titleLayers.txt"  // tools/titlelayers.py: the start screen's layers, see titleLayers.h
 include "pinup.txt"      // the menu screen's pinup, 56x64
 include "headings.txt"   // the menu screen's headings, 80x16: MENU, MAPS, CREDITS
