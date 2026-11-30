@@ -69,7 +69,7 @@ AWMatch match;
 // or the tile of the building to take), needs (a bit per mission), spot on the continent (x halved), the continent's
 // camera on it, then 16-bit offsets in storyText: name, start setup, scene before, scene after.
 enum : uint8_t { MisMap, MisGoal, MisNeeds = 4, MisX, MisY, MisCam, MisName = 9, MisStart = 11,
-                 MisBefore = 13, MisAfter = 15, MissionSize = 17 };
+                 MisBefore = 13, MisAfter = 15, MisReinforce = 17, MissionSize = 19 };
 enum : uint8_t { GoalHQ, GoalDays, GoalTake, GoalEscort, GoalDestroy };   // as tools/story.py. Destroy: no code, every match ends so
 static __attribute__((noinline)) uint8_t missionByte(uint8_t m, uint8_t field) {
   FX::seekData(storyMissions + 2 + m * MissionSize + field);   // after the count and the first story map

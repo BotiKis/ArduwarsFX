@@ -7,7 +7,7 @@ using uint24_t = __uint24;
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
 constexpr uint16_t FX_DATA_PAGE  = 0xcd66;
-constexpr uint24_t FX_DATA_BYTES = 3311944;
+constexpr uint24_t FX_DATA_BYTES = 3311971;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xfff0;
 constexpr uint24_t FX_SAVE_BYTES = 1;
@@ -143,4 +143,4 @@ constexpr uint24_t LOCA_shipyard = 0x326D80;
 constexpr uint24_t storyText = 0x326D89;
 constexpr uint24_t storyScenes = 0x326E41;
 constexpr uint24_t storyLost = 0x326FE2;
-constexpr uint24_t storyMissions = 0x3288BE;
+constexpr uint24_t storyMissions = 0x3288C9;

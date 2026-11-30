@@ -360,6 +360,20 @@ static void upkeep() {
   }
 }
 
+static AWText missionText(uint8_t m, uint8_t field);
+// A story mission: the reinforcements whose day has come arrive as the day starts (tools/story.py:
+// a count, then per unit its day and the AWUnit). A taken tile or a full army: that one stays away.
+static void reinforce() {
+  seekText(missionText(match.mission - 1, MisReinforce));
+  for (uint8_t n = FX::readPendingUInt8(); n && match.unitCount[1] < MaxUnits; n--) {
+    uint8_t day = FX::readPendingUInt8();
+    AWUnit &u = unitOf(1, match.unitCount[1]);   // straight into the next free place, counted only when it arrives
+    fxReadBytes((uint8_t *)&u, sizeof(u));
+    if (day == match.day && !unitOn(u.c, u.r)) match.unitCount[1]++;
+  }
+  FX::readEnd();
+}
+
 static void aiLook();
 
 // On black: the PLAYER box (YOUR TURN or ENEMY TURN in 1 PLAYER), upkeep, the fog of the shown side,
@@ -377,6 +391,7 @@ static void startTurn() {
   FX::saveGameState(match);
   upkeep();
   labCheck();
+  if (!match.side && match.mission) reinforce();   // as the day starts, before YOUR TURN
   if (onMap) {
     cursorShown = true;
     fogSweepStart();
