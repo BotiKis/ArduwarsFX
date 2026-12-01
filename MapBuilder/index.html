@@ -209,6 +209,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
         <div class="group" id="insBrushRow" hidden><span class="label">Brush</span>
           <label class="field"><span class="label">Size: <b id="brushSizeV"></b> tiles</span><input type="range" id="brushSize" min="1" max="8" step="0.5"></label>
           <label class="field"><span class="label">Density: <b id="brushDensityV"></b></span><input type="range" id="brushDensity" min="1" max="10" step="1"></label>
+          <label class="check" title="Nothing is placed on a road or a bridge"><input type="checkbox" id="brushRoads"> Keep off roads</label>
           <label class="check"><input type="checkbox" id="brushLone"> Single trees</label>
           <label class="check"><input type="checkbox" id="brushTwo"> Pairs of trees</label>
         </div>
@@ -242,12 +243,13 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
           <label class="check"><input type="checkbox" id="insReinf"> Reinforcement</label>
           <label class="field" id="insDayRow" hidden><span class="label">Arrives on day</span><input id="insDay" type="number" min="2" max="255"></label>
         </div>
-        <div class="group" id="insSnapRow" hidden><span class="label">Placement</span>
+        <div class="group" id="insSnapRow" hidden><span class="label" id="snapLabel">Placement</span>
           <div class="seg" id="snapSeg">
             <button type="button" data-snap="1" title="The piece's middle lands on the middle of a tile">Snap to tile</button>
             <button type="button" data-snap="0" title="The piece lands where you click">Free</button>
           </div>
         </div>
+        <div class="group" id="insEraseSizeRow" hidden><label class="field"><span class="label">Size: <b id="eraseSizeV"></b> tiles</span><input type="range" id="eraseSize" min="0.5" max="6" step="0.5"></label></div>
         <p class="note" id="insHint" hidden></p>
       </div>
       <div class="foot">
@@ -326,7 +328,7 @@ const SCENERY = [['Barn', 'A barn. Click to place it anywhere on land, drag to m
 const FLAT = new Set([11, 12]);   // the fields: drawn after the terrain of the next diagonal (tools/mapconv.py has to do the same)
 const BUOY = 4, TREES = [5, 10], TUFTS = [13, 18];   // TREES: the first and last kind of the tree variants
 const PIECE_SLOT = [54, 55, 56, 57, 58, 91, 92, 93, 94, 95, 96, 97, 98, 110, 111, 112, 113, 114, 115];   // slot of tiles.png of each scenery kind (gid = slot + 1)
-const brush = { size: 2.5, density: 5, lone: true, two: true };   // the Trees brush: radius in tiles, trees per stamp, which variants
+const brush = { size: 2.5, density: 5, lone: true, two: true, roads: true };   // roads: keep off roads and bridges   // the Trees brush: radius in tiles, trees per stamp, which variants
 const BUILDINGS = [ // name, tile in buildings.png, hint
   ['HQ', 0, 'One per side at most. Take it to win'], ['CITY', 1, 'Pays money every day'], ['WORKSHOP', 2, 'Builds land units'], ['AIRPORT', 3, 'Builds aircraft'],
   ['SHIPYARD', 4, 'Builds ships. Stands on the coast: a water tile with land on one side'], ['LAB', 6, 'Lifts the fog when held'], ['POWERPLANT', 9, 'Counts as a city in the game'],
@@ -683,7 +685,7 @@ function eraseSel() {   // removes the selection: the selected objects (Lasso, M
 }
 function apply(c, r, first, right, pi) {
   if (c < 0 || r < 0 || c >= cur.w || r >= cur.h) return false;
-  if (right || (tool.kind === 'mark' && tool.v === 'erase')) return erase(c, r, pi, right ? 'bus' : removeCats());
+  if (right) return erase(c, r, pi, 'bus');
   const bi = cur.buildings.findIndex(b => b[2] === c && b[3] === r);
   const ui = cur.units.findIndex(u => u[2] === c && u[3] === r);
   if (tool.kind === 'terrain') {
@@ -773,6 +775,7 @@ const targetAt = (e, forObject) => (forObject && objectAt(e)) || cellAt(e);
 const objectTool = () => tool.kind === 'mark';
 // ---- Scenery pieces: placed at any pixel. Place: click (drag to fine tune). Move tool: drag a piece. Arrow keys nudge the selected piece 1 pixel (Shift 8). Shift flips the inspector's "Snap to tile" option. ----
 let ghost = null, drag = null, lastEvt = null, brushAt = null, brushLast = null, brushN = 0;
+let eraseSnap = true, eraseSize = 1;   // the Eraser: snap = everything ticked on the tile under the pointer, free = scenery inside a circle of eraseSize tiles
 // the ground point under the pointer as a piece position: x - y and (x + y) / 2 are whole picture pixels, like the baker's rounding wants
 function groundAt(e) {
   const [px, py] = canvasPoint(e), u = Math.round(px) - 24 * cur.h, v = 2 * (Math.round(py) - 28);
@@ -800,10 +803,26 @@ function brushStamp(e) {   // Trees and Grass brushes: scatter pieces inside the
     const a = Math.random() * 2 * Math.PI, d = R * Math.sqrt(Math.random());
     const [x, y] = quant([gx + d * Math.cos(a), gy + d * Math.sin(a)]), k = kinds[Math.floor(Math.random() * kinds.length)];
     if (!pieceOk(cur, [k, x, y], g, tiles)) continue;
+    if (brush.roads) { const [pc, pr] = pieceCell([k, x, y]), t = at(g, pc, pr); if (t === '=' || t === 'b') continue; }   // keep off roads and bridges
     if (cur.scenery.some(p => mine(p) && Math.hypot(p[1] - x, p[2] - y) < apart)) continue;
     cur.scenery.push([k, x, y]); added++;
   }
   if (added) { brushN++; changed(); }
+}
+function eraseTool(e) {   // one stroke of the Eraser: true when something went. Snap: the ticked kinds on the tile under the pointer. Free: scenery pieces inside the circle (the rest on the tile under the pointer).
+  const cats = removeCats(), [c, r] = cellAt(e); let n = false;
+  if (cats.includes('s')) {
+    const [gx, gy] = groundAt(e), R = eraseSize * 24, k = cur.scenery.length;
+    cur.scenery = cur.scenery.filter(p => eraseSnap ? (() => { const [pc, pr] = pieceCell(p); return pc !== c || pr !== r; })() : Math.hypot(p[1] - gx, p[2] - gy) > R);
+    if (cur.scenery.length !== k) { n = true; selPiece = null; osel = new Set(); }
+  }
+  if (c >= 0 && r >= 0 && c < cur.w && r < cur.h) {
+    if (cats.includes('u')) { const k = cur.units.length; cur.units = cur.units.filter(u => u[2] !== c || u[3] !== r); if (cur.units.length !== k) n = true; }
+    if (cats.includes('b')) { const k = cur.buildings.length; cur.buildings = cur.buildings.filter(b => b[2] !== c || b[3] !== r); if (cur.buildings.length !== k) n = true; }
+    if (clearGround(c, r, cats)) n = true;
+  }
+  if (n) { brushN++; changed(); }
+  return n;
 }
 function placePiece(e, first) {
   let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
@@ -842,6 +861,7 @@ function nudgePiece(dx, dy) {   // screen pixels
     if (tool.kind === 'move' && moveObjDown(e)) return;
     if (selTool()) { selectDown(...cellAt(e), tool.kind === 'move' ? 'move' : e.shiftKey ? 'add' : e.altKey ? 'sub' : 'new'); return; }
     if (tool.kind === 'brush') { snapshot(); brushN = 0; brushLast = groundAt(e); brushStamp(e); return; }
+    if (tool.kind === 'mark') { snapshot(); brushN = 0; brushLast = groundAt(e); last = cellAt(e).join(','); eraseTool(e); return; }
     if (tool.kind === 'scenery') { ghost = null; placePiece(e, true); return; }
     snapshot();
     const [c, r, pi] = targetAt(e, right || objectTool()); last = c + ',' + r;
@@ -851,7 +871,7 @@ function nudgePiece(dx, dy) {   // screen pixels
     if (!cur) return;
     lastEvt = { clientX: e.clientX, clientY: e.clientY };
     const pc = cellAt(e); if (!pcell || pcell[0] !== pc[0] || pcell[1] !== pc[1]) { pcell = pc; if (['terrain', 'building', 'unit'].includes(tool.kind)) drawAnts(); }
-    const [hc, hr, hp = -1] = targetAt(e, true);
+    const [hc, hr, hp = -1] = tool.kind === 'mark' ? [...cellAt(e), -1] : targetAt(e, true);
     if (!hovered || hovered[0] !== hc || hovered[1] !== hr || hovered[2] !== hp) { hovered = [hc, hr, hp]; antsOn(); }
     hover(hc, hr, e);
     selCursor(e);
@@ -859,7 +879,12 @@ function nudgePiece(dx, dy) {   // screen pixels
       let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
       ghost = { k: tool.v, x, y, ok: pieceFits(tool.v, x, y) }; drawAnts();
     }
-    if (tool.kind === 'brush') { brushAt = groundAt(e); drawAnts(); }
+    if (tool.kind === 'brush' || (tool.kind === 'mark' && !eraseSnap)) { brushAt = groundAt(e); drawAnts(); }
+    if (down && tool.kind === 'mark') {   // keep erasing: a new tile (snap), or after a few pixels (free)
+      const [x, y] = groundAt(e), cell = cellAt(e).join(',');
+      if (eraseSnap ? cell !== last : Math.hypot(x - brushLast[0], y - brushLast[1]) >= 6) { last = cell; brushLast = [x, y]; eraseTool(e); }
+      return;
+    }
     if (down && tool.kind === 'brush') {   // a new stamp every half radius of dragging
       const [x, y] = groundAt(e); if (Math.hypot(x - brushLast[0], y - brushLast[1]) >= Math.max(8, brush.size * 12)) { brushLast = [x, y]; brushStamp(e); }
       return;
@@ -874,7 +899,7 @@ function nudgePiece(dx, dy) {   // screen pixels
     if ((right || tool.kind === 'terrain' || tool.v === 'erase') && apply(c, r, false, right, pi)) changed();
   });
   const up = () => {
-    if (down && tool.kind === 'brush' && !brushN) undoStack.pop();   // nothing was stamped
+    if (down && (tool.kind === 'brush' || tool.kind === 'mark') && !brushN) undoStack.pop();   // nothing was stamped or erased
     if (down && lasso) lassoUp();
     if (down && objDrag) objMoveUp();
     if (down && selTool()) selectUp();
@@ -956,8 +981,8 @@ function drawAnts() {
     x.strokeStyle = '#fff'; x.lineDashOffset = -antStep - 3; x.stroke();
     x.setLineDash([]);
   }
-  if (brushAt && tool.kind === 'brush') {   // the brush circle on the ground: a circle on the ground plane is an ellipse on the screen
-    const [ax, ay] = anchorOf(cur, [0, brushAt[0], brushAt[1]]), r = brush.size * 24;
+  if (brushAt && (tool.kind === 'brush' || (tool.kind === 'mark' && !eraseSnap))) {   // the brush circle on the ground: a circle on the ground plane is an ellipse on the screen
+    const [ax, ay] = anchorOf(cur, [0, brushAt[0], brushAt[1]]), r = (tool.kind === 'brush' ? brush.size : eraseSize) * 24;
     x.lineWidth = 1.5; x.setLineDash([3, 3]);
     for (const [col, off] of [['#000', 0], ['#fff', 3]]) { x.strokeStyle = col; x.lineDashOffset = -antStep - off; x.beginPath(); x.ellipse(ax, ay, r * Math.SQRT2, r * Math.SQRT2 / 2, 0, 0, 7); x.stroke(); }
     x.setLineDash([]);
@@ -1240,7 +1265,7 @@ function toolInfo() {
   if (k === 'select') return ['Tile select', 'Drag a box of tiles. Shift adds a box, Option takes one away. Drag inside the selection to move only the outline. Esc clears.'];
   if (k === 'lasso') return ['Lasso', 'Draw a loop around buildings, units and scenery to select them. Shift adds, Option takes away. Delete removes the selection. Esc clears.'];
   if (k === 'move') return ['Move', 'Drag a selected block of tiles with its buildings and units, or drag any object. Arrow keys nudge a scenery piece 1 pixel (Shift 8).'];
-  if (k === 'mark') return ['Eraser', 'Click or drag to erase. Tick below what it erases: buildings, units, scenery pieces, landscape (forest, hill, mountain, road, grass, fields back to plains). Right-click erases any object with every tool.'];
+  if (k === 'mark') return ['Eraser', 'Click or drag to erase. Snap to tile erases everything ticked on the tile under the cursor. Free erases scenery inside the circle. Landscape means forest, hill, mountain, road, grass and fields go back to plains. Right-click erases the object under the cursor with every tool.'];
   if (k === 'scenery') return [SCENERY[v][0], SCENERY[v][1] + '. Arrow keys nudge it 1 pixel.'];
   if (k === 'building') { const b = BUILDINGS.find(x => x[0] === v); return [nice(v), b[2] + '. Pick the owner below.']; }
   if (k === 'unit') { const i = UNITS.indexOf(v); return [nice(v), `Costs ${(PRICE[i] * 100).toLocaleString('en')}. ${SHIP.has(i) ? 'Starts on water.' : 'Starts on land.'} Pick the owner and facing below.`]; }
@@ -1302,7 +1327,7 @@ function inspect() {
   else if (tilesN || n > 1) head = [tilesN && `${tilesN} tile${tilesN > 1 ? 's' : ''}`, nb && `${nb} building${nb > 1 ? 's' : ''}`, nu && `${nu} unit${nu > 1 ? 's' : ''}`, ns && `${ns} scenery piece${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ') + ' selected';
   show('insHead', !!head || !!tp); $('insLabel').textContent = tp ? 'Tool options' : 'Selection'; $('insName').textContent = tp ? 'Kept for the next ones you place.' : head;
   show('insBrushRow', tool.kind === 'brush');
-  if (tool.kind === 'brush') { $('brushSize').value = brush.size; $('brushSizeV').textContent = brush.size; $('brushDensity').value = brush.density; $('brushDensityV').textContent = brush.density; $('brushLone').checked = brush.lone; $('brushTwo').checked = brush.two; $('brushLone').parentElement.hidden = $('brushTwo').parentElement.hidden = tool.v === 'grass'; }
+  if (tool.kind === 'brush') { $('brushSize').value = brush.size; $('brushSizeV').textContent = brush.size; $('brushDensity').value = brush.density; $('brushDensityV').textContent = brush.density; $('brushRoads').checked = brush.roads; $('brushLone').checked = brush.lone; $('brushTwo').checked = brush.two; $('brushLone').parentElement.hidden = $('brushTwo').parentElement.hidden = tool.v === 'grass'; }
   show('insRemoveRow', tool.kind === 'mark'); document.querySelectorAll('[data-rm]').forEach(c => { c.checked = removeKinds[c.dataset.rm]; });
   // facing of units (4 ways, Auto: toward the enemy HQ at the start of a mission)
   show('insFaceRow', nu > 0 || tp === 'unit');
@@ -1327,7 +1352,10 @@ function inspect() {
     show('insDayRow', have > 0);
     if (document.activeElement !== $('insDay')) $('insDay').value = ru ? (ru.find(u => u[5]) || [])[5] || 2 : toolReinf || 2;
   }
-  show('insSnapRow', tp === 'scenery'); document.querySelectorAll('#snapSeg button').forEach(b => b.classList.toggle('on', (+b.dataset.snap === 1) === snapPieces));
+  const eraser = tool.kind === 'mark';
+  show('insSnapRow', tp === 'scenery' || eraser); $('snapLabel').textContent = eraser ? 'Erase area' : 'Placement';
+  document.querySelectorAll('#snapSeg button').forEach(b => b.classList.toggle('on', (+b.dataset.snap === 1) === (eraser ? eraseSnap : snapPieces)));
+  show('insEraseSizeRow', eraser && !eraseSnap); $('eraseSize').value = eraseSize; $('eraseSizeV').textContent = eraseSize;
   // a short hint
   let hint = '';
   if (u1 && u1[1] === 1 && !escOn) hint = 'The escort option shows when the win condition is Escort (Edit, Map settings).';
@@ -1366,9 +1394,11 @@ $('insDay').addEventListener('change', e => {
   if (us) { snapshot(); us.forEach(u => { if (u[5]) u[5] = day; }); changed(); }
   else if (toolReinf) toolReinf = day;
 });
-document.querySelectorAll('#snapSeg button').forEach(b => b.addEventListener('click', () => { snapPieces = b.dataset.snap === '1'; syncFields(); }));
+document.querySelectorAll('#snapSeg button').forEach(b => b.addEventListener('click', () => { if (tool.kind === 'mark') eraseSnap = b.dataset.snap === '1'; else snapPieces = b.dataset.snap === '1'; syncFields(); }));
+$('eraseSize').addEventListener('input', e => { eraseSize = +e.target.value; $('eraseSizeV').textContent = eraseSize; });
 $('brushSize').addEventListener('input', e => { brush.size = +e.target.value; $('brushSizeV').textContent = brush.size; });
 $('brushDensity').addEventListener('input', e => { brush.density = +e.target.value; $('brushDensityV').textContent = brush.density; });
+$('brushRoads').addEventListener('change', e => { brush.roads = e.target.checked; });
 $('brushLone').addEventListener('change', e => { brush.lone = e.target.checked; if (!brush.lone && !brush.two) { brush.two = true; $('brushTwo').checked = true; } });
 $('brushTwo').addEventListener('change', e => { brush.two = e.target.checked; if (!brush.lone && !brush.two) { brush.lone = true; $('brushLone').checked = true; } });
 document.querySelectorAll('[data-rm]').forEach(c => c.addEventListener('change', () => { removeKinds[c.dataset.rm] = c.checked; }));

@@ -194,7 +194,7 @@ VREE: TRADE IS TRADE. YOU WOULD NOT UNDERSTAND.
 MIRA ATTACK: TRY ME.
 
 MISSION 6  FOG BANK
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    placeholder     # stand-in until missions 6 to 8 have their own maps
 SPOT   340 85
 NEEDS  4 5
 GOAL   DAYS 8
@@ -237,7 +237,7 @@ LEFT   PIP EXCITED
 PIP: I DID THAT! ME! THE RADIO!
 
 MISSION 7  CANAL YARDS
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    placeholder     # stand-in until missions 6 to 8 have their own maps
 SPOT   370 135
 NEEDS  6
 GOAL   TAKE SHIPYARD
@@ -284,7 +284,7 @@ LEFT   MIRA ATTACK
 MIRA: THE IRON SHORE. WE END IT THERE.
 
 MISSION 8  IRON SHORE
-MAP    story1          # stand-in: every mission plays on one map until the 8 maps exist
+MAP    placeholder     # stand-in until missions 6 to 8 have their own maps
 SPOT   420 100
 NEEDS  7
 GOAL   HQ
