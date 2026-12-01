@@ -141,8 +141,11 @@ static bool loadOf(uint8_t side, uint8_t c, uint8_t r) { return cargoAt(side, c,
 static __attribute__((noinline)) uint8_t gridByte(uint24_t base, uint8_t c, uint8_t r) {
   return fxPeek(base + r * mapW + c);
 }
-// A unit on a bridge stands on its deck, 5 pixels up (user, 2026-11-29).
-static __attribute__((noinline)) uint8_t liftAt(uint8_t c, uint8_t r) { return gridByte(mapGrid, c, r) & 8 ? 5 : 0; }
+// A unit on a bridge stands on its deck, 5 pixels up (user, 2026-11-29). On a hill 4 up, on a mountain 9 (user, 2026-12-01).
+static __attribute__((noinline)) uint8_t liftAt(uint8_t c, uint8_t r) {
+  uint8_t g = gridByte(mapGrid, c, r) & 15;
+  return g & 8 ? 5 : g == 2 ? 9 : g == 6 ? 4 : 0;
+}
 // Starts a read at building i of the map record.
 static __attribute__((noinline)) void seekBuilding(uint8_t i) { FX::seekData(mapBuildings + i * 7); }
 // tileX, tileY, gridByte, seekBuilding: shared calls (noinline). Copied into every caller they cost about 400 bytes more.

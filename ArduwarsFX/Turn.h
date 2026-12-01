@@ -499,7 +499,7 @@ static void walkPath() {
     t++;
     int8_t sx = dc - dr, sy = dc + dr;
     walkX = tileX(u.c, u.r) + 12 + sx * 4 * t;
-    walkY = tileY(u.c, u.r) + 10 + sy * 2 * t - (t < 3 ? liftAt(u.c, u.r) : liftAt(nc, nr));   // onto a bridge: up halfway through the step
+    walkY = tileY(u.c, u.r) + 10 + sy * 2 * t - (liftAt(u.c, u.r) * (6 - t) + liftAt(nc, nr) * t) / 6;   // onto a bridge, hill or mountain: up bit by bit through the step
     if (t == 6) { u.c = nc; u.r = nr; t = 0; i++; }
     camX += (walkX + 12 - WIDTH / 2 - camX) / 4;
     camY += (walkY + 18 - CenterY - camY) / 4;
