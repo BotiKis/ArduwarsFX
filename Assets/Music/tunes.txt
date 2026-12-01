@@ -93,54 +93,74 @@ const uint8_t loseBass[] PROGMEM = {
 
 // The story music: four chapters, each a scene theme and a battle theme, all built on the march tune.
 
-// Chapter 1, hopeful: the intro and mission 1. The march tune turned to D major, 96 beats a minute.
-// The scene track: the tune over a warm bass. 12 bars, 30 seconds.
-// Chords, one per bar: D G D A | Bm G D A | G A D D
+// Chapter 1, tense alert: the intro and mission 1. The march tune in D major, fast, 160 beats a minute.
+// The scene track: a high A rings like an alarm, the motif answers, the bass drives with a snare. 20 bars, 30 seconds.
+// Chords, one per bar: D C D C | D A G C | D C D Bb | D A D A | D C Bb A
 const uint8_t story1Melody[] PROGMEM = {
+  N(a5,L8), N(R,L8), N(a5,L8), N(R,L8), N(a5,L8), N(a5,L8), N(R,L4),
+  N(a5,L8), N(R,L8), N(a5,L8), N(R,L8), N(g5,L8), N(g5,L8), N(R,L4),
   N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
-  N(g5,L4d), N(fs5,L8), N(d5,L2),
+  N(g5,L8), N(fs5,L8), N(e5,L8), N(d5,L8), N(c5,L4), N(R,L4),
   N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
-  N(e5,L4d), N(cs5,L8), N(a4,L2),
-  N(b4,L8d), N(b4,L16), N(d5,L8d), N(d5,L16), N(fs5,L4), N(e5,L4),
-  N(d5,L4d), N(b4,L8), N(g4,L2),
-  N(fs4,L8d), N(fs4,L16), N(a4,L8d), N(a4,L16), N(d5,L4), N(fs5,L4),
-  N(e5,L2d), N(R,L4),
-  N(g5,L8d), N(fs5,L16), N(e5,L8d), N(d5,L16), N(b4,L2),
-  N(a4,L8d), N(cs5,L16), N(e5,L8d), N(g5,L16), N(fs5,L4), N(e5,L4),
+  N(a5,L4d), N(g5,L8), N(e5,L2),
+  N(d5,L8d), N(d5,L16), N(fs5,L8d), N(fs5,L16), N(g5,L4), N(a5,L4),
+  N(g5,L8), N(e5,L8), N(c5,L8), N(e5,L8), N(g5,L4), N(R,L4),
+  N(a5,L8), N(R,L8), N(a5,L8), N(R,L8), N(a5,L8), N(a5,L8), N(R,L4),
+  N(a5,L8), N(R,L8), N(a5,L8), N(R,L8), N(g5,L8), N(g5,L8), N(R,L4),
   N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
-  N(d5,L2d), N(R,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(fs5,L8), N(fs5,L8), N(fs5,L8), N(fs5,L8), N(g5,L8), N(g5,L8), N(g5,L8), N(g5,L8),
+  N(a5,L8), N(a5,L8), N(a5,L8), N(a5,L8), N(g5,L8), N(g5,L8), N(e5,L8), N(e5,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(e5,L8d), N(fs5,L16), N(g5,L8d), N(a5,L16), N(g5,L4), N(e5,L4),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(c5,L8d), N(d5,L16), N(e5,L8d), N(c5,L16), N(a4,L2),
+  N(as4,L8d), N(c5,L16), N(d5,L8d), N(e5,L16), N(f5,L4), N(e5,L4),
+  N(e5,L4), N(R,L4), N(a4,L4), N(R,L4),
   0
 };
 const uint8_t story1Bass[] PROGMEM = {
-  N(d4,L4d), N(d4,L8), N(a4,L4), N(fs4,L4),
-  N(g3,L4d), N(g3,L8), N(d4,L4), N(b3,L4),
-  N(d4,L4d), N(d4,L8), N(a4,L4), N(fs4,L4),
-  N(a3,L4d), N(a3,L8), N(e4,L4), N(cs4,L4),
-  N(b3,L4d), N(b3,L8), N(fs4,L4), N(d4,L4),
-  N(g3,L4d), N(g3,L8), N(d4,L4), N(b3,L4),
-  N(a3,L4d), N(a3,L8), N(d4,L4), N(fs4,L4),
-  N(a3,L4d), N(a3,L8), N(e4,L4), N(cs4,L4),
-  N(g3,L4d), N(g3,L8), N(d4,L4), N(b3,L4),
-  N(a3,L4d), N(a3,L8), N(e4,L4), N(cs4,L4),
-  N(d4,L4d), N(d4,L8), N(a4,L4), N(fs4,L4),
-  N(d4,L2d), N(R,L4),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SN,L8), N(c4,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SN,L8), N(c4,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(a3,L8), N(a3,L8), N(SN,L8), N(a3,L8), N(a3,L8), N(a4,L8), N(SN,L8), N(a3,L8),
+  N(g3,L8), N(g3,L8), N(SN,L8), N(g3,L8), N(g3,L8), N(g4,L8), N(SN,L8), N(g3,L8),
+  N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SN,L8), N(c4,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SN,L8), N(c4,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(as3,L8), N(as3,L8), N(SN,L8), N(as3,L8), N(as3,L8), N(as4,L8), N(SN,L8), N(as3,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(a3,L8), N(a3,L8), N(SN,L8), N(a3,L8), N(a3,L8), N(a4,L8), N(SN,L8), N(a3,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(a3,L8), N(a3,L8), N(SN,L8), N(a3,L8), N(a3,L8), N(a4,L8), N(SN,L8), N(a3,L8),
+  N(d4,L8), N(d4,L8), N(SN,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SN,L8), N(d4,L8),
+  N(c4,L8), N(c4,L8), N(SN,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SN,L8), N(c4,L8),
+  N(as3,L8), N(as3,L8), N(SN,L8), N(as3,L8), N(as3,L8), N(as4,L8), N(SN,L8), N(as3,L8),
+  N(a3,L8), N(a3,L8), N(SN,L8), N(a3,L8), N(SN,L16), N(SN,L16), N(SN,L8), N(SN,L8), N(SN,L8),
   0
 };
-// The battle track: bass only at half volume. The tune low, then the bass marches with a soft drum.
+// The battle track: bass only at half volume. The tune low, then the drive with a soft drum. 16 bars, 24 seconds.
 // No a5 in a bass voice: it is the soft drum there.
 const uint8_t battle1Bass[] PROGMEM = {
   N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
-  N(g5,L4d), N(fs5,L8), N(d5,L2),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(fs4,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(cs4,L8),
-  N(b4,L8d), N(b4,L16), N(d5,L8d), N(d5,L16), N(fs5,L4), N(e5,L4),
-  N(d5,L4d), N(b4,L8), N(g4,L2),
-  N(g3,L8), N(g3,L16), N(g3,L16), N(SD,L8), N(d4,L8), N(g3,L8), N(g3,L16), N(g3,L16), N(SD,L8), N(b3,L8),
-  N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(e3,L8), N(a3,L8), N(a3,L16), N(a3,L16), N(SD,L8), N(cs4,L8),
-  N(g5,L8d), N(fs5,L16), N(e5,L8d), N(d5,L16), N(b4,L2),
-  N(a4,L8d), N(cs5,L16), N(e5,L8d), N(g5,L16), N(fs5,L4), N(e5,L4),
-  N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(a3,L8), N(d4,L8), N(d4,L16), N(d4,L16), N(SD,L8), N(fs4,L8),
-  N(d4,L8), N(SD,L8), N(a3,L8), N(SD,L8), N(d4,L4), N(SD,L4),
+  N(g5,L8), N(fs5,L8), N(e5,L8), N(d5,L8), N(c5,L4), N(R,L4),
+  N(d4,L8), N(d4,L8), N(SD,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SD,L8), N(d4,L8),
+  N(c4,L8), N(c4,L8), N(SD,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SD,L8), N(c4,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(fs5,L4d), N(g5,L8), N(e5,L2),
+  N(g3,L8), N(g3,L8), N(SD,L8), N(g3,L8), N(g3,L8), N(g4,L8), N(SD,L8), N(g3,L8),
+  N(c4,L8), N(c4,L8), N(SD,L8), N(c4,L8), N(c4,L8), N(c5,L8), N(SD,L8), N(c4,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(e5,L8d), N(d5,L16), N(c5,L8), N(a4,L8), N(d5,L2),
+  N(d4,L8), N(d4,L8), N(SD,L8), N(d4,L8), N(d4,L8), N(d5,L8), N(SD,L8), N(d4,L8),
+  N(a3,L8), N(a3,L8), N(SD,L8), N(a3,L8), N(a3,L8), N(a4,L8), N(SD,L8), N(a3,L8),
+  N(a4,L8d), N(a4,L16), N(d5,L8d), N(d5,L16), N(e5,L4), N(fs5,L4),
+  N(c5,L8d), N(d5,L16), N(e5,L8d), N(c5,L16), N(a4,L2),
+  N(as3,L8), N(as3,L8), N(SD,L8), N(as3,L8), N(as3,L8), N(as4,L8), N(SD,L8), N(as3,L8),
+  N(a3,L8), N(a3,L8), N(SD,L8), N(a3,L8), N(SD,L8), N(SD,L8), N(SD,L8), N(e3,L8),
   0
 };
 
@@ -328,8 +348,8 @@ const uint8_t battle4Bass[] PROGMEM = {
 // 107 is 112, 125 is 96, 143 is 84, 100 is 120, 75 is 160). tools/tunes.py packs them for the FX chip.
 THEME menu    themeMelody  themeBass   91
 THEME game    -            gameBass    107
-THEME scene1  story1Melody story1Bass  125
-THEME battle1 -            battle1Bass 125
+THEME scene1  story1Melody story1Bass  75
+THEME battle1 -            battle1Bass 75
 THEME scene2  story2Melody story2Bass  143
 THEME battle2 -            battle2Bass 143
 THEME scene3  story3Melody story3Bass  100
