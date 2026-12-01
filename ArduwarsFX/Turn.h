@@ -237,14 +237,14 @@ const AWText noYes[] PROGMEM = { TX(LOCA_no), TX(LOCA_yes), TX(LOCA_no) };   // 
 const AWText orders[] PROGMEM = { TX(LOCA_load), TX(LOCA_attack), TX(LOCA_capture), TX(LOCA_unload), TX(LOCA_fortify), TX(LOCA_skipTurn), TX(LOCA_moveOrder), TX(LOCA_return) };
 enum : uint8_t { OLoad, OAttack, OCapture, OUnload, OFortify, OSkip, OMove, OReturn };
 
-// One line in a box without a title, in the boxes' place, B closes it.
+// One line in a box without a title, in the boxes' place, B or A closes it (user, 2026-12-01).
 static void dialog(AWText text) {
   uint8_t w = textLength(text) * 5 + 14;
   do {
     drawScene();
     printAt(MenuBoxX + 7, drawBox(MenuBoxX, MenuBoxY, w, 14, 0) + 5, text);
     if (fogSweeping) fogSweep(FogPerBox);   // YOUR TURN on the map: the fog is worked out under the box
-  } while (!sendLayer() || !confirmed());
+  } while (!sendLayer() || !(confirmed() || backed()));
 }
 
 // The wipe: black bars close in from the top and the bottom, about 3 rows each per picture (12 pictures, 0.24 s).
