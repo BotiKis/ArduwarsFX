@@ -89,6 +89,8 @@ LOCA_quitMenuAsk = string 'QUIT TO MENU?'
 // nothing between them.
 LOCA_mapNames    = string 'DUEL'
 string 'ISLANDS'
+string 'SCENERY'
+string 'WATER'
 
 // The credits: CREDITS in the menu shows these names as a list, each name's card is a frame of Assets/Sprites/pinup_56x64.png
 // (frame 1 for the first name). Read one after the other: keep the order and nothing between the names.

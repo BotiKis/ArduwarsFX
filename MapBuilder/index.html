@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arduwars Map Builder</title>
+<style>
+@font-face { font-family: "Silkscreen"; font-weight: 400; font-display: swap; src: url(fonts/silkscreen-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
+[hidden] { display: none !important; }
+/* Layout: a desktop app. Menu bar and tool bar on top, tools left, the map in the middle, map properties right, status bar below. */
+:root {
+  --bg: #e4e6ea; --panel: #f6f7f9; --raised: #ffffff; --line: #c6cad2; --fg: #1d2027; --muted: #5d6470;
+  --accent: #2f5bd8; --accent-fg: #ffffff; --p1: #2f5bd8; --p2: #c8402f; --goal: #d9a400; --warn: #b4540a; --well: #2a2d33;
+  --shadow: 0 8px 24px rgba(20, 24, 33, .18);
+  --display: "Silkscreen", "Courier New", monospace;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15171c; --panel: #1e2128; --raised: #262a32; --line: #353a45; --fg: #e6e8ec; --muted: #9aa1ad;
+  --accent: #6d8ff0; --accent-fg: #0e1014; --p1: #5b84f0; --p2: #e2604e; --goal: #f0c23a; --warn: #f0a04a; --well: #0b0c0f;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15171c; --panel: #1e2128; --raised: #262a32; --line: #353a45; --fg: #e6e8ec; --muted: #9aa1ad;
+  --accent: #6d8ff0; --accent-fg: #0e1014; --p1: #5b84f0; --p2: #e2604e; --goal: #f0c23a; --warn: #f0a04a; --well: #0b0c0f;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .5); color-scheme: dark }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 13px; }
+.app { box-sizing: border-box; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px; gap: 8px; }
+button, input, select { font: inherit; color: var(--fg); }
+input { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; }
+input[type=number] { width: 78px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* menu bar */
+.menubar { display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-size: 13px; padding: 0 10px 0 4px; white-space: nowrap; }
+.menu { position: relative; }
+.menu > button { background: none; border: 0; border-radius: 5px; padding: 4px 10px; cursor: default; }
+.menu > button:hover, .menu.open > button { background: var(--accent); color: var(--accent-fg); }
+.drop { position: absolute; top: calc(100% + 3px); left: 0; min-width: 230px; background: var(--raised); border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow); padding: 4px; z-index: 20; }
+.drop button { display: flex; width: 100%; justify-content: space-between; gap: 24px; background: none; border: 0; border-radius: 4px; padding: 5px 10px; text-align: left; cursor: default; }
+.drop button:hover:not(:disabled) { background: var(--accent); color: var(--accent-fg); }
+.drop button:disabled { color: var(--muted); opacity: .6; }
+.drop kbd { font-family: var(--mono); font-size: 11px; opacity: .7; }
+.drop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.doc { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); padding-right: 4px; }
+
+/* tool bar */
+.toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tbtn { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+.tbtn:hover:not(:disabled) { border-color: var(--accent); }
+.tbtn:disabled { opacity: .5; cursor: default; }
+.tbtn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
+.current { color: var(--muted); }
+.current b { color: var(--fg); font-weight: 600; }
+
+/* body */
+.work { display: grid; grid-template-columns: 228px minmax(0, 1fr) 260px; gap: 8px; min-height: 0; }
+/* the inspector: details of the selection on top, the legend and the checks always at the bottom */
+.side.props { display: flex; flex-direction: column; overflow: hidden; }
+.props .inspector { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: 12px; align-content: start; }
+.props .foot { flex: none; max-height: 55%; overflow: auto; display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.toolcard { display: grid; gap: 4px; background: var(--raised); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
+.toolcard b { font-weight: 600; }
+.owners button:disabled { opacity: .4; cursor: default; }
+.maprow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.maprow:last-child { border-bottom: 0; }
+.maprow .n { font-family: var(--mono); }
+.maprow .m { color: var(--muted); font-size: 12px; }
+.maprow .btns { display: flex; gap: 4px; }
+.files .maprow .tbtn { display: inline-block; width: auto; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; color: var(--fg); }
+.files .maprow .tbtn:hover:not(:disabled) { background: var(--raised); border-color: var(--accent); color: var(--fg); }
+.files .maprow .tbtn:disabled { opacity: .45; }
+.side { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 10px; display: grid; gap: 12px; align-content: start; overflow: auto; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.group { display: grid; gap: 6px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tool { display: grid; justify-items: center; gap: 2px; padding: 4px 2px; font-size: 10px; line-height: 1.1; text-align: center; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.tool canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+.tool:hover { border-color: var(--accent); }
+.tool.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tool small { color: var(--muted); font-family: var(--mono); font-size: 9px; }
+.owners { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.owners button, .faces button, .seg button { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 4px; cursor: pointer; }
+.owners button.on { color: #fff; border-color: transparent; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.seg button.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.faces { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 4px; }
+.faces button.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.owners button[data-o="0"].on { background: var(--muted); }
+.owners button[data-o="1"].on { background: var(--p1); }
+.owners button[data-o="2"].on { background: var(--p2); }
+/* the map is an artboard: it scrolls and zooms on its own, the panels beside it stay put */
+.stage { background: var(--well); border-radius: 7px; overflow: auto; display: flex; padding: 64px; min-height: 0; position: relative; overscroll-behavior: contain; }
+.stage.pan, .stage.pan #iso { cursor: grab; }
+.stage.panning, .stage.panning #iso { cursor: grabbing; }
+#iso { image-rendering: pixelated; touch-action: none; cursor: crosshair; display: block; }
+.layer { position: relative; margin: auto; flex: none; }
+#iso.cur-add { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M9 1v16M1 9h16' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M9 1v16M1 9h16' stroke='%23000'/%3E%3Cpath d='M18 14v8M14 18h8' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 14v8M14 18h8' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 9 9, crosshair; }
+#iso.cur-sub { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M9 1v16M1 9h16' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M9 1v16M1 9h16' stroke='%23000'/%3E%3Cpath d='M14 18h8' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M14 18h8' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 9 9, crosshair; }
+#iso.cur-move { cursor: move; }
+#ants { position: absolute; inset: 0; pointer-events: none; image-rendering: pixelated; }
+.field { display: grid; gap: 3px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.problems { font-size: 12px; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; line-height: 1.4; }
+.problems li { color: var(--warn); }
+.problems li.ok { color: var(--muted); }
+.legend { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; background: var(--c); }
+.goalline { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.45; }
+.goalline b { color: var(--fg); font-weight: 500; }
+.note { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.check { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+select { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; }
+.statusbar { display: flex; gap: 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); min-height: 1.5em; flex-wrap: wrap; }
+.statusbar #status { margin-left: auto; }
+
+/* save confirmation */
+.toast { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 50; background: var(--fg); color: var(--bg); border-radius: 8px; padding: 9px 16px; font-weight: 600; box-shadow: var(--shadow); }
+.toast.bad { background: var(--warn); color: #fff; }
+
+/* tooltip */
+.tip { position: fixed; z-index: 30; pointer-events: none; background: var(--raised); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 6px 9px; font-size: 12px; line-height: 1.45; max-width: 260px; }
+.tip b { font-weight: 600; }
+.tip .k { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+
+/* dialogs */
+.veil { position: fixed; inset: 0; background: rgba(10, 12, 16, .45); display: grid; place-items: center; z-index: 40; padding: 16px; }
+.dialog { background: var(--raised); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); width: min(520px, 100%); padding: 16px; display: grid; gap: 12px; }
+.dialog h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.dialog p { margin: 0; color: var(--muted); line-height: 1.45; }
+.files { border: 1px solid var(--line); border-radius: 6px; max-height: 320px; overflow: auto; }
+.files button { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+.files button:last-child { border-bottom: 0; }
+.files button:hover, .files button.sel { background: var(--accent); color: var(--accent-fg); }
+.files .n { font-family: var(--mono); }
+.files .m { opacity: .7; font-size: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 1050px) { .work { grid-template-columns: 200px minmax(0, 1fr); } .props { grid-column: 1 / -1; } }
+@media (max-width: 1050px) { .app { height: auto; } .stage { height: 70vh; } }
+@media (max-width: 680px) { .work { grid-template-columns: minmax(0, 1fr); } .grid4 { grid-template-columns: repeat(6, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="menubar" id="menubar">
+    <span class="brand">Arduwars Map Builder</span>
+    <div class="menu"><button type="button">File</button>
+      <div class="drop" hidden>
+        <button type="button" data-cmd="new">New map… <kbd>⌥N</kbd></button>
+        <button type="button" data-cmd="maps">Maps…</button>
+        <button type="button" data-cmd="open">Open a map file… <kbd>⌘O</kbd></button>
+        <hr>
+        <button type="button" data-cmd="save">Save <kbd>⌘S</kbd></button>
+        <button type="button" data-cmd="rename">Rename…</button>
+        <hr>
+        <button type="button" data-cmd="download">Download map file (.tmx) <kbd>⇧⌘S</kbd></button>
+        <button type="button" data-cmd="downloadAll">Download all maps (zip)</button>
+        <button type="button" data-cmd="copy">Copy as Tiled map</button>
+      </div>
+    </div>
+    <div class="menu"><button type="button">Edit</button>
+      <div class="drop" hidden>
+        <button type="button" data-cmd="undo">Undo <kbd>⌘Z</kbd></button>
+        <button type="button" data-cmd="redo">Redo <kbd>⇧⌘Z</kbd></button>
+        <hr>
+        <button type="button" data-cmd="mapSettings">Map settings…</button>
+        <hr>
+        <button type="button" data-cmd="rotCW">Rotate map clockwise <kbd>⌥]</kbd></button>
+        <button type="button" data-cmd="rotCCW">Rotate map counter-clockwise <kbd>⌥[</kbd></button>
+        <hr>
+        <button type="button" data-cmd="clearUnits">Remove all start units</button>
+      </div>
+    </div>
+    <div class="menu"><button type="button">View</button>
+      <div class="drop" hidden>
+        <button type="button" data-cmd="zoomIn">Zoom in <kbd>+</kbd></button>
+        <button type="button" data-cmd="zoomOut">Zoom out <kbd>−</kbd></button>
+        <button type="button" data-cmd="zoomFit">Fit to window <kbd>0</kbd></button>
+        <hr>
+        <button type="button" data-cmd="tips">Hide tile info on hover</button>
+      </div>
+    </div>
+    <span class="doc" id="docName"></span>
+  </nav>
+
+  <div class="work">
+    <aside class="side">
+      <div class="group"><span class="label">Edit</span><div class="grid4" id="markTools"></div></div>
+      <div class="group"><span class="label">Ground</span><div class="grid4" id="terrainTools"></div></div>
+      <div class="group"><span class="label">Landscape</span><div class="grid4" id="landTools"></div></div>
+      <div class="group"><span class="label">Buildings</span><div class="grid4" id="buildingTools"></div></div>
+      <div class="group"><span class="label" title="Looks only, no new rules">Scenery</span><div class="grid4" id="sceneryTools"></div></div>
+      <div class="group"><span class="label">Start units</span><div class="grid4" id="unitTools"></div></div>
+    </aside>
+
+    <div class="stage" id="stage"><div class="layer"><canvas id="iso"></canvas><canvas id="ants"></canvas></div></div>
+
+    <aside class="side props">
+      <div class="inspector">
+        <div class="group" id="insBrushRow" hidden><span class="label">Brush</span>
+          <label class="field"><span class="label">Size: <b id="brushSizeV"></b> tiles</span><input type="range" id="brushSize" min="1" max="8" step="0.5"></label>
+          <label class="field"><span class="label">Density: <b id="brushDensityV"></b></span><input type="range" id="brushDensity" min="1" max="10" step="1"></label>
+          <label class="check"><input type="checkbox" id="brushLone"> Single trees</label>
+          <label class="check"><input type="checkbox" id="brushTwo"> Pairs of trees</label>
+        </div>
+        <div class="group" id="insRemoveRow" hidden><span class="label">Erase</span>
+          <label class="check"><input type="checkbox" data-rm="b"> Buildings</label>
+          <label class="check"><input type="checkbox" data-rm="u"> Units</label>
+          <label class="check"><input type="checkbox" data-rm="s"> Scenery</label>
+          <label class="check" title="Forest, hill, mountain, road, grass and fields go back to plains"><input type="checkbox" data-rm="l"> Landscape</label>
+        </div>
+        <div class="group" id="insHead" hidden><span class="label" id="insLabel">Selection</span><div class="goalline" id="insName"></div></div>
+        <div class="group" id="insOwner" hidden><span class="label">Owner</span>
+          <div class="owners" id="owners">
+            <button type="button" data-o="0" title="Nobody owns it yet. Units cannot be neutral.">Neutral</button>
+            <button type="button" data-o="1" title="Player 1, on the left edge">Player 1</button>
+            <button type="button" data-o="2" title="Player 2, on the right edge. The Enemy in 1 PLAYER maps">Player 2</button>
+          </div>
+          <p class="note">Player 2 is the Enemy in 1 PLAYER maps.</p>
+        </div>
+        <div class="group" id="insFaceRow" hidden><span class="label">Facing</span>
+          <div class="faces" id="faces">
+            <button type="button" data-f="-1" title="Faces the enemy HQ when the mission starts">Auto</button>
+            <button type="button" data-f="0" title="Front right">↘</button>
+            <button type="button" data-f="1" title="Front left">↙</button>
+            <button type="button" data-f="2" title="Back left">↖</button>
+            <button type="button" data-f="3" title="Back right">↗</button>
+          </div>
+        </div>
+        <label class="check" id="insGoalRow" hidden><input type="checkbox" id="insGoal"> Goal building</label>
+        <label class="check" id="insEscortRow" hidden><input type="checkbox" id="insEscort"> Escort unit</label>
+        <div class="group" id="insReinfRow" hidden>
+          <label class="check"><input type="checkbox" id="insReinf"> Reinforcement</label>
+          <label class="field" id="insDayRow" hidden><span class="label">Arrives on day</span><input id="insDay" type="number" min="2" max="255"></label>
+        </div>
+        <div class="group" id="insSnapRow" hidden><span class="label">Placement</span>
+          <div class="seg" id="snapSeg">
+            <button type="button" data-snap="1" title="The piece's middle lands on the middle of a tile">Snap to tile</button>
+            <button type="button" data-snap="0" title="The piece lands where you click">Free</button>
+          </div>
+        </div>
+        <p class="note" id="insHint" hidden></p>
+      </div>
+      <div class="foot">
+        <div class="toolcard" id="insTool"><span class="label">About the tool</span><b id="insToolName"></b><p class="note" id="insToolText"></p>
+          <p class="note">Space-drag pans, ⌘-scroll zooms, right-click erases.</p></div>
+        <div class="group"><span class="label">Marks on the map</span>
+          <div class="legend">
+            <span style="--c: var(--p1)">Blue flag: Player 1 building or unit</span>
+            <span style="--c: var(--p2)">Red flag: Player 2 building or unit</span>
+            <span style="--c: var(--goal)">Yellow ring: the goal building or escort unit</span>
+            <span style="--c: var(--warn)">Orange cross: needs a fix, see Checks</span>
+          </div>
+        </div>
+        <div class="group"><span class="label">Checks</span><ul class="problems" id="problems"></ul></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="statusbar"><span id="readout"></span><span id="status">Loading</span></div>
+</div>
+
+<template id="mapTpl">
+  <div style="display: grid; gap: 14px">
+    <div class="row2">
+      <label class="field"><span class="label">Columns</span><input id="mapW" type="number" min="4" max="32" title="Left to right, at most 32"></label>
+      <label class="field"><span class="label">Rows</span><input id="mapH" type="number" min="4" max="32" title="Top to bottom, at most 32"></label>
+    </div>
+    <div class="group"><span class="label">Win condition</span>
+      <select id="goalType" title="What the player must do to win this mission">
+        <option value="HQ">Take the enemy HQ</option>
+        <option value="DESTROY">Destroy all enemies</option>
+        <option value="DAYS">Hold out until a day</option>
+        <option value="TAKE">Take the goal building</option>
+        <option value="ESCORT">Escort a unit to the goal building</option>
+      </select>
+      <label class="field" id="goalDaysRow"><span class="label">Hold until day</span><input id="goalDays" type="number" min="2" max="255"></label>
+      <label class="field" id="goalWordsRow"><span class="label" id="goalWordsLabel">Words</span><input id="goalWords" spellcheck="false" style="text-transform: uppercase"></label>
+      <div class="goalline" id="goalLine"></div>
+      <p class="note">The goal building and the escort unit are set in the inspector: select it, then tick the box.</p>
+    </div>
+    <div class="group"><span class="label">Start money</span>
+      <div class="row2">
+        <label class="field"><span class="label">Player 1</span><input id="money1" type="number" min="0" max="25500" step="100"></label>
+        <label class="field"><span class="label">Player 2 (Enemy)</span><input id="money2" type="number" min="0" max="25500" step="100"></label>
+      </div>
+    </div>
+  </div>
+</template>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="tip" id="tip" hidden></div>
+<div class="veil" id="veil" hidden><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<input type="file" id="fileIn" accept=".tmx" hidden>
+
+<script src="vendor/jszip.min.js"></script>
+<script>
+// ---- Game data (from tools/mapconv.py, tools/story.py and Rules.h) ----
+const TERRAIN = [
+  ['.', 'Plains', 15, 'Open ground'], ['g', 'Grass 1', 20, 'Plains with grass. Plays like plains'], ['t', 'Tree', 16, 'A lone tree. Counts as forest'], ['f', 'Forest', 17, 'Dense forest. Costs 1 more to leave, hides units'],
+  ['^', 'Hill', 18, 'Costs 1 more to leave'], ['M', 'Mountain', 19, 'Leaves at most 2 moves'], ['~', 'Water', 0, 'Sea, lake or river. Shores form by themselves. Water 1 tile wide becomes a river'],
+  ['=', 'Road', 25, 'Joins its neighbors by itself. Over water it becomes a bridge, next to a bridge a ramp'],
+  // decoration tiles (slots 50-53 of tiles.png): looks only, no new rules
+  ['T', 'Two trees', 50, 'Two small trees. Counts as forest'], ['F', 'Field', 51, 'Farm field, furrows along the columns. Plays like plains. Fields next to each other join up'],
+  ['E', 'Field 2', 52, 'Farm field, furrows along the rows. Plays like plains. Fields next to each other join up'], ['p', 'Grass 2', 53, 'A second grass tile, plains with your own grass details. Plays like plains'],
+];
+const GROUPS = [['terrainTools', '. ~'], ['landTools', '= f ^ M']];   // Grass (one random tool of g and p) is added to the scenery group first; trees (t, T) have no tool, old maps still show them   // palette groups: terrain characters in order, scenery pieces follow Field 2
+// Scenery pieces (slots 54-58 and 91-98 of tiles.png): free objects placed at any pixel, no rules. [name, hint]. Stored as [kind, x, y] in the .tmx object space of buildings.
+const SCENERY = [['Barn', 'A barn. Click to place it anywhere on land, drag to move it. Looks only'], ['Ruin 1', 'A ruin. Click to place it anywhere on land, drag to move it. Looks only'],
+  ['Ruin 2', 'A ruin. Click to place it anywhere on land, drag to move it. Looks only'], ['Ruin 3', 'A ruin. Click to place it anywhere on land, drag to move it. Looks only'],
+  ['Buoy', 'A buoy. Click to place it anywhere on open sea, not next to land. Looks only'],
+  // trees (5-10) have no button of their own: the Trees brush scatters them. Fields are pieces too (they do not join up, snap to the tile middle lines them up)
+  ['Tree 1', 'A tree'], ['Tree 2', 'A tree'], ['Tree 3', 'A small tree'], ['Tree 4', 'A big tree'], ['Two trees 1', 'Two trees'], ['Two trees 2', 'Two trees'],
+  ['Field', 'A farm field, furrows along the columns. Click to place it, drag to move it. Looks only. Fields next to each other line up when they snap to the tile'],
+  ['Field 2', 'A farm field, furrows along the rows. Click to place it, drag to move it. Looks only. Fields next to each other line up when they snap to the tile'],
+  // tufts of grass (13-18, the user's art) belong to the Grass brush, no button of their own
+  ['Tuft 1', 'A tuft of grass'], ['Tuft 2', 'A tuft of grass'], ['Tuft 3', 'A tuft of grass'], ['Tuft 4', 'A tuft of grass'], ['Tuft 5', 'A tuft of grass'], ['Tuft 6', 'A tuft of grass']];
+const FLAT = new Set([11, 12]);   // the fields: drawn after the terrain of the next diagonal (tools/mapconv.py has to do the same)
+const BUOY = 4, TREES = [5, 10], TUFTS = [13, 18];   // TREES: the first and last kind of the tree variants
+const PIECE_SLOT = [54, 55, 56, 57, 58, 91, 92, 93, 94, 95, 96, 97, 98, 110, 111, 112, 113, 114, 115];   // slot of tiles.png of each scenery kind (gid = slot + 1)
+const brush = { size: 2.5, density: 5, lone: true, two: true };   // the Trees brush: radius in tiles, trees per stamp, which variants
+const BUILDINGS = [ // name, tile in buildings.png, hint
+  ['HQ', 0, 'One per side at most. Take it to win'], ['CITY', 1, 'Pays money every day'], ['WORKSHOP', 2, 'Builds land units'], ['AIRPORT', 3, 'Builds aircraft'],
+  ['SHIPYARD', 4, 'Builds ships. Stands on the coast: a water tile with land on one side'], ['LAB', 6, 'Lifts the fog when held'], ['POWERPLANT', 9, 'Counts as a city in the game'],
+];
+const UNITS = 'SOLDIER MECH SPECOPS SCOUT ASSIST TANK BIGTANK ARTILLERY ROCKET MISSILES HELI FIGHTER BOMBER AIRLIFT CRUISER BATTLESHIP'.split(' ');   // the game's order (Match.h): 13 is the AIRLIFT, 14 and 15 are the ships
+const FACE_COL = [0, 2, 3, 1];   // facing 0 front-right, 1 front-left, 2 back-left, 3 back-right -> column of units.png (front-right, back-right, front-left, back-left)
+const faceOf = u => Number.isInteger(u[6]) && u[6] >= 0 && u[6] <= 3 ? u[6] : -1;   // -1: it faces the enemy HQ
+const unitSrc = u => { const f = faceOf(u); return f < 0 ? [0, u[1] === 2] : [FACE_COL[f], false]; };   // [column, mirrored]
+const PRICE = [10, 30, 50, 40, 50, 60, 120, 60, 100, 150, 90, 150, 220, 80, 120, 200]; // hundreds (Rules.h unitPrice)
+const SHIP = new Set([14, 15]);
+const OLD_UNIT = { CRUISER: 'AIRLIFT', BATTLESHIP: 'CRUISER', TRANSPORT: 'BATTLESHIP' };   // maps saved in a browser before the fix called kinds 13, 14, 15 Cruiser, Battleship, Transport
+const OWNER = ['', 'player1', 'player2'];
+const SIDE = ['neutral', 'Player 1', 'Player 2'];   // in 1 PLAYER maps player 2 is the Enemy
+const NAMES = { '.': 'Plains', g: 'Grass', t: 'Tree', f: 'Forest', '^': 'Hill', M: 'Mountain', '~': 'Water', '=': 'Road', b: 'Bridge' };
+for (const [ch, name] of TERRAIN) NAMES[ch] = name;
+const WET = ch => ch === '~' || ch === 'b';   // water: sea, lake, river, a bridge over it
+const DECOR = { T: 50, F: 51, E: 52, p: 53 };   // terrain char -> slot of tiles.png
+// Python's round (half to even), the baker's: tools/mapconv.py rounds the pieces' picture places and diagonals with it
+const pyRound = x => { const f = Math.floor(x), d = x - f; return d < .5 ? f : d > .5 ? f + 1 : f % 2 === 0 ? f : f + 1; };
+const num = v => String(Math.round(v * 100) / 100);
+// A piece p = [kind, x, y] (x, y as a building's object: centred on tile (c, r) is 24c+24, 24r+24). Canvas coordinates as the baker places it.
+const pieceXY = (m, p) => [pyRound(p[1] - p[2] + 24 * m.h - 24), pyRound((p[1] + p[2]) / 2 - 24) + PAD - 16];   // picture left and top on the canvas
+const anchorOf = (m, p) => [p[1] - p[2] + 24 * m.h, (p[1] + p[2]) / 2 + 28];   // where it stands on the ground, canvas coordinates: the middle of its tile's diamond
+const pieceCell = p => [Math.floor((p[1] - 12) / 24), Math.floor((p[2] - 12) / 24)];   // its tile: the one its centre stands on
+const pieceDiag = (m, p) => Math.min(Math.max(pyRound((p[1] + p[2]) / 24 - 2), 0), m.w + m.h - 2);   // drawn after the buildings of this diagonal
+function pieceOk(m, p, g, tiles) {   // barns and ruins stand on land, a buoy on open sea (a plain sea tile)
+  const [c, r] = pieceCell(p);
+  if (c < 0 || r < 0 || c >= m.w || r >= m.h) return false;
+  return p[0] === BUOY ? g[r][c] === '~' && tiles[r * m.w + c] === 0 : !WET(g[r][c]);
+}
+const nice = s => s === 'POWERPLANT' ? 'Power plant' : s === 'HQ' ? 'HQ' : s === 'SPECOPS' ? 'Spec ops' : s === 'BIGTANK' ? 'Big tank' : s[0] + s.slice(1).toLowerCase();
+const PAD = 24; // room above the map for tall buildings
+
+// ---- State ----
+let maps = {};            // saved maps: name -> map
+let cur = null;           // the open map (a working copy)
+let tool = { kind: 'terrain', v: '.' };
+let owner = 1, zoom = 0, tips = true;
+const undoStack = [], redoStack = [];
+let dirty = false;
+let selPiece = null;      // index of the scenery piece the arrow keys nudge
+let osel = new Set();     // the selected objects (Lasso, Move): 'b:c,r' a building, 'u:c,r' a unit, 's:i' a scenery piece. The tile selection is `sel` below
+let toolReinf = 0, snapPieces = true, toolFace = -1;   // tool options the inspector remembers: new Player 2 units arrive on this day (0: at the start), scenery snaps to tile middles
+const $ = id => document.getElementById(id);
+// units: [kind, owner, c, r, escort, day]. day: a reinforcement that arrives on that day (Player 2 only)
+
+function blankMap(name, w, h) {
+  return { name, w, h, unitsV: 2, grid: Array.from({ length: h }, () => '.'.repeat(w)).join('\n'), buildings: [], units: [], scenery: [], money: [1000, 1000], goal: { type: 'HQ', days: 8, words: '' } };
+}
+const rows = m => m.grid.split('\n');
+const at = (g, c, r) => (r >= 0 && r < g.length && c >= 0 && c < g[0].length) ? g[r][c] : null;
+const clone = m => JSON.parse(JSON.stringify(m));
+const cleanName = s => s.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+
+// ---- Auto tiling, as experiments/story-maps/maps.py ----
+// Water tiles of 1 tile wide water, as experiments/water/rivers.py: per side [its bit, the land edge's corners (8 top 4 right 2 bottom 1 left), column step, row step]
+const WATER_SIDES = [[8, 12, 0, -1], [4, 6, 1, 0], [2, 3, 0, 1], [1, 9, -1, 0]];
+const MOUTHS = [3, 6, 9, 12, 7, 11, 13, 14].flatMap(m => {
+  const own = WATER_SIDES.filter(([, e]) => (e & m) === e).reduce((a, [b]) => a | b, 0);
+  return Array.from({ length: 15 }, (_, i) => i + 1).filter(o => !(o & ~own)).map(o => [m, o]);
+});
+function tileIds(m) {
+  const g = rows(m), w = m.w, h = m.h, out = [];
+  const land = (c, r) => { const t = at(g, c, r); return t !== null && !WET(t); };
+  const inMap = (c, r) => c >= 0 && c < w && r >= 0 && r < h;
+  const road = (c, r) => { const t = at(g, c, r); return t === '=' || t === 'b'; };
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const ch = g[r][c];
+    if (WET(ch)) {
+      const corner = (i, j) => land(i - 1, j - 1) || land(i, j - 1) || land(i - 1, j) || land(i, j);
+      const t = 8 * corner(c, r) + 4 * corner(c + 1, r) + 2 * corner(c + 1, r + 1) + corner(c, r + 1);
+      const wet = (i, j) => inMap(i, j) && WET(g[j][i]);
+      let o = 0;   // bit of each side with water behind it (roads' bits: NE 8, SE 4, SW 2, NW 1)
+      if (t === 15) {   // a river tile (slots 59-74 by its open sides), past the map's edge only straight through
+        for (const [b, , i, j] of WATER_SIDES) if (wet(c + i, r + j)) o |= b;
+        for (const [b, , i, j] of WATER_SIDES) if (!inMap(c + i, r + j) && (o & { 8: 2, 2: 8, 4: 1, 1: 4 }[b])) o |= b;
+        out.push(59 + o);
+      } else {   // a shore tile whose land side has water behind it is a mouth (slots 75-90)
+        for (const [b, e, i, j] of WATER_SIDES) if ((e & t) === e && wet(c + i, r + j)) o |= b;
+        out.push(o ? 75 + MOUTHS.findIndex(([m, q]) => m === t && q === o) : t);
+      }
+    } else if (ch === '=') {
+      // a road next to a bridge that runs its way is a ramp: 36/37 bridge after/before it along the columns, 38/39 along the rows
+      const ramp = landBridge(g, c, r) ? null : [[c + 1, r, 36], [c - 1, r, 37], [c, r + 1, 38], [c, r - 1, 39]]
+        .find(([i, j]) => at(g, i, j) === 'b');
+      if (ramp) { out.push(ramp[2]); continue; }
+      const nb = [[c, r - 1, 8], [c + 1, r, 4], [c, r + 1, 2], [c - 1, r, 1]];
+      let n = 0;
+      for (const [i, j, bit] of nb) if (road(i, j)) n |= bit;
+      // off the map: only where the road goes straight through to the edge
+      const opp = { 8: 2, 2: 8, 4: 1, 1: 4 };
+      for (const [i, j, bit] of nb) if (!inMap(i, j) && (n & opp[bit])) n |= bit;
+      out.push(20 + (n || 15));
+    } else out.push(DECOR[ch] ?? { '.': 15, g: 20, t: 16, f: 17, '^': 18, M: 19 }[ch] ?? 15);
+  }
+  return { tiles: out };
+}
+// a bridge runs along the columns (tile 7) when the road beside it is left or right, else along the rows (tile 8)
+// A shipyard stands on a coast tile (water with land on one side). As tools/mapconv.py shipyardPlace: the building moves two
+// thirds of the way toward the land vertices and is mirrored when the land is on the right, so the crane faces the water.
+// Shore tile bits: 8 top, 4 right, 2 bottom, 1 left vertex is land. Returns [dx, dy, mirrored] or null.
+function shipyardPlace(m, c, r, tiles) {
+  if (!WET(at(rows(m), c, r))) return null;
+  const t = (tiles || tileIds(m).tiles)[r * m.w + c];
+  if (t < 1 || t > 14) return null;
+  const pts = [[0, -12, 8], [24, 0, 4], [0, 12, 2], [-24, 0, 1]].filter(p => t & p[2]);
+  const ax = pts.reduce((a, p) => a + p[0], 0) / pts.length, ay = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  return [Math.round(ax * 2 / 3), Math.round(ay * 2 / 3), ax > 0];
+}
+function bridgeTile(g, c, r) {
+  const road = (i, j) => { const t = at(g, i, j); return t === '=' || t === 'b' || (t === null && j === r); };
+  return (road(c - 1, r) || road(c + 1, r)) ? 7 : 8;
+}
+// Bridge pieces over water where the road turns or branches (a corner, a T junction or the crossing): slots 101-109 by the sides that lead on
+// (NE 8, SE 4, SW 2, NW 1), the normal road tile of those sides raised like a deck (experiments/water/bridgeland.py). A straight bridge is slot 47 or 48 (bridgeTile).
+const BRIDGE_JOINTS = [3, 6, 9, 12, 7, 11, 13, 14, 15];
+function jointSlot(g, c, r) {
+  const road = (i, j) => { const t = at(g, i, j); return t === '=' || t === 'b'; };
+  const i = BRIDGE_JOINTS.indexOf(8 * road(c, r - 1) + 4 * road(c + 1, r) + 2 * road(c, r + 1) + road(c - 1, r));
+  return at(g, c, r) === 'b' && i >= 0 ? 101 + i : 0;
+}
+// a road tile with a bridge on both sides along one line is a bridge on land too, with pillars (slots 99 along the columns, 100 along the rows): 7, 8 or 0
+function landBridge(g, c, r) {
+  if (at(g, c, r) !== '=') return 0;
+  const b = (i, j) => at(g, i, j) === 'b';
+  return b(c - 1, r) && b(c + 1, r) ? 7 : b(c, r - 1) && b(c, r + 1) ? 8 : 0;
+}
+
+// ---- Tiled map file, as maps.py writes it ----
+function toTmx(m) {
+  const g = rows(m), { tiles } = tileIds(m);
+  const objs = []; let id = 1;
+  for (const b of m.buildings) {
+    const [kind, own, c, r, goal] = b;
+    const gid = 41 + (kind === 'HQ' && own === 2 ? 5 : BUILDINGS.find(x => x[0] === kind)[1]);
+    objs.push(`  <object id="${id++}"${goal ? ' name="GOAL"' : ''} gid="${gid}" type="${OWNER[own]}" x="${24 * c + 24}" y="${24 * r + 24}" width="48" height="64"/>`);
+  }
+  for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) if (g[r][c] === 'b')
+    objs.push(`  <object id="${id++}" gid="${jointSlot(g, c, r) ? jointSlot(g, c, r) + 1 : 41 + bridgeTile(g, c, r)}" x="${24 * c + 24}" y="${24 * r + 24}" width="48" height="64"/>`);
+  for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) if (landBridge(g, c, r))
+    objs.push(`  <object id="${id++}" gid="${93 + landBridge(g, c, r)}" x="${24 * c + 24}" y="${24 * r + 24}" width="48" height="64"/>`);   // slot 99 + (axis 8 ? 1 : 0), gid = slot + 1
+  const scenery = (m.scenery || []).map(([k, x, y]) => `  <object id="${id++}" gid="${PIECE_SLOT[k] + 1}" x="${num(x)}" y="${num(y)}" width="48" height="64"/>`);   // slot 54 + k of tiles.png, gid = slot + 1
+  const units = [...m.units].sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0)).map(([k, own, c, r, escort, day, face]) => {   // the escort unit goes first
+    const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
+    return `  <object id="${id++}"${escort ? ' name="ESCORT"' : ''} gid="${60 + 4 * UNITS.indexOf(k)}" type="${OWNER[own]}" x="${24 * c + 18}" y="${24 * r + 18}" width="24" height="24"` +
+      (props.length ? `>\n   <properties>\n${props.map(p => '    ' + p).join('\n')}\n   </properties>\n  </object>` : '/>');
+  });
+  const csv = Array.from({ length: m.h }, (_, r) => tiles.slice(r * m.w, (r + 1) * m.w).map(t => t + 1).join(',')).join(',\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="${m.w}" height="${m.h}" tilewidth="48" tileheight="24" infinite="0" nextlayerid="5" nextobjectid="${id}">
+ <properties>
+  <property name="money1" type="int" value="${m.money[0]}"/>
+  <property name="money2" type="int" value="${m.money[1]}"/>
+  <property name="goal" value="${goalOf(m).line.slice(5)}"/>
+ </properties>
+ <tileset firstgid="1" source="../tiles.tsx"/>
+ <tileset firstgid="60" source="../units.tsx"/>
+ <layer id="1" name="Terrain" width="${m.w}" height="${m.h}">
+  <data encoding="csv">
+${csv}
+</data>
+ </layer>
+ <objectgroup id="2" name="Buildings">
+${objs.join('\n')}
+ </objectgroup>${scenery.length ? `
+ <objectgroup id="4" name="Scenery">
+${scenery.join('\n')}
+ </objectgroup>` : ''}
+ <objectgroup id="3" name="units">
+${units.join('\n')}
+ </objectgroup>
+</map>
+`;
+}
+function fromTmx(text, name) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  const map = doc.querySelector('map'); if (!map) throw new Error('This file is not a Tiled map.');
+  const w = +map.getAttribute('width'), h = +map.getAttribute('height');
+  if (!(w > 0 && h > 0 && w <= 32 && h <= 32)) throw new Error('The map must be between 1x1 and 32x32.');
+  const first = {};
+  doc.querySelectorAll('tileset').forEach(t => first[(t.getAttribute('source') || '').split('/').pop()] = +t.getAttribute('firstgid'));
+  // one sheet tiles.tsx (terrain 1-40, buildings 41-50), or the older terrain.tsx and buildings.tsx
+  const tf = first['tiles.tsx'] ?? first['terrain.tsx'] ?? 1, bf = first['tiles.tsx'] ? first['tiles.tsx'] + 40 : first['buildings.tsx'] ?? 41, uf = first['units.tsx'] ?? 60;
+  const ids = doc.querySelector('layer data').textContent.split(',').map(s => +s.trim() - tf);
+  const g = Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, c) => {
+    const t = ids[r * w + c];
+    return t < 15 || (t >= 59 && t <= 90) ? '~' : Object.keys(DECOR).find(k => DECOR[k] === t) || (t === 16 ? 't' : t === 17 ? 'f' : t === 18 ? '^' : t === 19 ? 'M' : t === 20 ? 'g' : (t >= 21 && t <= 39) ? '=' : '.');
+  }));
+  const m = blankMap(name, w, h);
+  doc.querySelectorAll('property').forEach(p => {
+    if (p.getAttribute('name') === 'money1') m.money[0] = +p.getAttribute('value');
+    if (p.getAttribute('name') === 'money2') m.money[1] = +p.getAttribute('value');
+    if (p.getAttribute('name') === 'goal') m.goal = parseGoal(p.getAttribute('value') || 'HQ');
+  });
+  doc.querySelectorAll('objectgroup').forEach(grp => {
+    const isUnits = grp.getAttribute('name') === 'units', isScenery = grp.getAttribute('name') === 'Scenery';
+    grp.querySelectorAll('object').forEach(o => {
+      const x = +o.getAttribute('x'), y = +o.getAttribute('y'), own = Math.max(0, OWNER.indexOf(o.getAttribute('type') || o.getAttribute('class') || ''));
+      if (isScenery) { const k = PIECE_SLOT.indexOf(+o.getAttribute('gid') - tf); if (k >= 0) m.scenery.push([k, x, y]); return; }
+      if (isUnits) {
+        const k = Math.floor((+o.getAttribute('gid') - uf) / 4);
+        const esc = o.getAttribute('name') === 'ESCORT' ? 1 : 0, day = +(o.querySelector('property[name="day"]')?.getAttribute('value') || 0);
+        const fp = o.querySelector('property[name="facing"]'), face = fp ? +fp.getAttribute('value') : -1;
+        if (UNITS[k]) m.units.push([UNITS[k], own || 1, Math.floor(x / 24), Math.floor(y / 24), ...(day || face >= 0 ? [esc, day, face] : esc ? [1] : [])]);
+        return;
+      }
+      const k = +o.getAttribute('gid') - bf, c = Math.floor((x - 12) / 24), r = Math.floor((y - 12) / 24);
+      if (k === 7 || k === 8 || (k >= 61 && k <= 69)) { if (g[r]) g[r][c] = 'b'; return; }   // a bridge, straight or a joint (slots 101-109)
+      if (k === 59 || k === 60) return;   // a bridge on land: the road under it brings it back (landBridge)
+      const b = k === 5 ? 'HQ' : (BUILDINGS.find(x => x[1] === k) || [])[0];
+      if (b) m.buildings.push(o.getAttribute('name') === 'GOAL' ? [b, own, c, r, 1] : [b, own, c, r]);
+    });
+  });
+  m.grid = g.map(row => row.join('')).join('\n');
+  return m;
+}
+
+// ---- Art ----
+const art = {};
+function loadImg(k, src) { return new Promise(res => { const i = new Image(); i.onload = () => { art[k] = i; res(); }; i.onerror = res; i.src = src; }); }
+// tiles.png: the game's one sheet, 5 slots of 48x64 a row, bottom aligned. 0-39 terrain, 40-48 buildings and bridges, 49 the power plant
+const artReady = Promise.all([loadImg('tiles', 'tiles.png'), loadImg('units', 'units.png')]);
+const slot = i => [(i % 5) * 48, Math.floor(i / 5) * 64];
+function drawTerrain(ctx, t, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(t), 48, 64, x, y - 16, 48, 64); }
+function drawBuilding(ctx, k, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(40 + k), 48, 64, x, y, 48, 64); }
+function drawPiece(ctx, k, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(PIECE_SLOT[k]), 48, 64, x, y, 48, 64); }
+function drawUnit(ctx, k, flip, x, y, s = 24, col = 0) {
+  if (!art.units) return;
+  ctx.save();
+  if (flip) { ctx.translate(x + s, y); ctx.scale(-1, 1); x = 0; y = 0; }
+  ctx.drawImage(art.units, col * 24, k * 24, 24, 24, x, y, s, s);
+  ctx.restore();
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---- The map, as the game draws it ----
+const iso = $('iso'), ictx = iso.getContext('2d');
+function isoPos(m, c, r) { return [(c - r) * 24 + (m.h - 1) * 24, (c + r) * 12 + PAD]; }
+function flag(ctx, x, y, color) { // a small pennant at the left of the tile: who owns the building
+  ctx.fillStyle = '#000'; ctx.fillRect(x + 7, y + 19, 3, 16);
+  ctx.fillStyle = '#fff'; ctx.fillRect(x + 8, y + 20, 1, 14);
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(x + 9, y + 19); ctx.lineTo(x + 19, y + 23); ctx.lineTo(x + 9, y + 27); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + 9, y + 20); ctx.lineTo(x + 17, y + 23); ctx.lineTo(x + 9, y + 26); ctx.fill();
+}
+function unitFlag(ctx, x, y, color) { // a small pennant at the unit's top left: whose unit it is
+  ctx.fillStyle = '#000'; ctx.fillRect(x, y, 2, 10);
+  ctx.beginPath(); ctx.moveTo(x + 2, y - 1); ctx.lineTo(x + 9, y + 2.5); ctx.lineTo(x + 2, y + 6); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + 2, y); ctx.lineTo(x + 7.5, y + 2.5); ctx.lineTo(x + 2, y + 5); ctx.fill();
+}
+function drawIso() {
+  const m = cur; if (!m) return;
+  iso.width = (m.w + m.h) * 24; iso.height = (m.w + m.h) * 12 + 24 + PAD;
+  ictx.imageSmoothingEnabled = false;
+  ictx.fillStyle = '#000'; ictx.fillRect(0, 0, iso.width, iso.height);
+  const g = rows(m), { tiles } = tileIds(m);
+  const pieces = m.scenery.map(p => [pieceDiag(m, p), p[1] + p[2], p]).sort((a, b) => a[1] - b[1]);   // back to front, as the baker stamps them
+  const p1 = css('--p1'), p2 = css('--p2'), goal = css('--goal'), warn = css('--warn');
+  for (let s = 0; s < m.w + m.h - 1; s++) {
+    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h) { const [x, y] = isoPos(m, c, r); drawTerrain(ictx, tiles[r * m.w + c], x, y); } }
+    for (const [d, , p] of pieces) if (FLAT.has(p[0]) && Math.min(d + 1, m.w + m.h - 2) === s) drawPiece(ictx, p[0], ...pieceXY(m, p));   // flat pieces lie on the ground: after the tiles around them, so no tile in front cuts them
+    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && g[r][c] === 'b') { const [x, y] = isoPos(m, c, r); drawBuilding(ictx, jointSlot(g, c, r) ? jointSlot(g, c, r) - 40 : bridgeTile(g, c, r), x, y - 16); } }
+    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && landBridge(g, c, r)) { const [x, y] = isoPos(m, c, r); drawBuilding(ictx, landBridge(g, c, r) === 7 ? 59 : 60, x, y - 16); } }
+    for (const [k, own, c, r, isGoal] of m.buildings) if (c + r === s) {
+      const [x, y] = isoPos(m, c, r);
+      if (isGoal) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.moveTo(x + 24, y + 15); ictx.lineTo(x + 48, y + 27); ictx.lineTo(x + 24, y + 39); ictx.lineTo(x, y + 27); ictx.closePath(); ictx.stroke(); }
+      const yard = k === 'SHIPYARD' && shipyardPlace(m, c, r, tiles);
+      if (yard) { ictx.save(); if (yard[2]) { ictx.translate(2 * (x + yard[0]) + 48, 0); ictx.scale(-1, 1); } drawBuilding(ictx, 4, x + yard[0], y - 16 + yard[1]); ictx.restore(); }
+      else drawBuilding(ictx, k === 'HQ' && own === 2 ? 5 : BUILDINGS.find(b => b[0] === k)[1], x, y - 16);
+      if (own) flag(ictx, x, y, own === 1 ? p1 : p2);
+    }
+    for (const [d, , p] of pieces) if (d === s && !FLAT.has(p[0])) drawPiece(ictx, p[0], ...pieceXY(m, p));
+    for (const u of m.units) if (u[2] + u[3] === s) { const [k, own, c, r, esc, day] = u, [x, y] = isoPos(m, c, r), [ucol, uflip] = unitSrc(u);
+      if (esc) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.ellipse(x + 24, y + 30, 14, 7, 0, 0, 7); ictx.stroke(); }
+      drawUnit(ictx, UNITS.indexOf(k), uflip, x + 12, y + 10, 24, ucol); unitFlag(ictx, x + 10, y + 12, own === 1 ? p1 : p2);
+      if (day) {   // a reinforcement: its day in a red tag at the unit's top right
+        const t = 'D' + day; ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText(t).width) + 4;
+        ictx.fillStyle = '#000'; ictx.fillRect(x + 31, y + 7, w + 2, 11);
+        ictx.fillStyle = p2; ictx.fillRect(x + 32, y + 8, w, 9);
+        ictx.fillStyle = '#fff'; ictx.textBaseline = 'alphabetic'; ictx.fillText(t, x + 34, y + 15);
+      } }
+  }
+  ictx.strokeStyle = warn; ictx.lineWidth = 2;
+  for (const p of m.scenery) if (!pieceOk(m, p, g, tiles)) { const [x, y] = anchorOf(m, p); ictx.beginPath(); ictx.moveTo(x - 6, y - 5); ictx.lineTo(x + 6, y + 5); ictx.moveTo(x + 6, y - 5); ictx.lineTo(x - 6, y + 5); ictx.stroke(); }
+  applyZoom();
+}
+function fitZoom() {
+  const st = $('stage');
+  return Math.max(.5, Math.min(4, Math.floor(Math.min((st.clientWidth - 128) / iso.width, (st.clientHeight - 128) / iso.height) * 4) / 4 || 1));
+}
+// pan: hold Space and drag, or drag with the middle mouse button. Zoom: pinch, or Cmd/Ctrl + scroll, around the pointer.
+{
+  const st = $('stage');
+  let space = false, pan = null;
+  addEventListener('keydown', e => { if (e.key === ' ' && document.activeElement?.tagName !== 'INPUT' && $('veil').hidden) { e.preventDefault(); space = true; st.classList.add('pan'); } });
+  addEventListener('keyup', e => { if (e.key === ' ') { space = false; st.classList.remove('pan'); } });
+  st.addEventListener('pointerdown', e => {
+    if (!(space || e.button === 1)) return;
+    e.preventDefault(); e.stopPropagation();
+    pan = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; st.setPointerCapture(e.pointerId); st.classList.add('panning');
+  }, true);
+  st.addEventListener('pointermove', e => { if (pan) { st.scrollLeft = pan[2] - (e.clientX - pan[0]); st.scrollTop = pan[3] - (e.clientY - pan[1]); } });
+  st.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); // no browser autoscroll on middle click
+  const end = () => { pan = null; st.classList.remove('panning'); };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  st.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    const z0 = zoom || fitZoom(), z1 = Math.min(8, Math.max(.5, z0 * Math.exp(-e.deltaY * .01)));
+    const b = iso.getBoundingClientRect(), ax = (e.clientX - b.left) / z0, ay = (e.clientY - b.top) / z0;
+    zoom = z1; applyZoom();
+    const b2 = iso.getBoundingClientRect();
+    st.scrollLeft += b2.left + ax * z1 - e.clientX; st.scrollTop += b2.top + ay * z1 - e.clientY;
+  }, { passive: false });
+}
+function applyZoom() {
+  const z = zoom || fitZoom(), a = $('ants');
+  iso.style.width = a.style.width = iso.width * z + 'px'; iso.style.height = a.style.height = iso.height * z + 'px';
+  if (a.width !== iso.width || a.height !== iso.height) { a.width = iso.width; a.height = iso.height; }
+  drawAnts();
+}
+window.addEventListener('resize', () => { if (!zoom) applyZoom(); });
+
+// ---- Editing ----
+function snapshot() { undoStack.push(JSON.stringify(cur)); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; }
+function setCell(c, r, ch) {
+  const g = rows(cur);
+  if (g[r][c] === ch) return false;
+  g[r] = g[r].slice(0, c) + ch + g[r].slice(c + 1);
+  cur.grid = g.join('\n');
+  return true;
+}
+function erase(c, r, pi = -1, cats = 'bus') {   // cats: which kinds may go (b buildings, u units, s scenery)
+  if (cats.includes('s') && pi >= 0 && cur.scenery[pi]) { cur.scenery.splice(pi, 1); selPiece = null; osel = new Set(); return true; }
+  const ui = cats.includes('u') ? cur.units.findIndex(u => u[2] === c && u[3] === r) : -1;
+  if (ui >= 0) { cur.units.splice(ui, 1); return true; }
+  const bi = cats.includes('b') ? cur.buildings.findIndex(b => b[2] === c && b[3] === r) : -1;
+  if (bi >= 0) { cur.buildings.splice(bi, 1); return true; }
+  return clearGround(c, r, cats);
+}
+const CLEARABLE = 'tTf^M=gpFEb';   // the landscape, grass and field tiles the eraser takes back to plains (a bridge back to water)
+function clearGround(c, r, cats) {
+  if (!cats.includes('l')) return false;
+  const ch = at(rows(cur), c, r);
+  return CLEARABLE.includes(ch) && ch !== null && setCell(c, r, ch === 'b' ? '~' : '.');
+}
+function eraseSel() {   // removes the selection: the selected objects (Lasso, Move), or everything on top of the ground of the selected tiles. True when something went
+  const it = selItems(), any = it.b.length + it.u.length + it.s.length > 0;
+  const cells = !osel.size && sel ? cellsOf(sel).filter(([c, r]) => CLEARABLE.includes(at(rows(cur), c, r))) : [];
+  if (!any && !cells.length) return false;
+  snapshot();
+  cur.units = cur.units.filter(u => !it.u.includes(u)); cur.buildings = cur.buildings.filter(b => !it.b.includes(b)); cur.scenery = cur.scenery.filter((_, i) => !it.s.includes(i));
+  for (const [c, r] of cells) clearGround(c, r, 'l');
+  osel = new Set(); selPiece = null; changed(); return true;
+}
+function apply(c, r, first, right, pi) {
+  if (c < 0 || r < 0 || c >= cur.w || r >= cur.h) return false;
+  if (right || (tool.kind === 'mark' && tool.v === 'erase')) return erase(c, r, pi, right ? 'bus' : removeCats());
+  const bi = cur.buildings.findIndex(b => b[2] === c && b[3] === r);
+  const ui = cur.units.findIndex(u => u[2] === c && u[3] === r);
+  if (tool.kind === 'terrain') {
+    const here = at(rows(cur), c, r);
+    // water keeps its place: only plains (land again) and road (a bridge) change it
+    const tv = tool.v;
+    if (WET(here) && !['.', '=', '~'].includes(tv)) { if (first) say(`${NAMES[tv]} cannot go on water. Paint plains first.`); return false; }
+    const ch = tv === '=' && WET(here) ? 'b' : tv; // a road over water is a bridge
+    const changed = setCell(c, r, ch);
+    const n = cur.scenery.length;   // a piece on this tile that no longer fits the ground goes: barns and ruins on water, a buoy on land
+    cur.scenery = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return pc !== c || pr !== r || (p[0] === BUOY ? ch === '~' : !WET(ch)); });
+    if (cur.scenery.length !== n) { selPiece = null; return true; }
+    if (WET(ch) && bi >= 0 && cur.buildings[bi][0] !== 'SHIPYARD') { cur.buildings.splice(bi, 1); return true; }
+    if (!WET(ch) && bi >= 0 && cur.buildings[bi][0] === 'SHIPYARD') { cur.buildings.splice(bi, 1); return true; }
+    return changed;
+  }
+  if (!first) return false;
+  if (tool.kind === 'building') {
+    if (tool.v === 'SHIPYARD' && !shipyardPlace(cur, c, r)) { say('A shipyard stands on the coast: a water tile with land on one side.'); return false; }
+    if (tool.v !== 'SHIPYARD' && WET(at(rows(cur), c, r))) { say('Buildings cannot stand on water. Paint plains first.'); return false; }
+    if (tool.v !== 'SHIPYARD' && ['t', 'f', '^', 'M', 'T'].includes(at(rows(cur), c, r))) setCell(c, r, '.'); // a building clears trees, hills and mountains under it
+    if (tool.v === 'HQ' && owner) cur.buildings = cur.buildings.filter(b => !(b[0] === 'HQ' && b[1] === owner));
+    const i = cur.buildings.findIndex(b => b[2] === c && b[3] === r);
+    const nb = (i >= 0 && cur.buildings[i][4]) ? [tool.v, owner, c, r, 1] : [tool.v, owner, c, r];
+    if (i >= 0) cur.buildings[i] = nb; else cur.buildings.push(nb);
+    return true;
+  }
+  if (tool.kind === 'unit') {
+    const nu = [tool.v, owner || 1, c, r];
+    if ((owner === 2 && toolReinf) || toolFace >= 0) { nu[4] = 0; nu[5] = owner === 2 ? toolReinf : 0; if (toolFace >= 0) nu[6] = toolFace; }   // the inspector's Reinforcement and Facing options
+    if (ui >= 0) cur.units[ui] = nu; else cur.units.push(nu);
+    return true;
+  }
+  return false;
+}
+function changed() { dirty = true; render(); }
+function render() { drawIso(); checks(); syncFields(); }
+
+function canvasPoint(e) {
+  const b = iso.getBoundingClientRect();
+  return [(e.clientX - b.left) * iso.width / b.width, (e.clientY - b.top) * iso.height / b.height];
+}
+function cellAt(e) {
+  const [x, py] = canvasPoint(e), y = py - PAD;
+  const a = (x - (cur.h - 1) * 24 - 24) / 24, d = (y - 16) / 12;
+  return [Math.floor((d + a) / 2), Math.floor((d - a) / 2)];
+}
+// The tile of the building or unit whose picture is under the pointer (front first), else null.
+// Tall pictures reach over the tiles behind them, so a click on a house roof must hit the house.
+const alpha = {};
+function alphaOf(k) {
+  if (alpha[k] || !art[k]) return alpha[k];
+  const c = document.createElement('canvas'); c.width = art[k].width; c.height = art[k].height;
+  const x = c.getContext('2d'); x.drawImage(art[k], 0, 0);
+  return alpha[k] = x.getImageData(0, 0, c.width, c.height);
+}
+function solid(k, sx, sy) { const a = alphaOf(k); return a && a.data[(sy * a.width + sx) * 4 + 3] > 0; }
+function pieceHits(px, py) {   // [sort key, index] of the pieces whose picture is under the point, back to front keys as drawn
+  const hits = [];
+  cur.scenery.forEach((p, i) => {
+    const [x, y] = pieceXY(cur, p), bx = Math.floor(px - x), by = Math.floor(py - y), [sx, sy] = slot(PIECE_SLOT[p[0]]);
+    if (bx >= 0 && bx < 48 && by >= 0 && by < 64 && solid('tiles', sx + bx, sy + by)) hits.push([pieceDiag(cur, p) + .25 + (p[1] + p[2]) / 1e5, i]);
+  });
+  return hits;
+}
+function objectAt(e) {
+  const [px, py] = canvasPoint(e), hits = [];
+  for (const [key, i] of pieceHits(px, py)) { const [c, r] = pieceCell(cur.scenery[i]); hits.push([key, c, r, i]); }
+  for (const u of cur.units) {
+    const [k, , c, r] = u, [ucol, uflip] = unitSrc(u);
+    const [x, y] = isoPos(cur, c, r), ux = Math.floor(px - x - 12), uy = Math.floor(py - y - 10);
+    if (ux >= 0 && ux < 24 && uy >= 0 && uy < 24 && solid('units', ucol * 24 + (uflip ? 23 - ux : ux), UNITS.indexOf(k) * 24 + uy)) hits.push([c + r + .5, c, r]);
+  }
+  for (const [k, own, c, r] of cur.buildings) {
+    const yard = k === 'SHIPYARD' && shipyardPlace(cur, c, r), [dx, dy] = yard || [0, 0];
+    const [x, y] = isoPos(cur, c, r); let bx = Math.floor(px - x - dx), by = Math.floor(py - y + 16 - dy);
+    if (yard && yard[2]) bx = 47 - bx;
+    const t = k === 'HQ' && own === 2 ? 5 : BUILDINGS.find(b => b[0] === k)[1];
+    if (bx >= 0 && bx < 48 && by >= 0 && by < 64 && solid('tiles', slot(40 + t)[0] + bx, slot(40 + t)[1] + by)) hits.push([c + r, c, r]);
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => b[0] - a[0]);
+  return [hits[0][1], hits[0][2], hits[0][3] ?? -1];
+}
+// tools that act on a building or unit pick it by its picture; ground tools pick the tile
+const targetAt = (e, forObject) => (forObject && objectAt(e)) || cellAt(e);
+const objectTool = () => tool.kind === 'mark';
+// ---- Scenery pieces: placed at any pixel. Place: click (drag to fine tune). Move tool: drag a piece. Arrow keys nudge the selected piece 1 pixel (Shift 8). Shift flips the inspector's "Snap to tile" option. ----
+let ghost = null, drag = null, lastEvt = null, brushAt = null, brushLast = null, brushN = 0;
+// the ground point under the pointer as a piece position: x - y and (x + y) / 2 are whole picture pixels, like the baker's rounding wants
+function groundAt(e) {
+  const [px, py] = canvasPoint(e), u = Math.round(px) - 24 * cur.h, v = 2 * (Math.round(py) - 28);
+  return [(u + v) / 2, (v - u) / 2];
+}
+const snapTile = ([x, y]) => [24 * Math.floor((x - 12) / 24) + 24, 24 * Math.floor((y - 12) / 24) + 24];
+function pieceFits(k, x, y) { const p = [k, x, y]; return pieceOk(cur, p, rows(cur), tileIds(cur).tiles); }
+const wrongGround = k => k === BUOY ? 'A buoy goes on open sea, not next to land.' : `A ${SCENERY[k][0].toLowerCase()} goes on land inside the map.`;
+// ---- Trees brush: each stamp scatters trees on land inside a circle, not closer than a few pixels to a tree already there. Option takes the trees in the circle away. ----
+const quant = ([x, y]) => { const u = Math.round(x - y), v = 2 * Math.round((x + y) / 2); return [(u + v) / 2, (v - u) / 2]; };   // whole picture pixels, like groundAt gives
+function brushStamp(e) {   // Trees and Grass brushes: scatter pieces inside the circle. Option takes the pieces of the brush in the circle away.
+  const grass = tool.v === 'grass', [lo, hi] = grass ? TUFTS : TREES;
+  const [gx, gy] = groundAt(e), R = brush.size * 24, mine = p => p[0] >= lo && p[0] <= hi;
+  if (e.altKey) {
+    const n = cur.scenery.length;
+    cur.scenery = cur.scenery.filter(p => !mine(p) || Math.hypot(p[1] - gx, p[2] - gy) > R);
+    if (cur.scenery.length !== n) { selPiece = null; osel = new Set(); brushN++; changed(); }
+    return;
+  }
+  const kinds = []; if (grass) for (let k = lo; k <= hi; k++) kinds.push(k); else { if (brush.lone) kinds.push(5, 6, 7, 8); if (brush.two) kinds.push(9, 10); }
+  const apart = grass ? 4 : 9, perStamp = grass ? 2 : 6;   // tufts are tiny: more of them, closer together
+  const want = Math.max(1, Math.round(brush.density * Math.PI * brush.size * brush.size / perStamp)), tiles = tileIds(cur).tiles, g = rows(cur);
+  let added = 0;
+  for (let i = 0; i < want * 3 && added < want; i++) {   // three tries a piece: a spot may be water or crowded
+    const a = Math.random() * 2 * Math.PI, d = R * Math.sqrt(Math.random());
+    const [x, y] = quant([gx + d * Math.cos(a), gy + d * Math.sin(a)]), k = kinds[Math.floor(Math.random() * kinds.length)];
+    if (!pieceOk(cur, [k, x, y], g, tiles)) continue;
+    if (cur.scenery.some(p => mine(p) && Math.hypot(p[1] - x, p[2] - y) < apart)) continue;
+    cur.scenery.push([k, x, y]); added++;
+  }
+  if (added) { brushN++; changed(); }
+}
+function placePiece(e, first) {
+  let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
+  if (!pieceFits(tool.v, x, y)) { if (first) say(wrongGround(tool.v)); return false; }
+  snapshot(); cur.scenery.push([tool.v, x, y]); selPiece = cur.scenery.length - 1;
+  drag = { i: selPiece, dx: 0, dy: 0, from: [x, y] }; changed(); return true;
+}
+function dragPiece(e) {
+  const p = cur.scenery[drag.i]; if (!p) return;
+  const [gx, gy] = groundAt(e); let x = gx + drag.dx, y = gy + drag.dy;
+  if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
+  if ((x === p[1] && y === p[2]) || !pieceFits(p[0], x, y)) return;
+  p[1] = x; p[2] = y; changed();
+}
+function nudgePiece(dx, dy) {   // screen pixels
+  const p = cur.scenery[selPiece]; if (!p) return;
+  const x = p[1] + dx / 2 + dy, y = p[2] - dx / 2 + dy;
+  if (!pieceFits(p[0], x, y)) return say('A piece stays on its kind of ground.');
+  if (!(nudgePiece.t > Date.now() - 700 && nudgePiece.i === selPiece)) snapshot();   // a run of nudges is one undo step
+  nudgePiece.t = Date.now(); nudgePiece.i = selPiece;
+  p[1] = x; p[2] = y; changed();
+}
+{
+  let down = false, last = '', right = false;
+  // right-click (or ctrl-click) removes the building, unit or scenery piece under the pointer
+  iso.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (!cur) return;
+    const [c, r, pi] = targetAt(e, true);
+    snapshot(); if (erase(c, r, pi)) changed(); else undoStack.pop();
+  });
+  iso.addEventListener('pointerdown', e => {
+    if (!cur || e.button !== 0 || e.ctrlKey) return;
+    down = true; right = false; iso.setPointerCapture(e.pointerId);
+    if (tool.kind === 'lasso') { lassoDown(e); return; }
+    if (tool.kind === 'move' && moveObjDown(e)) return;
+    if (selTool()) { selectDown(...cellAt(e), tool.kind === 'move' ? 'move' : e.shiftKey ? 'add' : e.altKey ? 'sub' : 'new'); return; }
+    if (tool.kind === 'brush') { snapshot(); brushN = 0; brushLast = groundAt(e); brushStamp(e); return; }
+    if (tool.kind === 'scenery') { ghost = null; placePiece(e, true); return; }
+    snapshot();
+    const [c, r, pi] = targetAt(e, right || objectTool()); last = c + ',' + r;
+    if (apply(c, r, true, right, pi)) changed(); else undoStack.pop();
+  });
+  iso.addEventListener('pointermove', e => {
+    if (!cur) return;
+    lastEvt = { clientX: e.clientX, clientY: e.clientY };
+    const pc = cellAt(e); if (!pcell || pcell[0] !== pc[0] || pcell[1] !== pc[1]) { pcell = pc; if (['terrain', 'building', 'unit'].includes(tool.kind)) drawAnts(); }
+    const [hc, hr, hp = -1] = targetAt(e, true);
+    if (!hovered || hovered[0] !== hc || hovered[1] !== hr || hovered[2] !== hp) { hovered = [hc, hr, hp]; antsOn(); }
+    hover(hc, hr, e);
+    selCursor(e);
+    if (tool.kind === 'scenery' && !down) {   // a see-through copy of the piece where a click would put it
+      let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
+      ghost = { k: tool.v, x, y, ok: pieceFits(tool.v, x, y) }; drawAnts();
+    }
+    if (tool.kind === 'brush') { brushAt = groundAt(e); drawAnts(); }
+    if (down && tool.kind === 'brush') {   // a new stamp every half radius of dragging
+      const [x, y] = groundAt(e); if (Math.hypot(x - brushLast[0], y - brushLast[1]) >= Math.max(8, brush.size * 12)) { brushLast = [x, y]; brushStamp(e); }
+      return;
+    }
+    if (down && drag) { dragPiece(e); return; }
+    if (down && lasso) { lassoMove(e); return; }
+    if (down && objDrag) { objMoveMove(...cellAt(e)); return; }
+    const [c, r, pi] = targetAt(e, right || objectTool());
+    if (down && selTool()) { selectMove(...cellAt(e)); return; }
+    if (!down || c + ',' + r === last) return;
+    last = c + ',' + r;
+    if ((right || tool.kind === 'terrain' || tool.v === 'erase') && apply(c, r, false, right, pi)) changed();
+  });
+  const up = () => {
+    if (down && tool.kind === 'brush' && !brushN) undoStack.pop();   // nothing was stamped
+    if (down && lasso) lassoUp();
+    if (down && objDrag) objMoveUp();
+    if (down && selTool()) selectUp();
+    if (drag && drag.from[0] === cur.scenery[drag.i]?.[1] && drag.from[1] === cur.scenery[drag.i]?.[2] && tool.kind === 'move') undoStack.pop();   // grabbed and let go in place
+    drag = null; down = false;
+  };
+  iso.addEventListener('pointerup', up); iso.addEventListener('pointercancel', up);
+  iso.addEventListener('pointerleave', () => { hovered = null; ghost = null; brushAt = null; pcell = null; antsOff(); $('tip').hidden = true; $('readout').textContent = ''; });
+}
+let pcell = null;   // the tile under the pointer: where the preview of the tool in hand shows
+// A see-through preview of what the tool in hand puts on the tile under the pointer (ground, building or unit). Dimmer where it cannot go.
+function drawPreview(x) {
+  if (!pcell || !art.tiles || !['terrain', 'building', 'unit'].includes(tool.kind)) return;
+  const [c, r] = pcell; if (c < 0 || r < 0 || c >= cur.w || r >= cur.h) return;
+  const [px, py] = isoPos(cur, c, r), here = at(rows(cur), c, r);
+  x.save(); x.imageSmoothingEnabled = false; x.globalAlpha = .6;
+  if (tool.kind === 'terrain') {
+    const t = tool.v === '~' ? 59 : (TERRAIN.find(q => q[0] === tool.v) || [])[2];   // water: the lone water tile (slot 59), what one water tile on land looks like
+    if (t !== undefined) drawTerrain(x, t, px, py);
+  } else if (tool.kind === 'building') {
+    const k = tool.v, yard = k === 'SHIPYARD' && shipyardPlace(cur, c, r);
+    if (k === 'SHIPYARD' ? !yard : WET(here)) x.globalAlpha = .25;
+    if (yard) { if (yard[2]) { x.translate(2 * (px + yard[0]) + 48, 0); x.scale(-1, 1); } drawBuilding(x, 4, px + yard[0], py - 16 + yard[1]); }
+    else drawBuilding(x, k === 'HQ' && owner === 2 ? 5 : BUILDINGS.find(b => b[0] === k)[1], px, py - 16);
+    if (owner) { x.setTransform(1, 0, 0, 1, 0, 0); flag(x, px, py, css(owner === 1 ? '--p1' : '--p2')); }
+  } else {
+    const own = owner || 1, i = UNITS.indexOf(tool.v), [col, flip] = unitSrc([tool.v, own, c, r, 0, 0, toolFace]);
+    if (SHIP.has(i) !== (here === '~')) x.globalAlpha = .25;
+    drawUnit(x, i, flip, px + 12, py + 10, 24, col); unitFlag(x, px + 10, py + 12, css(own === 1 ? '--p1' : '--p2'));
+  }
+  x.restore();
+}
+let hovered = null; // the tile under the pointer: Delete or Backspace removes its unit, then its building
+
+// marching ants around the tile under the pointer
+let antStep = 0, antTimer = null;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function drawAnts() {
+  const a = $('ants'), x = a.getContext('2d');
+  x.clearRect(0, 0, a.width, a.height);
+  if (!cur) return;
+  // the outline of grid tiles c0..c1, r0..r1: the corners of the tiles' diamonds
+  const pt = (i, j) => [(i - j) * 24 + (cur.h - 1) * 24 + 24, (i + j) * 12 + PAD + 16];
+  const ants = (c0, r0, c1, r1) => {
+    x.beginPath(); x.moveTo(...pt(c0, r0)); x.lineTo(...pt(c1 + 1, r0)); x.lineTo(...pt(c1 + 1, r1 + 1)); x.lineTo(...pt(c0, r1 + 1)); x.closePath();
+    x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    x.strokeStyle = '#000'; x.lineDashOffset = -antStep; x.stroke();
+    x.strokeStyle = '#fff'; x.lineDashOffset = -antStep - 3; x.stroke();
+  };
+  if (sel && selTool()) { // the selection's outline: every tile edge with an unselected tile beside it
+    x.beginPath();
+    for (const [c, r] of cellsOf(sel)) for (const [nc, nr, a, b] of [[c, r - 1, [c, r], [c + 1, r]], [c + 1, r, [c + 1, r], [c + 1, r + 1]], [c, r + 1, [c + 1, r + 1], [c, r + 1]], [c - 1, r, [c, r + 1], [c, r]]])
+      if (!sel.has(key(nc, nr))) { x.moveTo(...pt(...a)); x.lineTo(...pt(...b)); }
+    x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    x.strokeStyle = '#000'; x.lineDashOffset = -antStep; x.stroke();
+    x.strokeStyle = '#fff'; x.lineDashOffset = -antStep - 3; x.stroke();
+  }
+  const sp = cur.scenery[selPiece];
+  if (sp) {   // the selected piece: a dashed ring on the ground where it stands
+    const [ax, ay] = anchorOf(cur, sp);
+    x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    for (const [col, off] of [['#000', 0], ['#fff', 3]]) { x.strokeStyle = col; x.lineDashOffset = -antStep - off; x.beginPath(); x.ellipse(ax, ay, 14, 7, 0, 0, 7); x.stroke(); }
+    x.setLineDash([]);
+  }
+  if (osel.size) {   // the selected objects (Lasso, Move): a dashed ring on the ground under each
+    const it = selItems();
+    x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    for (const [col, off] of [['#000', 0], ['#fff', 3]]) {
+      x.strokeStyle = col; x.lineDashOffset = -antStep - off;
+      for (const [list, rx] of [[it.b, 22], [it.u, 14]]) for (const o of list) { const [cx, cy] = tileMid(o[2], o[3]); x.beginPath(); x.ellipse(cx, cy, rx, rx / 2, 0, 0, 7); x.stroke(); }
+      for (const i of it.s) { const [ax, ay] = anchorOf(cur, cur.scenery[i]); x.beginPath(); x.ellipse(ax, ay, 14, 7, 0, 0, 7); x.stroke(); }
+    }
+    x.setLineDash([]);
+  }
+  if (lasso && lasso.pts.length > 1) {   // the loop being drawn
+    x.beginPath(); lasso.pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py));
+    x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    x.strokeStyle = '#000'; x.lineDashOffset = -antStep; x.stroke();
+    x.strokeStyle = '#fff'; x.lineDashOffset = -antStep - 3; x.stroke();
+    x.setLineDash([]);
+  }
+  if (brushAt && tool.kind === 'brush') {   // the brush circle on the ground: a circle on the ground plane is an ellipse on the screen
+    const [ax, ay] = anchorOf(cur, [0, brushAt[0], brushAt[1]]), r = brush.size * 24;
+    x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    for (const [col, off] of [['#000', 0], ['#fff', 3]]) { x.strokeStyle = col; x.lineDashOffset = -antStep - off; x.beginPath(); x.ellipse(ax, ay, r * Math.SQRT2, r * Math.SQRT2 / 2, 0, 0, 7); x.stroke(); }
+    x.setLineDash([]);
+  }
+  if (ghost && tool.kind === 'scenery' && art.tiles) {
+    x.globalAlpha = ghost.ok ? .7 : .3; x.imageSmoothingEnabled = false;
+    const [gx, gy] = pieceXY(cur, [0, ghost.x, ghost.y]); drawPiece(x, ghost.k, gx, gy); x.globalAlpha = 1;
+  }
+  drawPreview(x);
+  if (!hovered) return;
+  const [c, r] = hovered;
+  if (c < 0 || r < 0 || c >= cur.w || r >= cur.h) return;
+  ants(c, r, c, r);
+}
+function antsOn() { if (!antTimer && !still.matches) antTimer = setInterval(() => { antStep = (antStep + 1) % 6; drawAnts(); }, 90); drawAnts(); }
+function antsOff() { if (!((sel || osel.size || lasso) && selTool())) { clearInterval(antTimer); antTimer = null; } drawAnts(); }
+
+// ---- Select and move ----
+// sel: a set of "c,r" keys. Select tool: drag a box for a new selection, Shift adds a box, Alt (Option) takes one away,
+// drag inside the selection to move only the outline. Move tool: drag the selection to move its tiles with everything on them.
+let sel = null, selDrag = null, lasso = null, objDrag = null;
+const selTool = () => tool.kind === 'select' || tool.kind === 'lasso' || tool.kind === 'move';
+const tileMid = (c, r) => [(c - r) * 24 + (cur.h - 1) * 24 + 24, (c + r) * 12 + PAD + 28];   // the middle of a tile's diamond on the canvas
+const key = (c, r) => c + ',' + r;
+const cellsOf = set => [...set].map(k => k.split(',').map(Number));
+function selCursor(e) {
+  iso.classList.toggle('cur-add', tool.kind === 'select' && e.shiftKey);
+  iso.classList.toggle('cur-sub', tool.kind === 'select' && !e.shiftKey && e.altKey);
+}
+addEventListener('keydown', selCursor); addEventListener('keyup', selCursor);
+function boxSet(c0, r0, c1, r1) {
+  const out = new Set();
+  for (let r = Math.max(0, Math.min(r0, r1)); r <= Math.min(cur.h - 1, Math.max(r0, r1)); r++)
+    for (let c = Math.max(0, Math.min(c0, c1)); c <= Math.min(cur.w - 1, Math.max(c0, c1)); c++) out.add(key(c, r));
+  return out;
+}
+function selectDown(c, r, mode) {
+  const inside = sel && sel.has(key(c, r));
+  if (mode === 'move') {
+    if (!inside) { say(sel ? 'Drag inside the selection to move it.' : 'Select tiles first, with the Select tool.'); return; }
+    selDrag = { move: true, tiles: true, sc: c, sr: r, base: JSON.stringify(cur), s0: new Set(sel), dc: 0, dr: 0 }; snapshot(); return;
+  }
+  if (mode === 'new' && inside) { selDrag = { move: true, tiles: false, sc: c, sr: r, s0: new Set(sel), dc: 0, dr: 0 }; return; }
+  if (mode === 'new' && (c < 0 || r < 0 || c >= cur.w || r >= cur.h)) { sel = null; selDrag = null; drawAnts(); return; }
+  osel = new Set(); selPiece = null;   // a tile selection replaces an object selection
+  selDrag = { move: false, mode, ac: c, ar: r, s0: mode === 'new' || !sel ? new Set() : new Set(sel) };
+  selectMove(c, r); antsOn();
+}
+function selectMove(c, r) {
+  if (!selDrag) return;
+  const d = selDrag;
+  if (!d.move) {
+    const box = boxSet(d.ac, d.ar, c, r), next = new Set(d.s0);
+    for (const k of box) d.mode === 'sub' ? next.delete(k) : next.add(k);
+    sel = next.size ? next : null; drawAnts(); return;
+  }
+  const cells = cellsOf(d.s0); // the selection stays inside the map
+  const cs = cells.map(x => x[0]), rs = cells.map(x => x[1]);
+  const dc = Math.max(-Math.min(...cs), Math.min(cur.w - 1 - Math.max(...cs), c - d.sc));
+  const dr = Math.max(-Math.min(...rs), Math.min(cur.h - 1 - Math.max(...rs), r - d.sr));
+  if (dc === d.dc && dr === d.dr) return;
+  d.dc = dc; d.dr = dr;
+  sel = new Set(cells.map(([c0, r0]) => key(c0 + dc, r0 + dr)));
+  if (!d.tiles) { drawAnts(); return; }
+  cur = moveBlock(JSON.parse(d.base), d.s0, dc, dr);
+  render();
+}
+function selectUp() {
+  if (selDrag && selDrag.tiles) { if (!selDrag.dc && !selDrag.dr) undoStack.pop(); else changed(); }
+  selDrag = null; syncFields();
+}
+function clearSel() { sel = null; osel = new Set(); selPiece = null; antsOff(); syncFields(); }
+// What is selected: the objects of Lasso or Move ({b buildings, u units, s scenery indices}), or the objects standing on the selected tiles
+function selItems() {
+  const out = { b: [], u: [], s: [] };
+  if (!cur) return out;
+  if (osel.size) {
+    for (const k of osel) {
+      const [t, a] = k.split(':');
+      if (t === 's') { if (cur.scenery[+a]) out.s.push(+a); continue; }
+      const [c, r] = a.split(',').map(Number), o = (t === 'b' ? cur.buildings : cur.units).find(o => o[2] === c && o[3] === r);
+      if (o) out[t].push(o);
+    }
+  } else if (sel) {
+    out.b = cur.buildings.filter(o => sel.has(key(o[2], o[3]))); out.u = cur.units.filter(o => sel.has(key(o[2], o[3])));
+    cur.scenery.forEach((p, i) => { const [c, r] = pieceCell(p); if (sel.has(key(c, r))) out.s.push(i); });
+  }
+  return out;
+}
+const objKey = (t, c, r) => t + ':' + c + ',' + r;
+// ---- Lasso: draw a loop, everything whose picture middle is inside it is selected. Shift adds, Alt (Option) takes away. ----
+function lassoDown(e) { lasso = { pts: [canvasPoint(e)], mode: e.shiftKey ? 'add' : e.altKey ? 'sub' : 'new' }; antsOn(); }
+function lassoMove(e) {
+  const p = canvasPoint(e), l = lasso.pts[lasso.pts.length - 1];
+  if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.5) { lasso.pts.push(p); drawAnts(); }
+}
+function lassoUp() {
+  const L = lasso; lasso = null;
+  const inside = ([px, py]) => { let n = false; const P = L.pts; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > py) !== (P[j][1] > py) && px < (P[j][0] - P[i][0]) * (py - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) n = !n; return n; };
+  const hit = new Set();
+  if (L.pts.length > 2) {
+    for (const o of cur.buildings) { const [x, y] = tileMid(o[2], o[3]); if (inside([x, y - 12])) hit.add(objKey('b', o[2], o[3])); }
+    for (const o of cur.units) { const [x, y] = tileMid(o[2], o[3]); if (inside([x, y - 6])) hit.add(objKey('u', o[2], o[3])); }
+    cur.scenery.forEach((p, i) => { const [x, y] = anchorOf(cur, p); if (inside([x, y - 16])) hit.add('s:' + i); });
+  }
+  const next = L.mode === 'new' ? hit : new Set(osel);
+  if (L.mode === 'add') hit.forEach(k => next.add(k));
+  if (L.mode === 'sub') hit.forEach(k => next.delete(k));
+  sel = null; osel = next;
+  selPiece = osel.size === 1 && [...osel][0][0] === 's' ? +[...osel][0].slice(2) : null;
+  if (!osel.size) antsOff(); else drawAnts();
+  syncFields();
+}
+// ---- Move on objects: drag a selected object (or any object, it is selected first) to move the whole selection by whole tiles. ----
+function objAt(e) {   // the key of the object under the pointer: a scenery piece, else a unit, else a building
+  const hit = objectAt(e); if (!hit) return null;
+  const [c, r, pi] = hit;
+  return pi >= 0 ? ['s:' + pi, c, r] : cur.units.some(u => u[2] === c && u[3] === r) ? [objKey('u', c, r), c, r] : [objKey('b', c, r), c, r];
+}
+function moveObjDown(e) {   // true when the click was on an object
+  const o = objAt(e); if (!o) return false;
+  const [k, c, r] = o;
+  if (!osel.has(k) && sel && sel.has(key(c, r))) return false;   // inside a tile selection: the tile move takes it
+  if (!osel.has(k)) { osel = new Set([k]); sel = null; }
+  selPiece = osel.size === 1 && k[0] === 's' ? +k.slice(2) : null;
+  if (selPiece !== null) {   // one piece: drag it by pixels
+    const p = cur.scenery[selPiece], [gx, gy] = groundAt(e);
+    snapshot(); drag = { i: selPiece, dx: p[1] - gx, dy: p[2] - gy, from: [p[1], p[2]] };
+  } else { snapshot(); objDrag = { sc: c, sr: r, base: JSON.stringify(cur), keys: [...osel], dc: 0, dr: 0 }; }
+  antsOn(); syncFields(); return true;
+}
+// The map with the given objects moved dc, dr tiles, or null when one would land where it cannot stand.
+function moveObjs(m, keys, dc, dr) {
+  const g = rows(m), moved = [], next = [];
+  for (const k of keys) {   // first move them all, then check, so a row of units can shift along itself
+    const [t, a] = k.split(':');
+    if (t === 's') { const p = m.scenery[+a]; if (p) { p[1] += 24 * dc; p[2] += 24 * dr; moved.push(['s', p]); next.push(k); } continue; }
+    const [c, r] = a.split(',').map(Number), o = (t === 'b' ? m.buildings : m.units).find(o => o[2] === c && o[3] === r);
+    if (o) { o[2] = c + dc; o[3] = r + dr; moved.push([t, o]); next.push(objKey(t, o[2], o[3])); }
+  }
+  const { tiles } = tileIds(m);
+  for (const [t, o] of moved) {
+    if (t === 's') { if (!pieceOk(m, o, g, tiles)) return null; continue; }
+    if (o[2] < 0 || o[3] < 0 || o[2] >= m.w || o[3] >= m.h) return null;
+    const list = t === 'b' ? m.buildings : m.units;
+    if (list.some(x => x !== o && x[2] === o[2] && x[3] === o[3])) return null;
+    if (t === 'b' && (o[0] === 'SHIPYARD' ? !shipyardPlace(m, o[2], o[3], tiles) : WET(g[o[3]][o[2]]))) return null;
+  }
+  return { m, next };
+}
+function objMoveMove(c, r) {
+  const d = objDrag; if (!d) return;
+  const dc = c - d.sc, dr = r - d.sr;
+  if (dc === d.dc && dr === d.dr) return;
+  const res = moveObjs(JSON.parse(d.base), d.keys, dc, dr);
+  if (!res) return;
+  d.dc = dc; d.dr = dr; cur = res.m; osel = new Set(res.next); render();
+}
+function objMoveUp() {
+  if (objDrag && !objDrag.dc && !objDrag.dr) undoStack.pop(); else if (objDrag) { dirty = true; }
+  objDrag = null; syncFields();
+}
+function moveBlock(m, set, dc, dr) {
+  const g = rows(m).map(row => row.split(''));
+  const inS = (c, r) => set.has(key(c, r)), inT = (c, r) => inS(c - dc, r - dr);
+  const block = cellsOf(set).map(([c, r]) => [c, r, g[r][c]]);
+  // the gap takes the ground around it: water next to water, plains next to land (nearest unmoved tile wins)
+  const wet = WET, fill = new Map();
+  let front = [];
+  for (const [c, r] of block) {   // edge tiles of the gap: the ground most of their unmoved neighbors have, water on a tie
+    let w = 0, l = 0;
+    for (const [i, j] of [[c, r - 1], [c + 1, r], [c, r + 1], [c - 1, r]])
+      if (i >= 0 && j >= 0 && i < m.w && j < m.h && !inS(i, j)) wet(g[j][i]) ? w++ : l++;
+    if (w || l) { fill.set(key(c, r), w >= l ? '~' : '.'); front.push([c, r]); }
+  }
+  while (front.length) {
+    const next = [];
+    for (const [c, r] of front) for (const [i, j] of [[c, r - 1], [c + 1, r], [c, r + 1], [c - 1, r]])
+      if (inS(i, j) && !fill.has(key(i, j))) { fill.set(key(i, j), fill.get(key(c, r))); next.push([i, j]); }
+    front = next;
+  }
+  for (const [c, r] of block) g[r][c] = fill.get(key(c, r)) || '.';
+  for (const [c, r, ch] of block) g[r + dr][c + dc] = ch;
+  m.grid = g.map(row => row.join('')).join('\n');
+  // objects the moved tiles land on go, objects on the moved tiles move with them
+  const move = list => list.filter(o => inS(o[2], o[3]) || !inT(o[2], o[3]))
+    .map(o => inS(o[2], o[3]) ? [o[0], o[1], o[2] + dc, o[3] + dr, ...o.slice(4)] : o);
+  m.buildings = move(m.buildings); m.units = move(m.units);
+  m.scenery = m.scenery.filter(p => { const [c, r] = pieceCell(p); return inS(c, r) || !inT(c, r); })   // pieces follow their tile
+    .map(p => { const [c, r] = pieceCell(p); return inS(c, r) ? [p[0], p[1] + 24 * dc, p[2] + 24 * dr] : p; });
+  selPiece = null;
+  return m;
+}
+
+// ---- Hover info ----
+function hover(c, r, e) {
+  const tip = $('tip');
+  if (c < 0 || r < 0 || c >= cur.w || r >= cur.h) { tip.hidden = true; $('readout').textContent = ''; return; }
+  const g = rows(cur), ch = g[r][c];
+  const lines = [[`Column ${c}, row ${r}`, 'k'], [NAMES[ch]]];
+  const b = cur.buildings.find(b => b[2] === c && b[3] === r);
+  if (b) {
+    lines.push([`${nice(b[0])}, ${b[1] ? 'owned by ' + SIDE[b[1]] + (b[1] === 1 ? ' (blue flag)' : ' (red flag)') : 'neutral (no flag)'}`, 'b']);
+    if (b[4]) lines.push(['The goal building (yellow ring)']);
+  }
+  const u = cur.units.find(u => u[2] === c && u[3] === r);
+  if (u) lines.push([`${nice(u[0])}, ${SIDE[u[1]]} ${u[5] ? 'reinforcement' : 'start unit'} (${u[1] === 1 ? 'blue' : 'red'} flag)`, 'b']);
+  const sc = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return pc === c && pr === r; });
+  for (const p of sc) lines.push([`${SCENERY[p[0]][0]}, scenery piece (no function)`, 'b']);
+  if (u && u[5]) lines.push([`Arrives on day ${u[5]} (red tag)`]);
+  if (u && u[4]) lines.push(['The escort unit (yellow ring)']);
+  $('readout').textContent = `column ${c}, row ${r} · ${NAMES[ch]}`;
+  if (!tips) { tip.hidden = true; return; }
+  tip.textContent = '';
+  lines.forEach(([t, cls], i) => { const d = document.createElement('div'); if (cls === 'b') { const s = document.createElement('b'); s.textContent = t; d.append(s); } else { d.textContent = t; if (cls) d.className = cls; } tip.append(d); });
+  if (b || u || sc.length) { const d = document.createElement('div'); d.className = 'k'; d.textContent = 'Right-click or Delete removes it'; tip.append(d); }
+  tip.hidden = false;
+  const x = Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+
+// ---- Checks, as the build checks a map ----
+// ---- Win condition: the GOAL line of the story file (tools/story.py), shown as the game shows it ----
+function goalBuilding(m) { const b = m.buildings.find(b => b[4]); return b ? b[0] : ''; }
+function parseGoal(v) {
+  const g = v.trim().toUpperCase().split(/\s+/), t = g[0] === 'DESTROY' ? 'DESTROY' : g[0];
+  if (!['HQ', 'DESTROY', 'DAYS', 'TAKE', 'ESCORT'].includes(t)) return { type: 'HQ', days: 8, words: '' };
+  return { type: t, days: t === 'DAYS' ? +g[1] || 8 : 8, words: t === 'TAKE' || t === 'ESCORT' ? g.slice(1).join(' ') : '' };
+}
+function goalOf(m) {
+  const g = m.goal || { type: 'HQ', days: 8, words: '' }, problems = [];
+  const words = g.words || (g.type === 'TAKE' ? goalBuilding(m) : '');
+  const line = { HQ: 'GOAL HQ', DESTROY: 'GOAL DESTROY ALL', DAYS: `GOAL DAYS ${g.days}`, TAKE: `GOAL TAKE ${words}`, ESCORT: `GOAL ESCORT ${words}` }[g.type];
+  const text = { HQ: 'DEFEAT THE ENEMY', DESTROY: 'DESTROY ALL ENEMIES', DAYS: `HOLD UNTIL DAY ${g.days}`, TAKE: `TAKE THE ${words}`, ESCORT: `ESCORT ${words}` }[g.type];
+  const goalB = m.buildings.find(b => b[4]), escort = m.units.find(u => u[4]);
+  if (g.type === 'HQ' && !m.buildings.some(b => b[0] === 'HQ' && b[1] === 2)) problems.push('Take the enemy HQ needs a Player 2 HQ.');
+  if ((g.type === 'TAKE' || g.type === 'ESCORT') && !goalB) problems.push('Select the goal building and tick Goal building in the inspector.');
+  if (g.type === 'ESCORT' && !escort) problems.push('Select the escort unit and tick Escort unit in the inspector.');
+  if ((g.type === 'TAKE' || g.type === 'ESCORT') && !words) problems.push('Type the words the game shows for the goal.');
+  if (escort && g.type !== 'ESCORT') problems.push('An escort unit only works with the escort win condition.');
+  if (goalB && g.type !== 'TAKE' && g.type !== 'ESCORT') problems.push('The goal building only counts for take or escort.');
+  if (text.length > 21) problems.push(`The goal line has ${text.length} letters, the game fits 21.`);
+  return { line, text, problems };
+}
+function checks() {
+  const m = cur, out = [], g = rows(m), { tiles } = tileIds(m);
+  if (m.buildings.length > 48) out.push(`${m.buildings.length} buildings. The game holds 48.`);
+  for (const o of [1, 2]) if (m.buildings.filter(b => b[0] === 'HQ' && b[1] === o).length > 1) out.push(`${SIDE[o]} has two HQs.`);
+  const badYards = m.buildings.filter(b => b[0] === 'SHIPYARD' && !shipyardPlace(m, b[2], b[3])).length;
+  if (badYards) out.push(`${badYards} shipyard${badYards > 1 ? 's are' : ' is'} not on the coast. The build stops: move ${badYards > 1 ? 'them' : 'it'} onto a water tile with land on one side.`);
+  const onDeck = m.buildings.filter(b => landBridge(g, b[2], b[3])).length;
+  if (onDeck) out.push(`${onDeck} building${onDeck > 1 ? 's stand' : ' stands'} on a bridge. The build stops: a road between two bridges is a bridge too, move ${onDeck > 1 ? 'them' : 'it'} off it.`);
+  const badPieces = m.scenery.filter(p => !pieceOk(m, p, g, tiles)).length;
+  if (badPieces) out.push(`${badPieces} scenery piece${badPieces > 1 ? 's stand' : ' stands'} on the wrong ground (orange cross). The build stops: barns and ruins stand on land, a buoy on open sea, not next to land.`);
+  const bad = m.units.filter(([k, , c, r]) => SHIP.has(UNITS.indexOf(k)) !== (g[r][c] === '~'));
+  if (bad.length) out.push(`${bad.length} start unit${bad.length > 1 ? 's stand' : ' stands'} on the wrong ground (ships on water, the rest on land).`);
+  if (m.money.some(v => v % 100)) out.push('Money counts in hundreds. The game drops the rest.');
+  out.push(...goalOf(m).problems);
+  const cost = [1, 2].map(o => m.units.filter(u => u[1] === o && !u[5]).reduce((s, u) => s + PRICE[UNITS.indexOf(u[0])] * 100, 0));
+  const ul = $('problems'); ul.textContent = '';
+  const add = (t, ok) => { const li = document.createElement('li'); li.textContent = t; if (ok) li.className = 'ok'; ul.append(li); };
+  if (!out.length) add('The build takes this map.', true);
+  out.forEach(t => add(t));
+  add(`Start units worth ${cost[0].toLocaleString('en')} (Player 1) and ${cost[1].toLocaleString('en')} (Player 2).`, true);
+}
+
+// ---- Tool palette ----
+function toolButton(parent, label, sub, hint, paint, onPick, key) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tool'; b.dataset.key = key; b.title = hint;
+  const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48;
+  b.append(cv); const t = document.createElement('span'); t.textContent = label; b.append(t);
+  if (sub) { const s = document.createElement('small'); s.textContent = sub; b.append(s); }
+  b.addEventListener('click', () => { onPick(); markTool(); });
+  parent.append(b);
+  artReady.then(() => { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; paint(x); });
+}
+// What the inspector says about the active tool: [name, text]
+function toolInfo() {
+  const k = tool.kind, v = tool.v;
+  if (k === 'select') return ['Tile select', 'Drag a box of tiles. Shift adds a box, Option takes one away. Drag inside the selection to move only the outline. Esc clears.'];
+  if (k === 'lasso') return ['Lasso', 'Draw a loop around buildings, units and scenery to select them. Shift adds, Option takes away. Delete removes the selection. Esc clears.'];
+  if (k === 'move') return ['Move', 'Drag a selected block of tiles with its buildings and units, or drag any object. Arrow keys nudge a scenery piece 1 pixel (Shift 8).'];
+  if (k === 'mark') return ['Eraser', 'Click or drag to erase. Tick below what it erases: buildings, units, scenery pieces, landscape (forest, hill, mountain, road, grass, fields back to plains). Right-click erases any object with every tool.'];
+  if (k === 'scenery') return [SCENERY[v][0], SCENERY[v][1] + '. Arrow keys nudge it 1 pixel.'];
+  if (k === 'building') { const b = BUILDINGS.find(x => x[0] === v); return [nice(v), b[2] + '. Pick the owner below.']; }
+  if (k === 'unit') { const i = UNITS.indexOf(v); return [nice(v), `Costs ${(PRICE[i] * 100).toLocaleString('en')}. ${SHIP.has(i) ? 'Starts on water.' : 'Starts on land.'} Pick the owner and facing below.`]; }
+  if (k === 'brush' && v === 'grass') return ['Grass', 'Drag to scatter tufts of grass inside the circle. Hold Option to take the tufts in the circle away. Looks only.'];
+  if (k === 'brush') return ['Trees', 'Drag to scatter trees inside the circle. Hold Option to take the trees in the circle away. Looks only, units ignore trees.'];
+  return [NAMES[v], TERRAIN.find(x => x[0] === v)[3] + '. Drag to paint.'];
+}
+const removeKinds = { b: true, u: true, s: true, l: true };   // what the Eraser takes away: buildings, units, scenery pieces, landscape
+const removeCats = () => Object.keys(removeKinds).filter(k => removeKinds[k]).join('');
+let lastCat = '', prevKind = '';   // the kind of the last placing tool: the Eraser starts with only that kind ticked
+function markTool() {
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.key === tool.kind + tool.v));
+  if (!selTool() && (sel || osel.size)) { sel = null; osel = new Set(); antsOff(); }
+  selPiece = null;
+  iso.classList.toggle('cur-move', tool.kind === 'move');
+  ghost = null;
+  if (tool.kind === 'mark') { if (prevKind !== 'mark' && lastCat) for (const k in removeKinds) removeKinds[k] = k === lastCat; }
+  else {   // remember what kind of thing the tool in hand puts on the map
+    const c = tool.kind === 'building' ? 'b' : tool.kind === 'unit' ? 'u' : tool.kind === 'scenery' || tool.kind === 'brush' ? 's' : tool.kind === 'terrain' && '=f^M'.includes(tool.v) ? 'l' : '';
+    if (c) lastCat = c;
+  }
+  prevKind = tool.kind;
+  const [name, text] = toolInfo();
+  $('insToolName').textContent = name; $('insToolText').textContent = text;
+  syncFields();
+}
+// Grass: one tool, a random one of Grass 1 and Grass 2 per tile
+toolButton($('sceneryTools'), 'Grass', '', 'A brush that scatters tufts of grass. Size and density are set in the inspector', x => { x.imageSmoothingEnabled = false; for (let k = TUFTS[0]; k <= TUFTS[1]; k++) x.drawImage(art.tiles, ...slot(PIECE_SLOT[k]), 48, 64, -24, -58, 96, 128); }, () => tool = { kind: 'brush', v: 'grass' }, 'brushgrass');
+toolButton($('sceneryTools'), 'Trees', '', 'A brush that scatters trees. Size and density are set in the inspector', x => { drawPiece(x, 5, -12, -14); drawPiece(x, 9, 8, -12); }, () => tool = { kind: 'brush', v: 'trees' }, 'brushtrees');
+for (const [id, chars] of GROUPS) for (const ch of chars.split(' ')) {
+  const [, name, t, hint] = TERRAIN.find(x => x[0] === ch);
+  toolButton($(id), name, '', hint, x => drawTerrain(x, t, 0, -4), () => tool = { kind: 'terrain', v: ch }, 'terrain' + ch);
+}
+SCENERY.forEach(([name, hint], k) => (k >= TREES[0] && k <= TREES[1]) || k >= TUFTS[0] ? 0 : toolButton($('sceneryTools'), name, '', hint, x => drawPiece(x, k, 0, -14), () => tool = { kind: 'scenery', v: k }, 'scenery' + k));
+for (const [name, k, hint] of BUILDINGS) toolButton($('buildingTools'), nice(name), '', `${nice(name)}: ${hint}. Pick the owner in the inspector on the right.`, x => drawBuilding(x, k, 0, -14), () => tool = { kind: 'building', v: name }, 'building' + name);
+UNITS.forEach((name, k) => toolButton($('unitTools'), nice(name), (PRICE[k] * 100).toLocaleString('en'), `${nice(name)}, costs ${(PRICE[k] * 100).toLocaleString('en')}. ${SHIP.has(k) ? 'Starts on water.' : 'Starts on land.'}`, x => drawUnit(x, k, false, 0, 0, 48), () => tool = { kind: 'unit', v: name }, 'unit' + name));
+toolButton($('markTools'), 'Tile select', '', 'Drag a box of tiles. Shift adds a box, Option (Alt) takes one away. Drag inside the selection to move only the outline. Esc clears.', x => { x.strokeStyle = css('--fg'); x.lineWidth = 2; x.setLineDash([4, 3]); x.strokeRect(9, 9, 30, 30); }, () => tool = { kind: 'select', v: '' }, 'select');
+toolButton($('markTools'), 'Lasso', '', 'Draw a loop around buildings, units and scenery pieces to select them. Shift adds, Option (Alt) takes away. Delete removes the selection. Esc clears.', x => { x.strokeStyle = css('--fg'); x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(10, 28); x.bezierCurveTo(6, 12, 30, 6, 38, 16); x.bezierCurveTo(44, 26, 24, 40, 14, 34); x.stroke(); }, () => tool = { kind: 'lasso', v: '' }, 'lasso');
+toolButton($('markTools'), 'Move', '', 'Drag the selected tiles to move them with their buildings and units. The gap fills with water or land, like the ground around it.', x => { x.strokeStyle = css('--fg'); x.fillStyle = css('--fg'); x.lineWidth = 2.5; x.beginPath(); x.moveTo(24, 8); x.lineTo(24, 40); x.moveTo(8, 24); x.lineTo(40, 24); x.stroke(); for (const [a, b, c, d, e, f] of [[24, 5, 19, 11, 29, 11], [24, 43, 19, 37, 29, 37], [5, 24, 11, 19, 11, 29], [43, 24, 37, 19, 37, 29]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.lineTo(e, f); x.fill(); } }, () => tool = { kind: 'move', v: '' }, 'move');
+toolButton($('markTools'), 'Eraser', '', 'Erases what is ticked in the inspector: buildings, units, scenery pieces, landscape. Right-click erases an object with any tool.', x => { x.save(); x.translate(24, 25); x.rotate(-Math.PI / 4); x.lineWidth = 2.5; x.strokeStyle = css('--fg'); x.fillStyle = css('--fg'); x.fillRect(-17, -9, 12, 18); x.strokeRect(-17, -9, 34, 18); x.beginPath(); x.moveTo(-5, -9); x.lineTo(-5, 9); x.stroke(); x.restore(); x.fillStyle = css('--muted'); x.fillRect(8, 38, 24, 2); }, () => tool = { kind: 'mark', v: 'erase' }, 'markerase');
+markTool();
+
+// ---- Inspector: details of the selection, or the options of the tool (remembered) ----
+const dayOf = v => Math.max(2, Math.min(255, Math.round(+v || 2)));
+function syncFields() {
+  if (!cur) return;
+  syncMapSettings(); inspect();
+  $('docName').textContent = cur.name + '.tmx' + (dirty ? ' · not saved' : '');
+  document.querySelector('[data-cmd="undo"]').disabled = !undoStack.length;
+  document.querySelector('[data-cmd="redo"]').disabled = !redoStack.length;
+}
+function inspect() {
+  const it = selItems(), nb = it.b.length, nu = it.u.length, ns = it.s.length, n = nb + nu + ns;
+  const tilesN = !osel.size && sel ? sel.size : 0;
+  const tp = !n && !tilesN && ['building', 'unit', 'scenery'].includes(tool.kind) ? tool.kind : '';   // nothing selected, a placing tool: its options
+  const show = (id, on) => { $(id).hidden = !on; };
+  let head = '';
+  if (!tp && n === 1 && tilesN <= 1) { const o = it.b[0] || it.u[0]; head = o ? `${nice(o[0])}, ${SIDE[o[1]]}, column ${o[2]}, row ${o[3]}` : SCENERY[cur.scenery[it.s[0]][0]][0] + ', scenery piece'; }
+  else if (tilesN || n > 1) head = [tilesN && `${tilesN} tile${tilesN > 1 ? 's' : ''}`, nb && `${nb} building${nb > 1 ? 's' : ''}`, nu && `${nu} unit${nu > 1 ? 's' : ''}`, ns && `${ns} scenery piece${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ') + ' selected';
+  show('insHead', !!head || !!tp); $('insLabel').textContent = tp ? 'Tool options' : 'Selection'; $('insName').textContent = tp ? 'Kept for the next ones you place.' : head;
+  show('insBrushRow', tool.kind === 'brush');
+  if (tool.kind === 'brush') { $('brushSize').value = brush.size; $('brushSizeV').textContent = brush.size; $('brushDensity').value = brush.density; $('brushDensityV').textContent = brush.density; $('brushLone').checked = brush.lone; $('brushTwo').checked = brush.two; $('brushLone').parentElement.hidden = $('brushTwo').parentElement.hidden = tool.v === 'grass'; }
+  show('insRemoveRow', tool.kind === 'mark'); document.querySelectorAll('[data-rm]').forEach(c => { c.checked = removeKinds[c.dataset.rm]; });
+  // facing of units (4 ways, Auto: toward the enemy HQ at the start of a mission)
+  show('insFaceRow', nu > 0 || tp === 'unit');
+  const fv = tp ? toolFace : new Set(it.u.map(faceOf)).size === 1 ? faceOf(it.u[0]) : -2;
+  document.querySelectorAll('#faces button').forEach(b => b.classList.toggle('on', +b.dataset.f === fv));
+  // owner
+  const owned = [...it.b, ...it.u], owners = new Set(owned.map(o => o[1]));
+  show('insOwner', owned.length > 0 || tp === 'building' || tp === 'unit');
+  const ov = tp ? (tp === 'unit' ? owner || 1 : owner) : owners.size === 1 ? [...owners][0] : -1;
+  document.querySelectorAll('#owners button').forEach(b => { b.classList.toggle('on', +b.dataset.o === ov); b.disabled = +b.dataset.o === 0 && (nu > 0 || tp === 'unit'); });
+  // goal building, escort unit: only where the win condition needs them (or they are marked already, so they can be cleared)
+  const gt = cur.goal.type, b1 = n === 1 && nb === 1 ? it.b[0] : null, u1 = n === 1 && nu === 1 ? it.u[0] : null;
+  const goalOn = b1 && (gt === 'TAKE' || gt === 'ESCORT' || b1[4]), escOn = u1 && u1[1] === 1 && (gt === 'ESCORT' || u1[4]);
+  show('insGoalRow', !!goalOn); if (goalOn) $('insGoal').checked = !!b1[4];
+  show('insEscortRow', !!escOn); if (escOn) $('insEscort').checked = !!u1[4];
+  // reinforcement: Player 2 units only
+  const ru = reinfUnits(it), rOn = !!ru || (tp === 'unit' && owner === 2);
+  show('insReinfRow', rOn);
+  if (rOn) {
+    const have = ru ? ru.filter(u => u[5]).length : toolReinf ? 1 : 0, all = ru ? have === ru.length : !!toolReinf;
+    $('insReinf').checked = all; $('insReinf').indeterminate = !all && have > 0;
+    show('insDayRow', have > 0);
+    if (document.activeElement !== $('insDay')) $('insDay').value = ru ? (ru.find(u => u[5]) || [])[5] || 2 : toolReinf || 2;
+  }
+  show('insSnapRow', tp === 'scenery'); document.querySelectorAll('#snapSeg button').forEach(b => b.classList.toggle('on', (+b.dataset.snap === 1) === snapPieces));
+  // a short hint
+  let hint = '';
+  if (u1 && u1[1] === 1 && !escOn) hint = 'The escort option shows when the win condition is Escort (Edit, Map settings).';
+  else if (b1 && !goalOn) hint = 'The goal building option shows when the win condition is Take or Escort (Edit, Map settings).';
+  else if (rOn) hint = 'A reinforcement is not there at the start. It arrives on its tile when its day starts, before your turn, at full health. If a unit stands on its tile that morning it never comes. None come while Player 2 has 24 units.';
+  else if (tp === 'scenery') hint = 'Click places a piece, drag to fine tune. Hold Shift to do the opposite of this setting.';
+  else if (ns === 1 && n === 1) hint = 'Arrow keys nudge it 1 pixel (Shift 8). Delete removes it.';
+  show('insHint', !!hint); $('insHint').textContent = hint;
+}
+function setOwner(o) {
+  const it = selItems();
+  if (it.b.length + it.u.length) {
+    snapshot(); it.b.forEach(b => b[1] = o);
+    if (o) it.u.forEach(u => { u[1] = o; u[4] = 0; u[5] = 0; });   // a unit that changes side loses escort and arrival day
+    changed(); return;
+  }
+  owner = o; markTool();
+}
+document.querySelectorAll('#owners button').forEach(b => b.addEventListener('click', () => setOwner(+b.dataset.o)));
+$('insGoal').addEventListener('change', e => {
+  const [b] = selItems().b; if (!b) return;
+  snapshot(); cur.buildings.forEach(x => x.length = 4); if (e.target.checked) b[4] = 1; changed();
+});
+$('insEscort').addEventListener('change', e => {
+  const [u] = selItems().u; if (!u) return;
+  snapshot(); cur.units.forEach(x => { x[4] = 0; }); if (e.target.checked) u[4] = 1; changed();
+});
+function reinfUnits(it = selItems()) { return it.u.length && !it.b.length && !it.s.length && it.u.every(u => u[1] === 2) ? it.u : null; }   // the selected units, when they are all Player 2 units
+$('insReinf').addEventListener('change', e => {
+  const us = reinfUnits(), day = dayOf($('insDay').value);
+  if (us) { snapshot(); us.forEach(u => { if (e.target.checked) { u[4] = u[4] || 0; u[5] = day; } else u[5] = 0; }); changed(); }
+  else { toolReinf = e.target.checked ? day : 0; syncFields(); }
+});
+$('insDay').addEventListener('change', e => {
+  const us = reinfUnits(), day = dayOf(e.target.value); e.target.value = day;
+  if (us) { snapshot(); us.forEach(u => { if (u[5]) u[5] = day; }); changed(); }
+  else if (toolReinf) toolReinf = day;
+});
+document.querySelectorAll('#snapSeg button').forEach(b => b.addEventListener('click', () => { snapPieces = b.dataset.snap === '1'; syncFields(); }));
+$('brushSize').addEventListener('input', e => { brush.size = +e.target.value; $('brushSizeV').textContent = brush.size; });
+$('brushDensity').addEventListener('input', e => { brush.density = +e.target.value; $('brushDensityV').textContent = brush.density; });
+$('brushLone').addEventListener('change', e => { brush.lone = e.target.checked; if (!brush.lone && !brush.two) { brush.two = true; $('brushTwo').checked = true; } });
+$('brushTwo').addEventListener('change', e => { brush.two = e.target.checked; if (!brush.lone && !brush.two) { brush.lone = true; $('brushLone').checked = true; } });
+document.querySelectorAll('[data-rm]').forEach(c => c.addEventListener('change', () => { removeKinds[c.dataset.rm] = c.checked; }));
+document.querySelectorAll('#faces button').forEach(b => b.addEventListener('click', () => {
+  const f = +b.dataset.f, us = selItems().u;
+  if (us.length) { snapshot(); us.forEach(u => { u[6] = f; }); changed(); } else { toolFace = f; syncFields(); }
+}));
+function resize(w, h) {
+  w = Math.max(4, Math.min(32, w | 0)); h = Math.max(4, Math.min(32, h | 0));
+  if (w === cur.w && h === cur.h) { syncFields(); return; }
+  snapshot();
+  const g = rows(cur);
+  cur.grid = Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, c) => at(g, c, r) ?? '.').join('')).join('\n');
+  cur.w = w; cur.h = h;
+  cur.buildings = cur.buildings.filter(b => b[2] < w && b[3] < h);
+  cur.units = cur.units.filter(u => u[2] < w && u[3] < h);
+  cur.scenery = cur.scenery.filter(p => { const [c, r] = pieceCell(p); return c < w && r < h; }); selPiece = null; sel = null; osel = new Set();
+  changed();
+}
+// ---- Map settings dialog (Edit, Map settings) ----
+function syncMapSettings(force) {
+  if (!$('mapW')) return;
+  const busy = force ? '' : document.activeElement?.id;
+  const set = (id, v) => { if (busy !== id) $(id).value = v; };
+  set('mapW', cur.w); set('mapH', cur.h); set('money1', cur.money[0]); set('money2', cur.money[1]); set('goalDays', cur.goal.days); set('goalWords', cur.goal.words);
+  const gt = cur.goal.type, gl = goalOf(cur);
+  $('goalType').value = gt;
+  $('goalDaysRow').hidden = gt !== 'DAYS';
+  $('goalWordsRow').hidden = gt !== 'TAKE' && gt !== 'ESCORT';
+  $('goalWordsLabel').textContent = gt === 'TAKE' ? 'After TAKE THE' : 'After ESCORT';
+  $('goalWords').placeholder = gt === 'TAKE' ? (goalBuilding(cur) || 'BUILDING') : 'PIP TO THE LAB';
+  $('goalLine').textContent = '';
+  const b = document.createElement('b'); b.textContent = gl.text;
+  $('goalLine').append('The game shows: ', b, document.createElement('br'), `Story file: ${gl.line}`);
+}
+function mapSettingsDialog() {
+  dialog('Map settings', null, $('mapTpl').content.cloneNode(true), [['Done', () => {}, true]]);
+  $('mapW').addEventListener('change', e => resize(+e.target.value, cur.h));
+  $('mapH').addEventListener('change', e => resize(cur.w, +e.target.value));
+  $('goalType').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, type: e.target.value }; changed(); });
+  $('goalDays').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, days: dayOf(e.target.value || 8) }; changed(); });
+  $('goalWords').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, words: e.target.value.toUpperCase().replace(/[^ -_]/g, '').replace(/\s+/g, ' ').trim() }; changed(); });
+  for (const i of [0, 1]) $('money' + (i + 1)).addEventListener('change', e => { snapshot(); cur.money[i] = Math.max(0, Math.min(25500, Math.round(+e.target.value || 0))); changed(); });
+  syncMapSettings(true);
+}
+
+// ---- Menus ----
+const menus = [...document.querySelectorAll('.menu')];
+function closeMenus() { menus.forEach(m => { m.classList.remove('open'); m.querySelector('.drop').hidden = true; }); }
+menus.forEach(m => {
+  const btn = m.querySelector(':scope > button');
+  btn.addEventListener('click', e => { const was = m.classList.contains('open'); closeMenus(); if (!was) { m.classList.add('open'); m.querySelector('.drop').hidden = false; } e.stopPropagation(); });
+  btn.addEventListener('mouseenter', () => { if (menus.some(x => x.classList.contains('open')) && !m.classList.contains('open')) { closeMenus(); m.classList.add('open'); m.querySelector('.drop').hidden = false; } });
+});
+document.addEventListener('click', closeMenus);
+document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); closeMenus(); run(b.dataset.cmd); }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeMenus(); closeDialog(); clearSel(); return; }
+  if (!$('veil').hidden) return;
+  const typing = ['INPUT'].includes(document.activeElement?.tagName);
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (mod && k === 's') { e.preventDefault(); run(e.shiftKey ? 'download' : 'save'); }
+  else if (mod && k === 'o') { e.preventDefault(); run('open'); }
+  else if (e.altKey && k === 'n') { e.preventDefault(); run('new'); }
+  else if (e.altKey && (e.code === 'BracketRight' || e.code === 'BracketLeft')) { e.preventDefault(); run(e.code === 'BracketRight' ? 'rotCW' : 'rotCCW'); }
+  else if (mod && k === 'a' && !typing) {   // select all: every tile, with the Tile select tool
+    e.preventDefault(); tool = { kind: 'select', v: '' }; markTool();
+    sel = boxSet(0, 0, cur.w - 1, cur.h - 1); osel = new Set(); selPiece = null; antsOn(); syncFields();
+  }
+  else if (mod && k === 'z' && !typing) { e.preventDefault(); run(e.shiftKey ? 'redo' : 'undo'); }
+  else if (!typing && (e.key === 'Delete' || e.key === 'Backspace') && (osel.size || sel) && eraseSel()) { e.preventDefault(); }
+  else if (!typing && (e.key === 'Delete' || e.key === 'Backspace') && hovered) {
+    e.preventDefault(); snapshot(); if (erase(...hovered)) changed(); else undoStack.pop();
+    hovered[2] = -1;   // the pieces moved up: the pointer needs to find its object again
+  }
+  else if (!typing && !mod && selPiece !== null && e.key.startsWith('Arrow')) {
+    e.preventDefault(); const n = e.shiftKey ? 8 : 1;
+    nudgePiece({ ArrowLeft: -n, ArrowRight: n }[e.key] || 0, { ArrowUp: -n, ArrowDown: n }[e.key] || 0);
+  }
+  else if (!typing && !mod && (e.key === '+' || e.key === '=')) run('zoomIn');
+  else if (!typing && !mod && e.key === '-') run('zoomOut');
+  else if (!typing && !mod && e.key === '0') run('zoomFit');
+});
+function run(cmd) {
+  const fn = {
+    new: () => askUnsaved(newDialog), maps: mapsDialog, mapSettings: mapSettingsDialog, open: () => askUnsaved(() => $('fileIn').click()), save, rename: renameDialog, copy, download, downloadAll,
+    undo: () => step(undoStack, redoStack), redo: () => step(redoStack, undoStack),
+    rotCW: () => rotate(true), rotCCW: () => rotate(false),
+    clearUnits: () => { if (!cur.units.length) return say('This map has no start units.'); snapshot(); cur.units = []; changed(); },
+    zoomIn: () => { zoom = Math.min(6, (zoom || fitZoom()) + .5); applyZoom(); },
+    zoomOut: () => { zoom = Math.max(.5, (zoom || fitZoom()) - .5); applyZoom(); },
+    zoomFit: () => { zoom = 0; applyZoom(); },
+    tips: () => { tips = !tips; document.querySelector('[data-cmd="tips"]').textContent = tips ? 'Hide tile info on hover' : 'Show tile info on hover'; },
+  }[cmd];
+  if (fn) fn();
+}
+// Turns the whole map a quarter turn, with its buildings and units. Clockwise on screen is clockwise on the plan too.
+function rotate(cw) {
+  snapshot();
+  const g = rows(cur), W = cur.w, H = cur.h;
+  const to = cw ? (c, r) => [H - 1 - r, c] : (c, r) => [r, W - 1 - c];
+  const ng = Array.from({ length: W }, () => Array(H).fill('.'));
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const [nc, nr] = to(c, r); ng[nr][nc] = g[r][c]; }
+  cur.grid = ng.map(row => row.join('')).join('\n'); cur.w = H; cur.h = W;
+  const move = o => { const [nc, nr] = to(o[2], o[3]); return [o[0], o[1], nc, nr, ...o.slice(4)]; };
+  cur.buildings = cur.buildings.map(move);
+  cur.units = cur.units.map(u => { const n = move(u), f = faceOf(u); if (f >= 0) n[6] = (f + (cw ? 1 : 3)) % 4; return n; });   // the grid turns, so does the way a unit looks
+  cur.scenery = cur.scenery.map(p => cw ? [p[0], 24 * H - p[2] + 24, p[1]] : [p[0], p[2], 24 * W - p[1] + 24]); selPiece = null;
+  sel = null; osel = new Set(); zoom = 0; changed();
+}
+function step(from, to) {
+  const s = from.pop(); if (!s) return say(from === undoStack ? 'Nothing to undo.' : 'Nothing to redo.');
+  to.push(JSON.stringify(cur)); cur = JSON.parse(s); selPiece = null; sel = null; osel = new Set(); changed();
+}
+function copy() {
+  navigator.clipboard.writeText(toTmx(cur)).then(() => say(`Copied ${cur.name}.tmx as text.`), () => say('Copy did not work here. Use Download map file instead.'));
+}
+
+// ---- Dialogs (the page builds its own) ----
+function dialog(title, text, body, buttons) {
+  const d = $('dialog'); d.textContent = '';
+  const h = document.createElement('h2'); h.textContent = title; d.append(h);
+  if (text) { const p = document.createElement('p'); p.textContent = text; d.append(p); }
+  if (body) d.append(body);
+  const a = document.createElement('div'); a.className = 'actions';
+  for (const [label, fn, primary] of buttons) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn' + (primary ? ' primary' : ''); b.textContent = label;
+    b.addEventListener('click', () => { if (fn() !== false) closeDialog(); });
+    a.append(b);
+  }
+  d.append(a); $('veil').hidden = false;
+  (d.querySelector('input, .files button, .primary') || d).focus();
+}
+function closeDialog() { $('veil').hidden = true; }
+$('veil').addEventListener('click', e => { if (e.target === $('veil')) closeDialog(); });
+function askUnsaved(next) {
+  if (!dirty) return next();
+  dialog('Save changes?', `${cur.name}.tmx has changes that are not saved.`, null, [
+    ['Cancel', () => {}], ["Don't save", () => { closeDialog(); dirty = false; next(); return false; }],
+    ['Save', () => { closeDialog(); save(); if (!dirty) next(); return false; }, true],
+  ]);
+}
+function input(label, value, type = 'text') {
+  const f = document.createElement('label'); f.className = 'field';
+  const s = document.createElement('span'); s.className = 'label'; s.textContent = label;
+  const i = document.createElement('input'); i.type = type; i.value = value; if (type === 'number') { i.min = 4; i.max = 32; }
+  f.append(s, i); return [f, i];
+}
+function newDialog() {
+  const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
+  let i = 1; while (maps['new-map-' + i]) i++;
+  const [fn, iname] = input('File name', 'new-map-' + i);
+  const [fw, iw] = input('Columns', 12, 'number'), [fh, ih] = input('Rows', 8, 'number');
+  const r2 = document.createElement('div'); r2.className = 'row2'; r2.append(fw, fh);
+  wrap.append(fn, r2);
+  dialog('New map', null, wrap, [['Cancel', () => {}], ['Create', () => {
+    const n = cleanName(iname.value);
+    if (!n) { say('Give the map a name.'); return false; }
+    if (maps[n]) { say(`${n}.tmx exists already. Pick another name.`); return false; }
+    load(blankMap(n, Math.max(4, Math.min(32, +iw.value | 0)), Math.max(4, Math.min(32, +ih.value | 0)))); dirty = true; render();
+  }, true]]);
+}
+function renameDialog() { renameMap(cur.name); }
+function renameMap(old, back) {   // back: the dialog to return to afterwards (the Maps list)
+  const [f, i] = input('File name', old);
+  dialog('Rename map', 'The game file gets this name. Use small letters, digits and dashes.', f, [['Cancel', () => { if (back) { back(); return false; } }], ['Rename', () => {
+    const n = cleanName(i.value);
+    if (!n || n === old) { if (back) { back(); return false; } return; }
+    if (maps[n] || n === cur.name) { say(`${n}.tmx exists already.`); return false; }
+    if (maps[old]) { maps[n] = { ...maps[old], name: n }; delete maps[old]; store(); }
+    if (cur.name === old) { cur.name = n; try { localStorage.setItem('aw-map', n); } catch (e) {} if (!back) save(); else syncFields(); }
+    if (back) { back(); return false; }
+  }, true]]);
+}
+// ---- Maps: the maps saved in this browser. Open, rename, copy, delete. ----
+const freeName = base => { let n = base, i = 2; while (maps[n] || n === cur.name) n = base + '-' + i++; return n; };
+function mapsDialog() {
+  const all = { ...maps, [cur.name]: maps[cur.name] ? maps[cur.name] : cur }, names = Object.keys(all).sort();
+  const list = document.createElement('div'); list.className = 'files';
+  for (const n of names) {
+    const m = all[n], row = document.createElement('div'); row.className = 'maprow';
+    const info = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'n'; nm.textContent = n + '.tmx';
+    const meta = document.createElement('div'); meta.className = 'm'; meta.textContent = `${m.w} x ${m.h}` + (n === cur.name ? (maps[n] ? ' · open' : ' · open, not saved yet') : '');
+    info.append(nm, meta);
+    const btns = document.createElement('div'); btns.className = 'btns';
+    const add = (label, fn, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn'; b.textContent = label; b.disabled = !!off; b.addEventListener('click', fn); btns.append(b); };
+    add('Open', () => { closeDialog(); askUnsaved(() => { load(clone(maps[n])); render(); say(`Opened ${n}.tmx.`); }); }, n === cur.name);
+    add('Rename', () => renameMap(n, mapsDialog));
+    add('Copy', () => { const c = clone(all[n]); c.name = freeName(n + '-copy'); c.savedAt = Date.now(); maps[c.name] = c; store(); mapsDialog(); });
+    add('Delete', () => dialog('Delete map?', `${n}.tmx is removed from this browser and cannot be brought back. Download it first if you want to keep it.`, null, [
+      ['Cancel', () => { mapsDialog(); return false; }],
+      ['Delete', () => { delete maps[n]; store(); if (n === cur.name) { const left = Object.keys(maps).sort(); load(left.length ? clone(maps[left[0]]) : blankMap(freeName('new-map-1'), 12, 8)); render(); } mapsDialog(); return false; }, true]]));
+    row.append(info, btns); list.append(row);
+  }
+  dialog('Maps', 'The maps saved in this browser. Save keeps the open map here.', list, [['Close', () => {}, true]]);
+}
+$('fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const n = cleanName(f.name.replace(/\.tmx$/i, '')) || 'map';
+    load(fromTmx(await f.text(), n)); render(); say(`Opened ${f.name}. Save keeps it in this browser.`);
+  } catch (err) { say(err.message || 'This file could not be read.'); }
+  e.target.value = '';
+});
+function load(m) { cur = m; cur.scenery = cur.scenery || []; selPiece = null; sel = null; osel = new Set(); dirty = false; undoStack.length = 0; redoStack.length = 0; try { localStorage.setItem('aw-map', m.name); } catch (e) {} }
+
+// ---- Saving: maps stay in this browser (localStorage). Download gives the .tmx for the game. ----
+function say(t) { $('status').textContent = t; }
+let toastTimer = null;
+function toast(t, bad) { const el = $('toast'); el.textContent = t; el.classList.toggle('bad', !!bad); el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, bad ? 6000 : 2500); say(t); }
+function store() { try { localStorage.setItem('aw-maps', JSON.stringify(maps)); return true; } catch (e) { return false; } }
+function save() {
+  const m = clone(cur); m.savedAt = Date.now(); maps[m.name] = m;
+  if (!store()) return toast('This browser did not keep the map. Use Download map file.', true);
+  dirty = false; render(); toast(`Saved ${m.name} in this browser. Download map file makes the .tmx for the game.`);
+}
+function saveBlob(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function download() { saveBlob(cur.name + '.tmx', new Blob([toTmx(cur)], { type: 'text/xml' })); toast(`Downloaded ${cur.name}.tmx. Put it into Assets/Maps (or Assets/Maps/Story) of the game.`); }
+async function downloadAll() {
+  const all = { ...maps, [cur.name]: cur }, names = Object.keys(all).sort();
+  const zip = new JSZip(); names.forEach(n => zip.file(n + '.tmx', toTmx(all[n])));
+  saveBlob('arduwars-maps.zip', await zip.generateAsync({ type: 'blob' })); toast(`Downloaded ${names.length} map${names.length > 1 ? 's' : ''} as arduwars-maps.zip.`);
+}
+async function start() {
+  await artReady;
+  try { const local = JSON.parse(localStorage.getItem('aw-maps') || '{}'); if (local && typeof local === 'object') maps = local; } catch (e) {}
+  let moved = false;
+  for (const m of Object.values(maps)) if (!m.unitsV) { (m.units || []).forEach(u => { u[0] = OLD_UNIT[u[0]] || u[0]; }); m.unitsV = 2; moved = true; }   // the old names keep the kind numbers the game got
+  if (moved) store();
+  boot();
+}
+function boot() {
+  let n = null; try { n = localStorage.getItem('aw-map'); } catch (e) {}
+  const names = Object.keys(maps).sort();
+  load(maps[n] ? clone(maps[n]) : names.length ? clone(maps[names[0]]) : blankMap('new-map-1', 12, 8));
+  render();
+  say('Maps are saved in this browser. File, Open a map file picks a .tmx from your computer.');
+}
+start();
+</script>
+</body>
+</html>

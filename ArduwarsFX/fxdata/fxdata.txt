@@ -21,7 +21,6 @@ include "battleUnits.txt"  // the battle scene's units, 48x48: side * 32 + facin
 include "battleFx.txt"     // 32x32: muzzle flash, shot, sparks, explosion
 include "shopMoney.txt"    // the shop: the money's plate, 56x8
 include "shopBand.txt"     // the shop: the darkened band behind the specs, 128x16
-include "shield.txt"       // 5x8: one point of defense
 include "portraits.txt"     // tools/story.py: story portraits, 48x48: (cast * 3 + face) * 2 + side (1: mirrored)
 include "portraitsDone.txt" // the same with a dark checker: who listens
 include "continent.txt"     // the continent of story mode, 256x128 as 2 frames of 128x128, no mask

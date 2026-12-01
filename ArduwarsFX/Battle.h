@@ -1,17 +1,18 @@
 #pragma once
 // The battle scene (step 6): every fight cuts from the map to its own screen. The attacker stands in the
 // left half, the defender in the right half, each on the background of its own tile. On top of each half:
-// the side (PLAYER 1, PLAYER 2 or COMPUTER), a health bar with the number and a shield per point of cover.
+// a dark gray plate in each top outer corner (health bar, number, a shield per point of cover), as long as its content,
+// and the side (YOU, ENEMY, PLAYER 1 or PLAYER 2) in white on a black and see-through checker in the bottom outer corner.
 // One figure per 3 or so health points (1 to 3, figures()). The attacker fires, the shot flies across, the
 // defender's health counts down and its figures flicker out one by one. Then the counterattack, then back.
 // The rules (damage and roll) are decided in fight() (Turn.h) before the scene plays.
-// Art (all on the FX chip, tools/battleart.py): battleBacks, battleUnits, battleFx, shield.
+// Art (all on the FX chip, tools/battleart.py): battleBacks, battleUnits, battleFx.
 // Its state (`arena`, AWBattle in Turn.h) shares its bytes with the top bar's letters: fight() remakes the bar after it.
 
 constexpr uint8_t ShotFrame = 2, SparkFrame = 3;   // battleFx frames 5 to 8 (the explosion) are not drawn since 2026-12-01
 // Figure places in the left half (the right half is mirrored), back to front. n figures use the last n.
 // A figure stays inside its half: x + 48 <= 64.
-const int8_t figureXY[3][2] PROGMEM = { {-16, 8}, {16, 8}, {0, 16} };
+const int8_t figureXY[3][2] PROGMEM = { {-16, 2}, {16, 2}, {0, 10} };   // high up: the header only covers the corners
 
 static uint8_t figures(uint8_t health) { return (health * 3 + 9) / 10; }   // 10-7: 3, 6-4: 2, 3-1: 1
 
@@ -30,8 +31,66 @@ static void setFighter(uint8_t h, uint8_t side, const AWUnit &u) {
   f.shields = plane ? 0 : coverAt(u.c, u.r) + (u.fortified ? FortifyBonus : 0);
 }
 
-static void drawBattle() {
+// ---- The header ----
+// A rectangle in one of the 4 grays: dark gray is lit in the dim layer only, light gray in the bright layer only.
+enum : uint8_t { ShBlack, ShDark, ShLight, ShWhite };
+static void shade(int8_t x, int8_t y, uint8_t w, uint8_t h, uint8_t s) {
   uint8_t plane = arduboy.currentPlane();
+  SpritesU::fillRect_i8(x, y, w, h, s == ShWhite ? 1 : s == ShBlack ? 0 : s == ShDark ? plane == 0 : plane == 1);
+}
+
+// A plate in the menu's look, w wide and 9 high: a light gray top edge, a dark gray body, 2 black rows as a base and a
+// black outline at its slanted end (the end toward the middle). It runs off the outer edge of the screen.
+const uint8_t slant[4][2] PROGMEM = { {5, 2}, {3, 2}, {1, 2}, {0, 1} };   // the 4 columns of the slanted end from its tip: first row, rows of black outline
+static void plate(int8_t x, uint8_t w, bool flip) {
+  for (uint8_t c = 0; c < 4; c++) {
+    uint8_t first = pgm_read_byte(&slant[c][0]), outline = pgm_read_byte(&slant[c][1]), end = first + outline;
+    int8_t cx = flip ? x + w - 1 - c : x + c;
+    if (end == 7) { shade(cx, first, 1, 9 - first, ShBlack); continue; }   // the outline runs into the base
+    shade(cx, first, 1, outline, ShBlack);
+    shade(cx, end, 1, 7 - end, ShDark);
+    shade(cx, 7, 1, 2, ShBlack);
+  }
+  int8_t bx = flip ? x : x + 4;
+  shade(bx, 0, w - 4, 1, ShLight);
+  shade(bx, 1, w - 4, 6, ShDark);
+  shade(bx, 7, w - 4, 2, ShBlack);
+}
+
+// A shield, 4x4: the half toward the outer edge white, the other half light gray.
+static void shield(int8_t x, bool right) {
+  uint8_t left = right ? ShLight : ShWhite, inner = right ? ShWhite : ShLight;
+  shade(x, 2, 2, 3, left);
+  shade(x + 2, 2, 2, 3, inner);
+  shade(x + 1, 5, 1, 1, left);
+  shade(x + 2, 5, 1, 1, inner);
+}
+
+// Half h: the plate on top (a 19 wide health bar, the number, the shields) and the name in the bottom corner.
+static void header(uint8_t h, const AWFighter &f) {
+  uint8_t digits = f.health > 9 ? 10 : 5;
+  uint8_t pw = 28 + digits + (f.shields ? f.shields * 5 + 2 : 0);   // as long as its content
+  int8_t px = h ? WIDTH - pw : 0;
+  plate(px, pw, !h);
+  int8_t bx = h ? px + pw - 21 : px + 2;
+  shade(bx, 3, 19, 3, ShBlack);
+  uint8_t fill = (f.health * 19 + 5) / 10;
+  shade(bx, 3, fill, 2, ShWhite);
+  shade(bx, 5, fill, 1, ShLight);   // a light gray line along the bottom of the bar
+  int8_t tx = h ? bx - 1 - digits : bx + 21;
+  textWhite = true;
+  printNumber(tx, 2, f.health);
+  for (uint8_t k = 0; k < f.shields; k++) shield(h ? tx - 6 - k * 5 : tx + digits + 2 + k * 5, h);
+  // Against the AI: YOU and ENEMY, like the turn box. Multiplayer: PLAYER 1, PLAYER 2.
+  AWText label = f.side == match.aiSide ? TX(LOCA_enemy) : match.aiSide != NoAI ? TX(LOCA_you) : TX(LOCA_player1) + f.side * (LOCA_player2 - LOCA_player1);
+  uint8_t w = textLength(label) * 5 + 3, x0 = h ? WIDTH - w : 0;
+  uint8_t *page = arduboy.getBuffer() + 7 * WIDTH;   // the bottom page, rows 56 to 63: a black checker, the rest shows through
+  for (uint8_t x = x0; x < x0 + w; x++) page[x] &= x & 1 ? 0x55 : 0xAA;   // every other pixel of the page goes black
+  printAt(x0 + 2, 58, label);
+  textWhite = false;
+}
+
+static void drawBattle() {
   for (uint8_t h = 0; h < 2; h++) {
     AWFighter &f = arena.fighters[h];
     drawSquare(h * 64, 0, 64, battleBacks + 4, f.back);
@@ -46,28 +105,9 @@ static void drawBattle() {
         drawFX(x + (arena.fxFrame < SparkFrame ? (h ? -12 : 28) : 8), y + 12, 32, 32, battleFx, arena.fxFrame);
     }
   }
-  if (arena.shotX != 255) drawFX(arena.shotX, 20, 32, 32, battleFx, ShotFrame);
+  if (arena.shotX != 255) drawFX(arena.shotX, 14, 32, 32, battleFx, ShotFrame);
   SpritesU::fillRect_i8(63, 0, 2, HEIGHT, 0);   // the line between the halves
-  // The top strip of each half: side, health bar and number, shields.
-  for (uint8_t h = 0; h < 2; h++) {
-    AWFighter &f = arena.fighters[h];
-    SpritesU::fillRect_i8(h * 65, 0, 63, 15, 1);
-    SpritesU::fillRect_i8(h * 65, 15, 63, 1, 0);
-    // Against the AI: YOU and ENEMY, like the turn box. Multiplayer: PLAYER 1, PLAYER 2.
-    AWText label = f.side == match.aiSide ? TX(LOCA_enemy) : match.aiSide != NoAI ? TX(LOCA_you) : TX(LOCA_player1) + f.side * (LOCA_player2 - LOCA_player1);
-    uint8_t w = textLength(label) * 5 + 3;
-    int16_t x = mirrorX(h, 0, w);
-    SpritesU::fillRect_i8(x, 0, w, 7, 0);
-    textWhite = true;
-    printAt(x + 2, 1, label);
-    textWhite = false;
-    x = mirrorX(h, 2, 22);
-    SpritesU::fillRect_i8(x, 8, 22, 6, 0);
-    SpritesU::fillRect_i8(x + 1, 9, 20, 4, 1);
-    SpritesU::fillRect_i8(x + 1, 9, f.health * 2, 4, plane == 0);   // dark gray: only in the dim layer
-    printNumber(h ? x - 2 - (f.health > 9 ? 10 : 5) + 1 : x + 24, 9, f.health);
-    for (uint8_t k = 0; k < f.shields; k++) drawFX(mirrorX(h, 58 - 5 * k, 5), 9, 5, 8, shield, 0);
-  }
+  for (uint8_t h = 0; h < 2; h++) header(h, arena.fighters[h]);
 }
 
 // n pictures of the scene. A lost figure's flicker runs on by itself.
