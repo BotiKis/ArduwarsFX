@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="10" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="5" nextobjectid="988">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="10" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="989">
  <properties>
   <property name="money1" type="int" value="3000"/>
   <property name="money2" type="int" value="1000"/>
-  <property name="goal" value="TAKE POWERPLANT"/>
+  <property name="goal" value="ESCORT PIP TO PLANT"/>
  </properties>
  <tileset firstgid="1" source="../tiles.tsx"/>
  <tileset firstgid="60" source="../units.tsx"/>
@@ -32,7 +32,6 @@
   <object id="2" gid="42" type="player1" x="72" y="384" width="48" height="64"/>
   <object id="3" gid="42" type="" x="120" y="288" width="48" height="64"/>
   <object id="4" gid="42" type="" x="216" y="312" width="48" height="64"/>
-  <object id="5" name="GOAL" gid="50" type="player2" x="168" y="24" width="48" height="64"/>
   <object id="6" gid="41" type="player1" x="24" y="336" width="48" height="64"/>
   <object id="7" gid="43" type="player2" x="216" y="24" width="48" height="64"/>
  </objectgroup>
@@ -1019,7 +1018,7 @@
    </properties>
   </object>
   <object id="982" gid="88" type="player1" x="18" y="354" width="24" height="24"/>
-  <object id="983" gid="60" type="player1" x="42" y="306" width="24" height="24"/>
+  <object id="983" name="ESCORT" gid="60" type="player1" x="42" y="306" width="24" height="24"/>
   <object id="984" gid="88" type="player2" x="138" y="114" width="24" height="24">
    <properties>
     <property name="day" type="int" value="3"/>
@@ -1035,6 +1034,11 @@
    <properties>
     <property name="facing" type="int" value="1"/>
    </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="Goal">
+  <object id="988" name="GOAL" x="156" y="12">
+   <point/>
   </object>
  </objectgroup>
 </map>

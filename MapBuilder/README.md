@@ -9,4 +9,6 @@ Paint maps for Arduwars FX in the browser. Open `index.html` from a web server (
 - Grass, Tall grass and Trees are brushes: drag to scatter pieces, hold Option to take them away. Looks only.
 - Dirt road: painted by tiles like the road, joins itself and the road. Looks only, no bridges.
 - Cracked earth, Paving stones, Marsh and Ploughed soil (furrow direction in the inspector): painted by tiles, the edges fade by themselves. Looks only, on plains, grass and fields. Ploughed soil replaces the old field pieces, maps that have them still show them.
+- Escort missions: set the win condition in the map settings, select one tile with Tile select and tick Goal tile. Any scenery can stand on it, the game shows only the picture.
+- Custom Scenery: add your own picture with + (any size, see-through around it). It turns into 4 grays and is kept inside the map file. Place it anywhere, also on the black around the map. "Paint on top" draws it over all ground, buildings and scenery, units stay above it. A file with the same name replaces the picture. Rename it in the inspector, delete it there or with the X on its button (its placed copies go too). Looks only.
 - `tiles.png` and `units.png` are copies of the game's art (`Assets/Maps/tiles.png`, `Assets/Sprites/units_24x24.png`).

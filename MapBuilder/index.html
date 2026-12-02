@@ -86,6 +86,16 @@ input[type=number] { width: 78px; font-family: var(--mono); font-variant-numeric
 .tool:hover { border-color: var(--accent); }
 .tool.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .tool small { color: var(--muted); font-family: var(--mono); font-size: 9px; }
+.labelrow { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.plus { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; font-size: 15px; line-height: 1; background: var(--raised); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.plus:hover { border-color: var(--accent); }
+.sprite { position: relative; display: grid; min-width: 0; }
+.sprite .tool { min-width: 0; align-content: start; }
+.sprite .tool span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; }   /* long names: 2 lines, then ... */
+.sprite .x { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; font-size: 12px; line-height: 1; background: var(--fg); color: var(--bg); border: 0; border-radius: 50%; cursor: pointer; opacity: 0; }
+.sprite:hover .x, .sprite .x:focus-visible { opacity: 1; }
+@media (hover: none) { .sprite .x { display: none; } }   /* touch: delete in the inspector */
+#customNone { font-size: 10px; opacity: .75; margin-bottom: 14px; }   /* the empty Custom Scenery: quiet, with air before Start units */
 .owners { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .owners button, .faces button, .seg button { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 4px; cursor: pointer; }
 .owners button.on { color: #fff; border-color: transparent; }
@@ -202,6 +212,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
       <div class="group"><span class="label">Landscape <span class="info" tabindex="0" role="img" aria-label="Landscape affects how units move and what they can see. It is bound to a tile." title="Landscape affects how units move and what they can see. It is bound to a tile.">i</span></span><div class="grid4" id="landTools"></div></div>
       <div class="group"><span class="label">Buildings</span><div class="grid4" id="buildingTools"></div></div>
       <div class="group"><span class="label" title="Looks only, no new rules">Scenery</span><div class="grid4" id="sceneryTools"></div></div>
+      <div class="group"><div class="labelrow"><span class="label" title="Your own pictures, looks only">Custom Scenery</span><button type="button" class="plus" id="spriteAdd" title="Upload your own picture, any size, see-through around it" aria-label="Add custom scenery">+</button></div><div class="grid4" id="customTools"></div><p class="note" id="customNone">Your own pictures. Add one with +.</p></div>
       <div class="group"><span class="label">Start units</span><div class="grid4" id="unitTools"></div></div>
     </aside>
 
@@ -246,18 +257,21 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
             <button type="button" data-f="3" title="Back right">↗</button>
           </div>
         </div>
-        <label class="check" id="insGoalRow" hidden><input type="checkbox" id="insGoal"> Goal building</label>
+        <label class="check" id="insGoalRow" hidden><input type="checkbox" id="insGoal"> <span id="insGoalText">Goal building</span></label>
         <label class="check" id="insEscortRow" hidden><input type="checkbox" id="insEscort"> Escort unit</label>
         <div class="group" id="insReinfRow" hidden>
           <label class="check"><input type="checkbox" id="insReinf"> Reinforcement</label>
           <label class="field" id="insDayRow" hidden><span class="label">Arrives on day</span><input id="insDay" type="number" min="2" max="255"></label>
         </div>
+        <label class="field" id="insSpriteRow" hidden><span class="label">Name</span><input id="insSpriteName" maxlength="40" spellcheck="false"></label>
+        <label class="check" id="insTopRow" hidden><input type="checkbox" id="insTop"> Paint on top</label>
         <div class="group" id="insSnapRow" hidden><span class="label" id="snapLabel">Placement</span>
           <div class="seg" id="snapSeg">
             <button type="button" data-snap="1" title="The piece's middle lands on the middle of a tile">Snap to tile</button>
             <button type="button" data-snap="0" title="The piece lands where you click">Free</button>
           </div>
         </div>
+        <button type="button" class="tbtn" id="insSpriteDel" hidden>Delete sprite</button>
         <div class="group" id="insEraseSizeRow" hidden><label class="field"><span class="label">Size: <b id="eraseSizeV"></b> tiles</span><input type="range" id="eraseSize" min="0.5" max="6" step="0.5"></label></div>
         <p class="note" id="insHint" hidden></p>
       </div>
@@ -266,7 +280,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
           <div class="legend">
             <span style="--c: var(--p1)">Blue flag: Player 1 building or unit</span>
             <span style="--c: var(--p2)">Red flag: Player 2 building or unit</span>
-            <span style="--c: var(--goal)">Yellow ring: the goal building or escort unit</span>
+            <span style="--c: var(--goal)">Yellow ring: the goal or the escort unit</span>
             <span style="--c: var(--warn)">Orange cross: needs a fix, see Checks</span>
           </div>
         </div>
@@ -290,12 +304,12 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
         <option value="DESTROY">Destroy all enemies</option>
         <option value="DAYS">Hold out until a day</option>
         <option value="TAKE">Take the goal building</option>
-        <option value="ESCORT">Escort a unit to the goal building</option>
+        <option value="ESCORT">Escort a unit to the goal tile</option>
       </select>
       <label class="field" id="goalDaysRow"><span class="label">Hold until day</span><input id="goalDays" type="number" min="2" max="255"></label>
       <label class="field" id="goalWordsRow"><span class="label" id="goalWordsLabel">Words</span><input id="goalWords" spellcheck="false" style="text-transform: uppercase"></label>
       <div class="goalline" id="goalLine"></div>
-      <p class="note">The goal building and the escort unit are set in the inspector: select it, then tick the box.</p>
+      <p class="note">Set the goal and the escort unit in the inspector: select the building (take), the tile (escort) or the unit, then tick the box.</p>
     </div>
     <div class="group"><span class="label">Start money</span>
       <div class="row2">
@@ -309,6 +323,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
 <div class="tip" id="tip" hidden></div>
 <div class="veil" id="veil" hidden><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
 <input type="file" id="fileIn" accept=".tmx" hidden>
+<input type="file" id="spriteIn" accept="image/png,image/gif,image/webp" hidden>
 
 <script src="vendor/jszip.min.js"></script>
 <script>
@@ -355,7 +370,7 @@ const FLATGROUND = ch => ['.', 'g', 'p', 'F', 'E'].includes(ch);   // where a di
 const brush = { size: 2.5, density: 5, lone: true, two: true, roads: true };   // roads: keep off roads and bridges   // the Trees brush: radius in tiles, trees per stamp, which variants
 const BUILDINGS = [ // name, tile in buildings.png, hint
   ['HQ', 0, 'One per side at most. Take it to win'], ['CITY', 1, 'Pays money every day'], ['WORKSHOP', 2, 'Builds land units'], ['AIRPORT', 3, 'Builds aircraft'],
-  ['SHIPYARD', 4, 'Builds ships. Stands on the coast: a water tile with land on one side'], ['LAB', 6, 'Lifts the fog when held'], ['POWERPLANT', 9, 'Counts as a city in the game'],
+  ['SHIPYARD', 4, 'Builds ships. Stands on the coast: a water tile with land on one side'], ['LAB', 6, 'Lifts the fog when held'],
 ];
 const UNITS = 'SOLDIER MECH SPECOPS SCOUT ASSIST TANK BIGTANK ARTILLERY ROCKET MISSILES HELI FIGHTER BOMBER AIRLIFT CRUISER BATTLESHIP'.split(' ');   // the game's order (Match.h): 13 is the AIRLIFT, 14 and 15 are the ships
 const FACE_COL = [0, 2, 3, 1];   // facing 0 front-right, 1 front-left, 2 back-left, 3 back-right -> column of units.png (front-right, back-right, front-left, back-left)
@@ -373,12 +388,32 @@ const DECOR = { T: 50, F: 51, E: 52, p: 53 };   // terrain char -> slot of tiles
 // Python's round (half to even), the baker's: tools/mapconv.py rounds the pieces' picture places and diagonals with it
 const pyRound = x => { const f = Math.floor(x), d = x - f; return d < .5 ? f : d > .5 ? f + 1 : f % 2 === 0 ? f : f + 1; };
 const num = v => String(Math.round(v * 100) / 100);
+// Custom sprites (uploaded): a piece whose kind is a name, [name, x, y, top]. The pictures stay in the map:
+// m.sprites[name] = a PNG in base64, 4 grays, any size. top: painted over all ground, buildings and scenery.
+const CUSTOM = k => typeof k === 'string';
+const SPRITE_MAX = [1600, 900];   // nothing bigger than the largest map's picture could ever show
+function pngSize(b64) { const d = atob(b64.slice(0, 32)), n = i => [0, 1, 2, 3].reduce((v, j) => v * 256 + d.charCodeAt(i + j), 0); return [n(16), n(20)]; }
+const spriteOk = b64 => /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(b64) && pngSize(b64).every((v, i) => v > 0 && v <= SPRITE_MAX[i]);
+const sizeOf = (m, p) => CUSTOM(p[0]) ? pngSize(m.sprites[p[0]]) : [48, 64];
+const pieceName = k => CUSTOM(k) ? k : SCENERY[k][0];
+const spriteName = s => { const n = String(s).replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/_{2,}/g, '_').replace(/\s+/g, ' ').trim().slice(0, 40).trim(); return !n || /^\d+$/.test(n) ? ('sprite ' + n).trim() : n; };   // safe in the map file, never just a number
+const loaded = new Map();   // base64 -> {img, data, ready}
+function spritePicture(b64) {
+  let s = loaded.get(b64); if (s) return s;
+  s = { img: new Image() }; loaded.set(b64, s);
+  s.ready = new Promise(res => {
+    s.img.onload = () => { const c = document.createElement('canvas'); c.width = s.img.width; c.height = s.img.height; const x = c.getContext('2d'); x.drawImage(s.img, 0, 0); s.data = x.getImageData(0, 0, c.width, c.height); res(); if (cur) drawIso(); };
+    s.img.onerror = res;
+  });
+  s.img.src = 'data:image/png;base64,' + b64; return s;
+}
 // A piece p = [kind, x, y] (x, y as a building's object: centred on tile (c, r) is 24c+24, 24r+24). Canvas coordinates as the baker places it.
-const pieceXY = (m, p) => [pyRound(p[1] - p[2] + 24 * m.h - 24), pyRound((p[1] + p[2]) / 2 - 24) + PAD - 16];   // picture left and top on the canvas
+const pieceXY = (m, p) => { const [w, h] = sizeOf(m, p); return [pyRound(p[1] - p[2] + 24 * m.h - w / 2), pyRound((p[1] + p[2]) / 2 - 24) + PAD - 16 + 64 - h]; };   // picture left and top on the canvas: its bottom middle where a 48x64 slot's is
 const anchorOf = (m, p) => [p[1] - p[2] + 24 * m.h, (p[1] + p[2]) / 2 + 28];   // where it stands on the ground, canvas coordinates: the middle of its tile's diamond
 const pieceCell = p => [Math.floor((p[1] - 12) / 24), Math.floor((p[2] - 12) / 24)];   // its tile: the one its centre stands on
 const pieceDiag = (m, p) => Math.min(Math.max(pyRound((p[1] + p[2]) / 24 - 2), 0), m.w + m.h - 2);   // drawn after the buildings of this diagonal
 function pieceOk(m, p, g, tiles) {   // barns and ruins stand on land, a buoy on open sea (a plain sea tile)
+  if (CUSTOM(p[0])) return true;   // a custom sprite goes anywhere, also on the black around the map
   const [c, r] = pieceCell(p);
   if (c < 0 || r < 0 || c >= m.w || r >= m.h) return false;
   if (GROUND(p[0])) return FLATGROUND(g[r][c]) && p[1] === 24 * c + 24 && p[2] === 24 * r + 24;
@@ -405,7 +440,7 @@ function dirtSlot(m, g, dirt, c, r) {   // joins dirt roads and the paved road, 
 }
 const groundIndex = (c, r, k) => cur.scenery.findIndex(p => p[0] === k && pieceCell(p).join(',') === c + ',' + r);
 const dirtIndex = (c, r) => groundIndex(c, r, DIRT);
-const nice = s => s === 'POWERPLANT' ? 'Power plant' : s === 'HQ' ? 'HQ' : s === 'SPECOPS' ? 'Spec ops' : s === 'BIGTANK' ? 'Big tank' : s[0] + s.slice(1).toLowerCase();
+const nice = s => s === 'HQ' ? 'HQ' : s === 'SPECOPS' ? 'Spec ops' : s === 'BIGTANK' ? 'Big tank' : s[0] + s.slice(1).toLowerCase();
 const PAD = 24; // room above the map for tall buildings
 
 // ---- State ----
@@ -508,8 +543,9 @@ function landBridge(g, c, r) {
 function toTmx(m) {
   const g = rows(m), { tiles } = tileIds(m);
   const objs = []; let id = 1;
+  const spot = m.goal?.type === 'ESCORT' ? goalTile(m) : null;
   for (const b of m.buildings) {
-    const [kind, own, c, r, goal] = b;
+    const [kind, own, c, r, flag] = b, goal = flag && m.goal?.type !== 'ESCORT';
     const gid = 41 + (kind === 'HQ' && own === 2 ? 5 : BUILDINGS.find(x => x[0] === kind)[1]);
     objs.push(`  <object id="${id++}"${goal ? ' name="GOAL"' : ''} gid="${gid}" type="${OWNER[own]}" x="${24 * c + 24}" y="${24 * r + 24}" width="48" height="64"/>`);
   }
@@ -519,19 +555,21 @@ function toTmx(m) {
     objs.push(`  <object id="${id++}" gid="${93 + landBridge(g, c, r)}" x="${24 * c + 24}" y="${24 * r + 24}" width="48" height="64"/>`);   // slot 99 + (axis 8 ? 1 : 0), gid = slot + 1
   const dirt = dirtCells(m), cells = new Map(TEXTURES.map(k => [k, groundCells(m, k)]));
   const ring = TEXTURES.flatMap(k => texList(m, g, k, cells.get(k)).filter(([c, r]) => !cells.get(k).has(c + ',' + r)).map(([c, r]) => [k, 24 * c + 24, 24 * r + 24]));
-  const scenery = [...(m.scenery || []), ...ring].map(([k, x, y]) => `  <object id="${id++}" gid="${(k === DIRT ? dirtSlot(m, g, dirt, ...pieceCell([k, x, y])) : TEX(k) ? texSlot(k, cells.get(k), ...pieceCell([k, x, y])) : PIECE_SLOT[k]) + 1}" x="${num(x)}" y="${num(y)}" width="48" height="64"/>`);   // slot 54 + k of tiles.png, gid = slot + 1
+  const scenery = [...(m.scenery || []).filter(p => !CUSTOM(p[0])), ...ring].map(([k, x, y]) => `  <object id="${id++}" gid="${(k === DIRT ? dirtSlot(m, g, dirt, ...pieceCell([k, x, y])) : TEX(k) ? texSlot(k, cells.get(k), ...pieceCell([k, x, y])) : PIECE_SLOT[k]) + 1}" x="${num(x)}" y="${num(y)}" width="48" height="64"/>`);   // slot 54 + k of tiles.png, gid = slot + 1
   const units = [...m.units].sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0)).map(([k, own, c, r, escort, day, face]) => {   // the escort unit goes first
     const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
     return `  <object id="${id++}"${escort ? ' name="ESCORT"' : ''} gid="${60 + 4 * UNITS.indexOf(k)}" type="${OWNER[own]}" x="${24 * c + 18}" y="${24 * r + 18}" width="24" height="24"` +
       (props.length ? `>\n   <properties>\n${props.map(p => '    ' + p).join('\n')}\n   </properties>\n  </object>` : '/>');
   });
+  const own = (m.scenery || []).filter(p => CUSTOM(p[0])), used = Object.keys(m.sprites || {});   // custom sprites: the placed pieces, and every picture of the map (placed or not) as a map property
+  const custom = own.map(([k, x, y, top]) => `  <object id="${id++}" x="${num(x)}" y="${num(y)}">\n   <properties>\n    <property name="sprite" value="${k}"/>${top ? '\n    <property name="top" type="bool" value="true"/>' : ''}\n   </properties>\n   <point/>\n  </object>`);
   const csv = Array.from({ length: m.h }, (_, r) => tiles.slice(r * m.w, (r + 1) * m.w).map(t => t + 1).join(',')).join(',\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="${m.w}" height="${m.h}" tilewidth="48" tileheight="24" infinite="0" nextlayerid="5" nextobjectid="${id}">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="${m.w}" height="${m.h}" tilewidth="48" tileheight="24" infinite="0" nextlayerid="${custom.length ? 7 : spot ? 6 : 5}" nextobjectid="${spot ? id + 1 : id}">
  <properties>
   <property name="money1" type="int" value="${m.money[0]}"/>
   <property name="money2" type="int" value="${m.money[1]}"/>
-  <property name="goal" value="${goalOf(m).line.slice(5)}"/>
+  <property name="goal" value="${goalOf(m).line.slice(5)}"/>${used.map(k => `\n  <property name="sprite:${k}" value="${m.sprites[k]}"/>`).join('')}
  </properties>
  <tileset firstgid="1" source="../tiles.tsx"/>
  <tileset firstgid="60" source="../units.tsx"/>
@@ -548,7 +586,15 @@ ${scenery.join('\n')}
  </objectgroup>` : ''}
  <objectgroup id="3" name="units">
 ${units.join('\n')}
- </objectgroup>
+ </objectgroup>${spot ? `
+ <objectgroup id="5" name="Goal">
+  <object id="${id}" name="GOAL" x="${24 * spot[0] + 12}" y="${24 * spot[1] + 12}">
+   <point/>
+  </object>
+ </objectgroup>` : ''}${custom.length ? `
+ <objectgroup id="6" name="Custom">
+${custom.join('\n')}
+ </objectgroup>` : ''}
 </map>
 `;
 }
@@ -571,11 +617,17 @@ function fromTmx(text, name) {
     if (p.getAttribute('name') === 'money1') m.money[0] = +p.getAttribute('value');
     if (p.getAttribute('name') === 'money2') m.money[1] = +p.getAttribute('value');
     if (p.getAttribute('name') === 'goal') m.goal = parseGoal(p.getAttribute('value') || 'HQ');
+    if ((p.getAttribute('name') || '').startsWith('sprite:') && spriteOk(p.getAttribute('value') || '')) (m.sprites ||= {})[spriteName(p.getAttribute('name').slice(7))] = p.getAttribute('value');
   });
   doc.querySelectorAll('objectgroup').forEach(grp => {
     const isUnits = grp.getAttribute('name') === 'units', isScenery = grp.getAttribute('name') === 'Scenery';
     grp.querySelectorAll('object').forEach(o => {
       const x = +o.getAttribute('x'), y = +o.getAttribute('y'), own = Math.max(0, OWNER.indexOf(o.getAttribute('type') || o.getAttribute('class') || ''));
+      if (grp.getAttribute('name') === 'Custom') {
+        const prop = n => o.querySelector(`property[name="${n}"]`)?.getAttribute('value'), k = spriteName(prop('sprite') || '');
+        if (m.sprites && Object.hasOwn(m.sprites, k)) m.scenery.push([k, x, y, prop('top') === 'true' ? 1 : 0]); return;
+      }
+      if (grp.getAttribute('name') === 'Goal') { if (o.getAttribute('name') === 'GOAL') m.goal.tile = [Math.floor(x / 24), Math.floor(y / 24)]; return; }
       if (isScenery) { const n = +o.getAttribute('gid') - tf, t = n - TEX_FIRST, tex = t >= 0 && t < 64 * TEXTURES.length, k = n >= DIRT_FIRST && n < DIRT_FIRST + 15 ? DIRT : tex ? (t % 16 === 15 ? TEXTURES[t >> 6] : -1) : PIECE_SLOT.indexOf(n); if (k >= 0) m.scenery.push([k, x, y]); return; }   // a faded texture piece comes back by itself (crackList)
       if (isUnits) {
         const k = Math.floor((+o.getAttribute('gid') - uf) / 4);
@@ -598,7 +650,7 @@ function fromTmx(text, name) {
 // ---- Art ----
 const art = {};
 function loadImg(k, src) { return new Promise(res => { const i = new Image(); i.onload = () => { art[k] = i; res(); }; i.onerror = res; i.src = src; }); }
-// tiles.png: the game's one sheet, 5 slots of 48x64 a row, bottom aligned. 0-39 terrain, 40-48 buildings and bridges, 49 the power plant
+// tiles.png: the game's one sheet, 5 slots of 48x64 a row, bottom aligned. 0-39 terrain, 40-48 buildings and bridges, 49 empty
 const artReady = Promise.all([loadImg('tiles', 'tiles.png'), loadImg('units', 'units.png')]);
 const slot = i => [(i % 5) * 48, Math.floor(i / 5) * 64];
 function drawTerrain(ctx, t, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(t), 48, 64, x, y - 16, 48, 64); }
@@ -613,7 +665,11 @@ function drawTileTop(ctx, t, x, y) {   // a landscape tile without the ground's 
   ctx.drawImage(tileTops[t], x, y - 16);
 }
 function drawBuilding(ctx, k, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(40 + k), 48, 64, x, y, 48, 64); }
-function drawPiece(ctx, k, x, y, n = PIECE_SLOT[k]) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(n), 48, 64, x, y, 48, 64); }
+function drawPiece(ctx, k, x, y, n = PIECE_SLOT[k]) {
+  if (!CUSTOM(k)) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(n), 48, 64, x, y, 48, 64); return; }
+  const s = spritePicture(cur.sprites[k]), cut = Math.max(0, PAD - y);   // the game's map picture starts PAD pixels down: what is above it is cut off
+  if (s.data && cut < s.img.height) ctx.drawImage(s.img, 0, cut, s.img.width, s.img.height - cut, x, y + cut, s.img.width, s.img.height - cut);
+}
 function drawUnit(ctx, k, flip, x, y, s = 24, col = 0) {
   if (!art.units) return;
   ctx.save();
@@ -644,8 +700,20 @@ function drawIso() {
   ictx.fillStyle = '#000'; ictx.fillRect(0, 0, iso.width, iso.height);
   const g = rows(m), { tiles } = tileIds(m);
   const dirt = dirtCells(m), textures = TEXTURES.flatMap(k => texList(m, g, k).map(t => [k, ...t]));
-  const pieces = m.scenery.filter(p => !GROUND(p[0])).map(p => [pieceDiag(m, p), p[1] + p[2], p]).sort((a, b) => a[1] - b[1]);   // back to front, as the baker stamps them
+  const pieces = m.scenery.filter(p => !GROUND(p[0]) && !p[3]).map(p => [pieceDiag(m, p), p[1] + p[2], p]).sort((a, b) => a[1] - b[1]);   // back to front, as the baker stamps them
   const p1 = css('--p1'), p2 = css('--p2'), goal = css('--goal'), warn = css('--warn');
+  const goalRing = (x, y) => { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.moveTo(x + 24, y + 15); ictx.lineTo(x + 48, y + 27); ictx.lineTo(x + 24, y + 39); ictx.lineTo(x, y + 27); ictx.closePath(); ictx.stroke(); };
+  function drawStart(u) {   // a start unit with its marks
+    const [k, own, c, r, esc, day] = u, [x, y] = isoPos(m, c, r), [ucol, uflip] = unitSrc(u);
+      if (esc) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.ellipse(x + 24, y + 30, 14, 7, 0, 0, 7); ictx.stroke(); }
+      drawUnit(ictx, UNITS.indexOf(k), uflip, x + 12, y + 10, 24, ucol); unitFlag(ictx, x + 10, y + 12, own === 1 ? p1 : p2);
+      if (day) {   // a reinforcement: its day in a red tag at the unit's top right
+        const t = 'D' + day; ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText(t).width) + 4;
+        ictx.fillStyle = '#000'; ictx.fillRect(x + 31, y + 7, w + 2, 11);
+        ictx.fillStyle = p2; ictx.fillRect(x + 32, y + 8, w, 9);
+        ictx.fillStyle = '#fff'; ictx.textBaseline = 'alphabetic'; ictx.fillText(t, x + 34, y + 15);
+      }
+  }
   for (let s = 0; s < m.w + m.h - 1; s++) {
     for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h) { const [x, y] = isoPos(m, c, r); drawTerrain(ictx, tiles[r * m.w + c], x, y); } }
     for (const [k, c, r, n] of textures) if (c + r === s) drawPiece(ictx, k, ...pieceXY(m, [k, 24 * c + 24, 24 * r + 24]), n);   // ground pieces lie on their own tile, textures in slot order under a dirt road
@@ -655,23 +723,20 @@ function drawIso() {
     for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && landBridge(g, c, r)) { const [x, y] = isoPos(m, c, r); drawBuilding(ictx, landBridge(g, c, r) === 7 ? 59 : 60, x, y - 16); } }
     for (const [k, own, c, r, isGoal] of m.buildings) if (c + r === s) {
       const [x, y] = isoPos(m, c, r);
-      if (isGoal) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.moveTo(x + 24, y + 15); ictx.lineTo(x + 48, y + 27); ictx.lineTo(x + 24, y + 39); ictx.lineTo(x, y + 27); ictx.closePath(); ictx.stroke(); }
+      if (isGoal && m.goal?.type !== 'ESCORT') goalRing(x, y);
       const yard = k === 'SHIPYARD' && shipyardPlace(m, c, r, tiles);
       if (yard) { ictx.save(); if (yard[2]) { ictx.translate(2 * (x + yard[0]) + 48, 0); ictx.scale(-1, 1); } drawBuilding(ictx, 4, x + yard[0], y - 16 + yard[1]); ictx.restore(); }
       else drawBuilding(ictx, k === 'HQ' && own === 2 ? 5 : BUILDINGS.find(b => b[0] === k)[1], x, y - 16);
       if (own) flag(ictx, x, y, own === 1 ? p1 : p2);
     }
     for (const [d, , p] of pieces) if (d === s && !FLAT.has(p[0])) drawPiece(ictx, p[0], ...pieceXY(m, p));
-    for (const u of m.units) if (u[2] + u[3] === s) { const [k, own, c, r, esc, day] = u, [x, y] = isoPos(m, c, r), [ucol, uflip] = unitSrc(u);
-      if (esc) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.ellipse(x + 24, y + 30, 14, 7, 0, 0, 7); ictx.stroke(); }
-      drawUnit(ictx, UNITS.indexOf(k), uflip, x + 12, y + 10, 24, ucol); unitFlag(ictx, x + 10, y + 12, own === 1 ? p1 : p2);
-      if (day) {   // a reinforcement: its day in a red tag at the unit's top right
-        const t = 'D' + day; ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText(t).width) + 4;
-        ictx.fillStyle = '#000'; ictx.fillRect(x + 31, y + 7, w + 2, 11);
-        ictx.fillStyle = p2; ictx.fillRect(x + 32, y + 8, w, 9);
-        ictx.fillStyle = '#fff'; ictx.textBaseline = 'alphabetic'; ictx.fillText(t, x + 34, y + 15);
-      } }
+    for (const u of m.units) if (u[2] + u[3] === s) drawStart(u);
   }
+  const over = m.scenery.filter(p => p[3]).sort((a, b) => a[1] + a[2] - b[1] - b[2]);   // custom sprites painted on top
+  for (const p of over) drawPiece(ictx, p[0], ...pieceXY(m, p));
+  for (const u of m.units) { const [x, y] = isoPos(m, u[2], u[3]); if (over.some(p => { const [px, py] = pieceXY(m, p), [w, h] = sizeOf(m, p); return px < x + 36 && px + w > x + 10 && py < y + 34 && py + h > y + 7; })) drawStart(u); }   // in the game the units stay above them
+  const spot = m.goal?.type === 'ESCORT' && goalTile(m);
+  if (spot) goalRing(...isoPos(m, ...spot));
   ictx.strokeStyle = warn; ictx.lineWidth = 2;
   for (const p of m.scenery) if (!pieceOk(m, p, g, tiles)) { const [x, y] = anchorOf(m, p); ictx.beginPath(); ictx.moveTo(x - 6, y - 5); ictx.lineTo(x + 6, y + 5); ictx.moveTo(x + 6, y - 5); ictx.lineTo(x - 6, y + 5); ictx.stroke(); }
   applyZoom();
@@ -760,7 +825,7 @@ function apply(c, r, first, right, pi) {
     const ch = tv === '=' && WET(here) ? 'b' : tv; // a road over water is a bridge
     const changed = setCell(c, r, ch);
     const n = cur.scenery.length;   // a piece on this tile that no longer fits the ground goes: barns and ruins on water, a buoy on land
-    cur.scenery = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return pc !== c || pr !== r || (p[0] === BUOY ? ch === '~' : !GROUND(p[0]) && !WET(ch)); });   // painting ground takes a dirt road and ground textures away
+    cur.scenery = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return CUSTOM(p[0]) || pc !== c || pr !== r || (p[0] === BUOY ? ch === '~' : !GROUND(p[0]) && !WET(ch)); });   // painting ground takes a dirt road and ground textures away
     const gone = cur.scenery.length !== n; if (gone) selPiece = null;
     if (WET(ch) && bi >= 0 && cur.buildings[bi][0] !== 'SHIPYARD') { cur.buildings.splice(bi, 1); return true; }
     if (!WET(ch) && bi >= 0 && cur.buildings[bi][0] === 'SHIPYARD') { cur.buildings.splice(bi, 1); return true; }
@@ -827,8 +892,10 @@ function pieceHits(px, py) {   // [sort key, index] of the pieces whose picture 
   const hits = [];
   cur.scenery.forEach((p, i) => {
     if (GROUND(p[0])) return;
-    const [x, y] = pieceXY(cur, p), bx = Math.floor(px - x), by = Math.floor(py - y), [sx, sy] = slot(PIECE_SLOT[p[0]]);
-    if (bx >= 0 && bx < 48 && by >= 0 && by < 64 && solid('tiles', sx + bx, sy + by)) hits.push([pieceDiag(cur, p) + .25 + (p[1] + p[2]) / 1e5, i]);
+    const [x, y] = pieceXY(cur, p), bx = Math.floor(px - x), by = Math.floor(py - y), [w, h] = sizeOf(cur, p);
+    if (bx < 0 || bx >= w || by < 0 || by >= h) return;
+    const hit = CUSTOM(p[0]) ? spritePicture(cur.sprites[p[0]]).data?.data[(by * w + bx) * 4 + 3] > 0 : solid('tiles', slot(PIECE_SLOT[p[0]])[0] + bx, slot(PIECE_SLOT[p[0]])[1] + by);
+    if (hit) hits.push([(p[3] ? 1000 : pieceDiag(cur, p)) + .25 + (p[1] + p[2]) / 1e5, i]);
   });
   return hits;
 }
@@ -931,7 +998,7 @@ function eraseTool(e) {   // one stroke of the Eraser: true when something went.
 function placePiece(e, first) {
   let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
   if (!pieceFits(tool.v, x, y)) { if (first) say(wrongGround(tool.v)); return false; }
-  snapshot(); cur.scenery.push([tool.v, x, y]); selPiece = cur.scenery.length - 1;
+  snapshot(); cur.scenery.push(CUSTOM(tool.v) ? [tool.v, x, y, toolTop] : [tool.v, x, y]); selPiece = cur.scenery.length - 1;
   drag = { i: selPiece, dx: 0, dy: 0, from: [x, y] }; changed(); return true;
 }
 function dragPiece(e) {
@@ -1113,7 +1180,7 @@ function drawAnts() {
   }
   if (ghost && tool.kind === 'scenery' && art.tiles) {
     x.globalAlpha = ghost.ok ? .7 : .3; x.imageSmoothingEnabled = false;
-    const [gx, gy] = pieceXY(cur, [0, ghost.x, ghost.y]); drawPiece(x, ghost.k, gx, gy); x.globalAlpha = 1;
+    const [gx, gy] = pieceXY(cur, [ghost.k, ghost.x, ghost.y]); drawPiece(x, ghost.k, gx, gy); x.globalAlpha = 1;
   }
   drawPreview(x);
   if (!hovered) return;
@@ -1306,8 +1373,9 @@ function moveBlock(m, set, dc, dr) {
   const move = list => list.filter(o => inS(o[2], o[3]) || !inT(o[2], o[3]))
     .map(o => inS(o[2], o[3]) ? [o[0], o[1], o[2] + dc, o[3] + dr, ...o.slice(4)] : o);
   m.buildings = move(m.buildings); m.units = move(m.units);
+  if (m.goal.tile) { const [c, r] = m.goal.tile; m.goal = { ...m.goal, tile: inS(c, r) ? [c + dc, r + dr] : inT(c, r) ? null : m.goal.tile }; }
   m.scenery = m.scenery.filter(p => { const [c, r] = pieceCell(p); return inS(c, r) || !inT(c, r); })   // pieces follow their tile
-    .map(p => { const [c, r] = pieceCell(p); return inS(c, r) ? [p[0], p[1] + 24 * dc, p[2] + 24 * dr] : p; });
+    .map(p => { const [c, r] = pieceCell(p); return inS(c, r) ? [p[0], p[1] + 24 * dc, p[2] + 24 * dr, ...p.slice(3)] : p; });
   selPiece = null;
   return m;
 }
@@ -1321,12 +1389,13 @@ function hover(c, r, e) {
   const b = cur.buildings.find(b => b[2] === c && b[3] === r);
   if (b) {
     lines.push([`${nice(b[0])}, ${b[1] ? 'owned by ' + SIDE[b[1]] + (b[1] === 1 ? ' (blue flag)' : ' (red flag)') : 'neutral (no flag)'}`, 'b']);
-    if (b[4]) lines.push(['The goal building (yellow ring)']);
+    if (b[4] && cur.goal.type !== 'ESCORT') lines.push(['The goal building (yellow ring)']);
   }
+  if (cur.goal.type === 'ESCORT' && goalTile(cur)?.join() === key(c, r)) lines.push(['The goal tile (yellow ring)']);
   const u = cur.units.find(u => u[2] === c && u[3] === r);
   if (u) lines.push([`${nice(u[0])}, ${SIDE[u[1]]} ${u[5] ? 'reinforcement' : 'start unit'} (${u[1] === 1 ? 'blue' : 'red'} flag)`, 'b']);
   const sc = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return pc === c && pr === r; });
-  for (const p of sc) lines.push([`${SCENERY[p[0]][0]}, scenery piece (no function)`, 'b']);
+  for (const p of sc) lines.push([`${pieceName(p[0])}, scenery piece (no function)`, 'b']);
   if (u && u[5]) lines.push([`Arrives on day ${u[5]} (red tag)`]);
   if (u && u[4]) lines.push(['The escort unit (yellow ring)']);
   $('readout').textContent = `column ${c}, row ${r} · ${NAMES[ch]}`;
@@ -1342,6 +1411,8 @@ function hover(c, r, e) {
 // ---- Checks, as the build checks a map ----
 // ---- Win condition: the GOAL line of the story file (tools/story.py), shown as the game shows it ----
 function goalBuilding(m) { const b = m.buildings.find(b => b[4]); return b ? b[0] : ''; }
+// an escort goal's tile: marked on its own (goal.tile), or (older maps) the goal building's
+function goalTile(m) { const b = m.buildings.find(b => b[4]); return m.goal?.tile || (b ? [b[2], b[3]] : null); }
 function parseGoal(v) {
   const g = v.trim().toUpperCase().split(/\s+/), t = g[0] === 'DESTROY' ? 'DESTROY' : g[0];
   if (!['HQ', 'DESTROY', 'DAYS', 'TAKE', 'ESCORT'].includes(t)) return { type: 'HQ', days: 8, words: '' };
@@ -1354,7 +1425,8 @@ function goalOf(m) {
   const text = { HQ: 'DEFEAT THE ENEMY', DESTROY: 'DESTROY ALL ENEMIES', DAYS: `HOLD UNTIL DAY ${g.days}`, TAKE: `TAKE THE ${words}`, ESCORT: `ESCORT ${words}` }[g.type];
   const goalB = m.buildings.find(b => b[4]), escort = m.units.find(u => u[4]);
   if (g.type === 'HQ' && !m.buildings.some(b => b[0] === 'HQ' && b[1] === 2)) problems.push('Take the enemy HQ needs a Player 2 HQ.');
-  if ((g.type === 'TAKE' || g.type === 'ESCORT') && !goalB) problems.push('Select the goal building and tick Goal building in the inspector.');
+  if (g.type === 'TAKE' && !goalB) problems.push('Select the goal building and tick Goal building in the inspector.');
+  if (g.type === 'ESCORT' && !goalTile(m)) problems.push('Select the goal tile with Tile select and tick Goal tile in the inspector.');
   if (g.type === 'ESCORT' && !escort) problems.push('Select the escort unit and tick Escort unit in the inspector.');
   if ((g.type === 'TAKE' || g.type === 'ESCORT') && !words) problems.push('Type the words the game shows for the goal.');
   if (escort && g.type !== 'ESCORT') problems.push('An escort unit only works with the escort win condition.');
@@ -1430,11 +1502,67 @@ toolButton($('markTools'), 'Move', '', 'Drag the selected tiles to move them wit
 toolButton($('markTools'), 'Eraser', '', 'Erases what is ticked in the inspector: buildings, units, scenery pieces, landscape. Right-click erases an object with any tool.', x => { x.save(); x.translate(24, 25); x.rotate(-Math.PI / 4); x.lineWidth = 2.5; x.strokeStyle = css('--fg'); x.fillStyle = css('--fg'); x.fillRect(-17, -9, 12, 18); x.strokeRect(-17, -9, 34, 18); x.beginPath(); x.moveTo(-5, -9); x.lineTo(-5, 9); x.stroke(); x.restore(); x.fillStyle = css('--muted'); x.fillRect(8, 38, 24, 2); }, () => tool = { kind: 'mark', v: 'erase' }, 'markerase');
 markTool();
 
+// ---- Custom sprites: upload a picture, it becomes 4 grays and its own button, kept in this map ----
+let toolTop = 0, spriteSig = null;
+const sameName = (name, but) => Object.keys(cur.sprites || {}).find(n => n !== but && n.toLowerCase() === name.toLowerCase());
+$('spriteAdd').addEventListener('click', () => $('spriteIn').click());
+async function addSprite(file) {
+  let img; try { img = await createImageBitmap(file); } catch (e) { return toast('This file is not a picture.', true); }
+  if (img.width > SPRITE_MAX[0] || img.height > SPRITE_MAX[1]) return toast(`The picture is ${img.width}x${img.height}. At most ${SPRITE_MAX.join('x')}.`, true);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data; let holes = false;
+  for (let i = 0; i < a.length; i += 4) {   // as tools/graysprite.py: the nearest of 4 grays by brightness, see-through under half
+    const there = a[i + 3] >= 128, v = there ? Math.floor((Math.floor((a[i] * 299 + a[i + 1] * 587 + a[i + 2] * 114) / 1000) * 3 + 127) / 255) * 85 : 0;
+    a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = there ? 255 : 0; holes ||= !there;
+  }
+  x.putImageData(d, 0, 0);
+  const b64 = c.toDataURL('image/png').split(',')[1], base = spriteName(file.name.replace(/\.[^.]+$/, '')), had = sameName(base), name = had || base;   // a file with a sprite's name replaces its picture
+  await spritePicture(b64).ready;
+  snapshot(); cur.sprites = { ...cur.sprites, [name]: b64 }; tool = { kind: 'scenery', v: name }; changed(); markTool();
+  const done = had ? `Replaced the picture of ${name}.` : `Added ${name}.`;
+  toast(holes ? `${done} Click on the map to place it.` : `${done} It has no see-through pixels, so it covers a full rectangle.`, !holes);
+}
+$('spriteIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addSprite(f); });
+function syncSprites() {   // one button for each of this map's sprites, with an X on hover
+  const names = Object.keys(cur.sprites || {}), sig = names.map(n => n + ':' + cur.sprites[n]).join();
+  if (sig === spriteSig) return; spriteSig = sig;
+  const box = $('customTools'); box.textContent = ''; $('customNone').hidden = names.length > 0;
+  for (const n of names) {
+    const s = spritePicture(cur.sprites[n]), cell = document.createElement('div'); cell.className = 'sprite'; box.append(cell);
+    toolButton(cell, n, '', `${n}: your own picture. Looks only, place it anywhere`, async x => { await s.ready; if (!s.data) return; const k = Math.min(1, 48 / s.img.width, 48 / s.img.height); x.drawImage(s.img, (48 - s.img.width * k) / 2, (48 - s.img.height * k) / 2, s.img.width * k, s.img.height * k); }, () => tool = { kind: 'scenery', v: n }, 'scenery' + n);
+    cell.firstChild.classList.toggle('on', cell.firstChild.dataset.key === tool.kind + tool.v);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '\u00d7'; x.title = `Delete ${n}`; x.setAttribute('aria-label', `Delete ${n}`);
+    x.addEventListener('click', () => deleteSprite(n)); cell.append(x);
+  }
+  if (tool.kind === 'scenery' && CUSTOM(tool.v) && !names.includes(tool.v)) { tool = { kind: 'select', v: '' }; markTool(); }
+}
+function renameSprite(from, raw) {
+  const field = $('insSpriteName'), to = spriteName(raw);
+  if (!raw.trim() || !Object.hasOwn(cur.sprites || {}, from) || to === from) { field.value = from; return; }
+  if (sameName(to, from)) { field.value = from; return toast(`There is a sprite named ${sameName(to, from)} already.`, true); }
+  snapshot();
+  cur.sprites = Object.fromEntries(Object.entries(cur.sprites).map(([n, v]) => [n === from ? to : n, v]));
+  cur.scenery = cur.scenery.map(p => p[0] === from ? [to, ...p.slice(1)] : p);
+  if (tool.kind === 'scenery' && tool.v === from) tool = { ...tool, v: to };
+  field.value = field.dataset.name = to; changed();
+}
+function deleteSprite(name) {
+  const n = cur.scenery.filter(p => p[0] === name).length;
+  dialog('Delete sprite?', `${name} leaves this map${n ? `, with its ${n} placed ${n > 1 ? 'copies' : 'copy'}` : ''}. Undo brings it back.`, null, [
+    ['Cancel', () => {}],
+    ['Delete', () => { snapshot(); const { [name]: gone, ...rest } = cur.sprites; cur.sprites = rest; cur.scenery = cur.scenery.filter(p => p[0] !== name); selPiece = null; osel = new Set(); changed(); }, true],
+  ]);
+}
+$('insSpriteName').addEventListener('change', e => renameSprite(e.target.dataset.name, e.target.value));
+$('insSpriteName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('insSpriteDel').addEventListener('click', () => deleteSprite($('insSpriteName').dataset.name));
+
 // ---- Inspector: details of the selection, or the options of the tool (remembered) ----
 const dayOf = v => Math.max(2, Math.min(255, Math.round(+v || 2)));
 function syncFields() {
   if (!cur) return;
-  syncMapSettings(); inspect();
+  syncSprites(); syncMapSettings(); inspect();
   $('docName').textContent = cur.name + '.tmx' + (dirty ? ' · not saved' : '');
   document.querySelector('[data-cmd="undo"]').disabled = !undoStack.length;
   document.querySelector('[data-cmd="redo"]').disabled = !redoStack.length;
@@ -1445,7 +1573,7 @@ function inspect() {
   const tp = !n && !tilesN && ['building', 'unit', 'scenery'].includes(tool.kind) ? tool.kind : '';   // nothing selected, a placing tool: its options
   const show = (id, on) => { $(id).hidden = !on; };
   let head = '';
-  if (!tp && n === 1 && tilesN <= 1) { const o = it.b[0] || it.u[0]; head = o ? `${nice(o[0])}, ${SIDE[o[1]]}, column ${o[2]}, row ${o[3]}` : SCENERY[cur.scenery[it.s[0]][0]][0] + ', scenery piece'; }
+  if (!tp && n === 1 && tilesN <= 1) { const o = it.b[0] || it.u[0]; head = o ? `${nice(o[0])}, ${SIDE[o[1]]}, column ${o[2]}, row ${o[3]}` : pieceName(cur.scenery[it.s[0]][0]) + ', scenery piece'; }
   else if (tilesN || n > 1) head = [tilesN && `${tilesN} tile${tilesN > 1 ? 's' : ''}`, nb && `${nb} building${nb > 1 ? 's' : ''}`, nu && `${nu} unit${nu > 1 ? 's' : ''}`, ns && `${ns} scenery piece${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ') + ' selected';
   show('insHead', !!head || !!tp); $('insLabel').textContent = tp ? 'Tool options' : 'Selection'; $('insName').textContent = tp ? 'Kept for the next ones you place.' : head;
   show('insBrushRow', tool.kind === 'brush');
@@ -1463,8 +1591,9 @@ function inspect() {
   document.querySelectorAll('#owners button').forEach(b => { b.classList.toggle('on', +b.dataset.o === ov); b.disabled = +b.dataset.o === 0 && (nu > 0 || tp === 'unit'); });
   // goal building, escort unit: only where the win condition needs them (or they are marked already, so they can be cleared)
   const gt = cur.goal.type, b1 = n === 1 && nb === 1 ? it.b[0] : null, u1 = n === 1 && nu === 1 ? it.u[0] : null;
-  const goalOn = b1 && (gt === 'TAKE' || gt === 'ESCORT' || b1[4]), escOn = u1 && u1[1] === 1 && (gt === 'ESCORT' || u1[4]);
-  show('insGoalRow', !!goalOn); if (goalOn) $('insGoal').checked = !!b1[4];
+  const spot = gt === 'ESCORT' ? goalSpot(it) : null;
+  const goalOn = gt === 'ESCORT' ? spot : b1 && (gt === 'TAKE' || b1[4]), escOn = u1 && u1[1] === 1 && (gt === 'ESCORT' || u1[4]);
+  show('insGoalRow', !!goalOn); if (goalOn) { $('insGoal').checked = spot ? goalTile(cur)?.join() === spot.join() : !!b1[4]; $('insGoalText').textContent = spot ? 'Goal tile' : 'Goal building'; }
   show('insEscortRow', !!escOn); if (escOn) $('insEscort').checked = !!u1[4];
   // reinforcement: Player 2 units only
   const ru = reinfUnits(it), rOn = !!ru || (tp === 'unit' && owner === 2);
@@ -1475,6 +1604,15 @@ function inspect() {
     show('insDayRow', have > 0);
     if (document.activeElement !== $('insDay')) $('insDay').value = ru ? (ru.find(u => u[5]) || [])[5] || 2 : toolReinf || 2;
   }
+  // Paint on top: custom sprites, the selected ones, else the next ones placed (and the one just placed)
+  const tops = it.s.map(i => cur.scenery[i]).filter(p => CUSTOM(p[0])), topTool = tp === 'scenery' && CUSTOM(tool.v);
+  show('insTopRow', tops.length > 0 || topTool);
+  // name and delete: the picked sprite, or a selection of nothing but one sprite's pieces
+  const one = tops.length && tops.length === n && new Set(tops.map(p => p[0])).size === 1 ? tops[0][0] : topTool ? tool.v : null;
+  show('insSpriteRow', !!one); show('insSpriteDel', !!one);
+  if (one) { const f = $('insSpriteName'); if (document.activeElement !== f || f.dataset.name !== one) f.value = f.dataset.name = one; }
+  const topN = tops.filter(p => p[3]).length;
+  $('insTop').checked = tops.length ? topN === tops.length : !!toolTop; $('insTop').indeterminate = topN > 0 && topN < tops.length;
   const eraser = tool.kind === 'mark';
   show('insSnapRow', tp === 'scenery' || eraser); $('snapLabel').textContent = eraser ? 'Erase area' : 'Placement';
   document.querySelectorAll('#snapSeg button').forEach(b => b.classList.toggle('on', (+b.dataset.snap === 1) === (eraser ? eraseSnap : snapPieces)));
@@ -1482,12 +1620,19 @@ function inspect() {
   // a short hint
   let hint = '';
   if (u1 && u1[1] === 1 && !escOn) hint = 'The escort option shows when the win condition is Escort (Edit, Map settings).';
-  else if (b1 && !goalOn) hint = 'The goal building option shows when the win condition is Take or Escort (Edit, Map settings).';
+  else if (b1 && !goalOn) hint = 'The goal option shows when the win condition is Take or Escort (Edit, Map settings).';
   else if (rOn) hint = 'A reinforcement is not there at the start. It arrives on its tile when its day starts, before your turn, at full health. If a unit stands on its tile that morning it never comes. None come while Player 2 has 24 units.';
+  else if (topTool) hint = 'Click places it, also on the black around the map. Drag to fine tune. Upload a file with the same name to replace the picture.';
   else if (tp === 'scenery') hint = 'Click places a piece, drag to fine tune. Hold Shift to do the opposite of this setting.';
   else if (ns === 1 && n === 1) hint = 'Arrow keys nudge it 1 pixel (Shift 8). Delete removes it.';
   show('insHint', !!hint); $('insHint').textContent = hint;
 }
+$('insTop').addEventListener('change', e => {
+  const v = e.target.checked ? 1 : 0, picked = selItems().s.map(i => cur.scenery[i]);
+  const ps = (picked.length ? picked : [cur.scenery[selPiece]]).filter(p => p && CUSTOM(p[0]));
+  if (!picked.length) toolTop = v;
+  if (ps.length) { snapshot(); ps.forEach(p => p[3] = v); changed(); } else syncFields();
+});
 function setOwner(o) {
   const it = selItems();
   if (it.b.length + it.u.length) {
@@ -1498,8 +1643,18 @@ function setOwner(o) {
   owner = o; markTool();
 }
 document.querySelectorAll('#owners button').forEach(b => b.addEventListener('click', () => setOwner(+b.dataset.o)));
+// the one tile the Goal tile tick is for: a single selected tile, or a single selected building's
+function goalSpot(it) {
+  if (!osel.size && sel && sel.size === 1) return cellsOf(sel)[0];
+  const b = it.b.length === 1 && !it.u.length && !it.s.length ? it.b[0] : null; return b ? [b[2], b[3]] : null;
+}
 $('insGoal').addEventListener('change', e => {
-  const [b] = selItems().b; if (!b) return;
+  const it = selItems();
+  if (cur.goal.type === 'ESCORT') {
+    const spot = goalSpot(it); if (!spot) return;
+    snapshot(); cur.buildings.forEach(x => x.length = 4); cur.goal = { ...cur.goal, tile: e.target.checked ? spot : null }; changed(); return;
+  }
+  const [b] = it.b; if (!b) return;
   snapshot(); cur.buildings.forEach(x => x.length = 4); if (e.target.checked) b[4] = 1; changed();
 });
 $('insEscort').addEventListener('change', e => {
@@ -1539,7 +1694,8 @@ function resize(w, h) {
   cur.w = w; cur.h = h;
   cur.buildings = cur.buildings.filter(b => b[2] < w && b[3] < h);
   cur.units = cur.units.filter(u => u[2] < w && u[3] < h);
-  cur.scenery = cur.scenery.filter(p => { const [c, r] = pieceCell(p); return c < w && r < h; }); selPiece = null; sel = null; osel = new Set();
+  if (cur.goal.tile && !(cur.goal.tile[0] < w && cur.goal.tile[1] < h)) cur.goal = { ...cur.goal, tile: null };
+  cur.scenery = cur.scenery.filter(p => { const [c, r] = pieceCell(p); return CUSTOM(p[0]) || (c < w && r < h); }); selPiece = null; sel = null; osel = new Set();
   changed();
 }
 // ---- Map settings dialog (Edit, Map settings) ----
@@ -1629,8 +1785,9 @@ function rotate(cw) {
   cur.grid = ng.map(row => row.join('')).join('\n'); cur.w = H; cur.h = W;
   const move = o => { const [nc, nr] = to(o[2], o[3]); return [o[0], o[1], nc, nr, ...o.slice(4)]; };
   cur.buildings = cur.buildings.map(move);
+  if (cur.goal.tile) cur.goal = { ...cur.goal, tile: to(...cur.goal.tile) };
   cur.units = cur.units.map(u => { const n = move(u), f = faceOf(u); if (f >= 0) n[6] = (f + (cw ? 1 : 3)) % 4; return n; });   // the grid turns, so does the way a unit looks
-  cur.scenery = cur.scenery.map(p => cw ? [p[0], 24 * H - p[2] + 24, p[1]] : [p[0], p[2], 24 * W - p[1] + 24]); selPiece = null;
+  cur.scenery = cur.scenery.map(p => cw ? [p[0], 24 * H - p[2] + 24, p[1], ...p.slice(3)] : [p[0], p[2], 24 * W - p[1] + 24, ...p.slice(3)]); selPiece = null;
   sel = null; osel = new Set(); zoom = 0; changed();
 }
 function step(from, to) {
@@ -1755,6 +1912,7 @@ async function start() {
   try { const local = JSON.parse(localStorage.getItem('aw-maps') || '{}'); if (local && typeof local === 'object') maps = local; } catch (e) {}
   let moved = false;
   for (const m of Object.values(maps)) if (!m.unitsV) { (m.units || []).forEach(u => { u[0] = OLD_UNIT[u[0]] || u[0]; }); m.unitsV = 2; moved = true; }   // the old names keep the kind numbers the game got
+  for (const m of Object.values(maps)) { const n = (m.buildings || []).length; m.buildings = (m.buildings || []).filter(b => b[0] !== 'POWERPLANT'); if (m.buildings.length !== n) moved = true; }   // the power plant left the game
   if (moved) store();
   boot();
 }

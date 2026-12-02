@@ -286,7 +286,7 @@ static void prepareList() {
     uint8_t r = FX::readPendingUInt8();
     if (c + r > sEnd) break;
     uint8_t kb = FX::readPendingUInt8(), kind = kb & 15;
-    uint8_t top = kb >> 4;   // its picture: the kinds, the power plant (a City), player 2's HQ, the mirrored shipyard (tools/mapconv.py)
+    uint8_t top = kb >> 4;   // its picture: the kinds, player 2's HQ, the mirrored shipyard (tools/mapconv.py)
     int16_t x = fxRead16();
     int16_t y = fxRead16();
     if (!inList(x, y)) continue;
