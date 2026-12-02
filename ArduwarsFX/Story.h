@@ -3,8 +3,9 @@
 // The script is Assets/Story/story.txt, tools/story.py packs it (storyMissions, storyText: see Match.h).
 // - The continent (512x256, Assets/Story/continentIso_128x128.png) scrolls freely with the D-pad.
 //   Won missions show a flag, open ones (not won, all they need won) a dot with a blinking ring, the chosen one in the cursor.
+//   Both can be chosen: a won one's name box has the tab PRESS B TO REPLAY and a victory badge on its right end.
 //   The map is free, A held pans twice as fast. Let go of the D-pad with an open mission near the screen's middle: it is
-//   chosen and the map glides to it. The chosen one's name box has the tab B SELECT. B opens a list box under its name:
+//   chosen and the map glides to it. The chosen one's name box has the tab PRESS B TO START MISSION. B opens a list box under its name:
 //   START MISSION, QUIT TO MENU, BACK (asks QUIT TO MENU? NO, YES; the name box shows the goal meanwhile). With none chosen: STORY, QUIT TO MENU, BACK.
 // - A scene: the characters stand at the bottom left (your side) and right, 48x48, the box over their lower
 //   half. The speaker shows bright, the other one dark (portraitsDone). The letters type in, one per picture,
@@ -26,11 +27,17 @@ static __attribute__((noinline)) void drawStory() {
   uint16_t best = SnapDistance;
   for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
     int16_t x = missionByte(m, MisX) * 2 - cx, y = missionByte(m, MisY) - story.camY;
-    if (storyWon & bit) drawFX(x - 1, y - 7, 8, 8, marks, 0);   // player 1's flag, its pole on the spot
-    else if (story.open & bit) {
-      if (m == story.chosen) drawFX(x - 24, y - 12, 48, 24, cursor, 0);
-      uint16_t d = abs(x - 64) + abs(y - 28);   // from its resting place near the screen's middle
-      if (d < best) { best = d; pick = m; }
+    bool won = storyWon & bit;
+    if (!won && !(story.open & bit)) continue;   // won and open ones can be chosen
+    if (m == story.chosen) drawFX(x - 24, y - 12, 48, 24, cursor, 0);
+    uint16_t d = abs(x - 64) + abs(y - 28);   // from its resting place near the screen's middle
+    if (d < best) { best = d; pick = m; }
+    if (won) {   // the won flag waves (6 steps, each mission its own), its pole's foot on the spot
+      uint8_t f = (story.wave >> 3) + m;
+      if (f >= 6) f -= 6;
+      drawFX(x - 7, y - 25, 32, 32, storyFlag, f);
+    }
+    else {
       if (pictureCount & 16) {   // a 10x10 black ring blinks around it
         SpritesU::fillRect(x - 5, y - 5, 10, 10, 0);
         SpritesU::fillRect(x - 4, y - 4, 8, 8, 1);
@@ -38,13 +45,15 @@ static __attribute__((noinline)) void drawStory() {
       SpritesU::fillRect(x - 2, y - 2, 4, 4, 0);
     }
   }
-  // the D-pad held: nothing chosen. Let go: the open one nearest the middle, if near. Not while a box shows.
+  // the D-pad held: nothing chosen. Let go: the open or won one nearest the middle, if near. Not while a box shows.
   if (!story.box) story.chosen = Arduboy2Base::currentButtonState & DPad ? 255 : pick;
   if (story.speaker > 2) {   // no scene: the chosen mission's name at the bottom (its goal while the list box shows), its tab top right
     if (story.chosen > 7) return;
     AWText name = missionText(story.chosen, MisName);
     if (story.box) name += textLength(name) + 1;   // the goal comes right after the name (tools/story.py)
-    printAt(6, drawBox(1, 45, 126, 18, TX(LOCA_select)) + 4, name);
+    bool won = storyWon >> story.chosen & 1;
+    printAt(6, drawBox(1, 45, 126, 18, won ? TX(LOCA_replay) : TX(LOCA_select)) + 4, name);
+    if (won) drawFX(99, 31, 32, 32, victoryBadge, 0);   // the victory badge over the box's right end
     return;
   }
   for (uint8_t side = 0; side < 2; side++)
@@ -130,6 +139,7 @@ static int8_t storyMap() {
   while (true) {
     drawScene();
     if (!sendLayer()) continue;
+    if (++story.wave >= 48) story.wave = 0;
     // the D-pad slides it 2 pixels a picture (4 with A held), once per picture: both layers show the same part
     uint8_t b = Arduboy2Base::currentButtonState;
     for (uint8_t i = !(b & A_BUTTON); i < 2; i++) {   // twice with A held
@@ -139,7 +149,7 @@ static int8_t storyMap() {
       if (b & DOWN_BUTTON && story.camY < 191) story.camY += 2;
     }
     if (story.chosen < 8) storyCamera(story.chosen, false);   // a chosen one (only after letting go): the map glides to it
-    if (confirmed()) {   // B: the list box. None chosen: no START, STORY on top
+    if (confirmed()) {   // B: the list box. None chosen: no START, STORY on top. A won one plays again
       static const AWText options[] PROGMEM = { TX(LOCA_start), TX(LOCA_quitToMenu), TX(LOCA_back) };
       bool none = story.chosen > 7;
       story.box = 1;   // the D-pad steps through the box, the mission stays chosen

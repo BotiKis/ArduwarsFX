@@ -308,6 +308,7 @@ struct AWStory {
   AWText box;             // the box: the speaker's name, then the text
   uint8_t chosen;         // the mission under the cursor, 255 none
   uint8_t open;           // the missions to pick, a bit each
+  uint8_t wave;           // the won flags' wave: pictures 0-47, a step every 8
 };
 static union {
   char barText[BarLetters];
