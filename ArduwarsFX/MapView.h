@@ -270,7 +270,7 @@ static void prepareList() {
                   u.kindLow | u.health << 4, x, y);
       if (drawCount == before) continue;
       if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem(key, AWPic::Mark, 3, x, y + 18);
-      if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem(key, AWPic::Mark, 2, x + 8, y - 8);   // a story mission: the escort's star over its head
+      if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem(key, AWPic::Mark, 2, x + 7, y - 11);   // a story mission: the escort's star over its head
       if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);
@@ -294,7 +294,7 @@ static void prepareList() {
     if (nearCount < MaxNear) nearBuildings[nearCount++] = { c, r, top, x, y };
     AWBuilding &b = match.buildings[i];
     bool fog = isFog(c, r);
-    if (b.owner && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Mark, b.owner - 1, x + 20, y + 34);   // at the front corner
+    if (b.owner && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Mark, b.owner - 1, x + 33, y + 7);   // at the building's top right
     if (b.capture < fullCapture(kind) && !fog) addDrawItem((c + r) * 4 + 1, AWPic::Bar, b.capture, tileX(c, r), tileY(c, r));
     if (!fog && (standsBehind(c, r) || behindIs(c, r, true)))
       addDrawItem((c + r) * 4, AWPic::Top, top, x, y);
@@ -430,7 +430,7 @@ static void drawMap() {
         drawFX(x, y, 48, 24, cursor, pictureCount * 3 >> 5 & 1);   // blinks: white and black swap every 10 to 11 pictures
         if (arrowOn) drawArrow(plane);   // under the units, over the cursor
         break;
-      case AWPic::Mark:   drawFX(x, y, 8, 8, marks, d.frame); break;
+      case AWPic::Mark:   drawFX(x, y, 16, 16, marks, d.frame); break;
       case AWPic::Bar: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip
         uint24_t sheet = unitsA;

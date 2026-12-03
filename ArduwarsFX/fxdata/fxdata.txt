@@ -4,7 +4,7 @@
 // All files here except this one and loca.txt are made by run.sh. Do not edit them.
 include "maps.txt"       // tools/mapconv.py: the maps, mapBlocks (baked map pictures, no mask) and mapTops
 include "cursor.txt"     // 48x24: the cursor, then its blink (black and white swapped)
-include "marks.txt"      // owner marks, 8x8: player 1, player 2, the escort star, the crate, the cursor's arrow (stand-in)
+include "marks.txt"      // owner marks, 16x16 (the flags 12x12, the others 8x8 at the top left): player 1, player 2, the escort star, the crate, the cursor's arrow (stand-in)
 include "storyFlag.txt"  // 32x32, 6 frames: the waving flag on a won mission on the continent, its shadow centered at (7, 25)
 include "victoryBadge.txt"  // 32x32: the badge on a won mission's name box on the continent
 include "continentFog.txt"  // 48x48, 3 frames: the fog over the continent's northeast, frame i at (325 + 32 * i, 28)
