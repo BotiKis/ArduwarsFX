@@ -118,11 +118,14 @@ AW_FAST static void drawPixels(uint24_t at, int16_t dx, int8_t dy, uint8_t plane
   FX::readEnd();
 }
 
+static void progress(bool save);   // ArduwarsFX.ino
+
 static void startScreen() {
   playTheme(ThemeMenu);
   constexpr uint8_t pressX = (WIDTH - 7 * 5 + 1) / 2;   // PRESS B is 7 letters
   int8_t lean = 0, leanY = 0;   // -64 to 64
   uint16_t drift = 0;   // counts pictures, 0 to 1279 (160 times 8 and 2)
+  uint16_t held = 0;    // pictures LEFT + A are held
   while (true) {
     uint8_t plane = arduboy.currentPlane();
     for (uint8_t i = 0; i < TitleLayers; i++) {
@@ -152,6 +155,8 @@ static void startScreen() {
     glide(lean, b & RIGHT_BUTTON ? FullLean : b & LEFT_BUTTON ? -FullLean : 0);
     glide(leanY, b & DOWN_BUTTON ? FullLean : b & UP_BUTTON ? -FullLean : 0);
     if (++drift == 1280) drift = 0;
+    held = b == (LEFT_BUTTON | A_BUTTON) ? held + 1 : 0;
+    if (held == 10 * PicturesPerSecond) { storyWon = 0; progress(true); playSound(SoundDestroyed); }   // story from the beginning
     if (confirmed()) { return; }
   }
 }

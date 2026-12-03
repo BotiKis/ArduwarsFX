@@ -7,10 +7,15 @@ include "cursor.txt"     // 48x24: the cursor, then its blink (black and white s
 include "marks.txt"      // owner marks, 8x8: player 1, player 2, the escort star, the crate, the cursor's arrow (stand-in)
 include "storyFlag.txt"  // 32x32, 6 frames: the waving flag on a won mission on the continent, its shadow centered at (7, 25)
 include "victoryBadge.txt"  // 32x32: the badge on a won mission's name box on the continent
-include "unitsA.txt"     // player 1 units, 24x24, 16 kinds
+include "continentFog.txt"  // 48x48, 3 frames: the fog over the continent's northeast, frame i at (325 + 32 * i, 28)
+include "unitsA.txt"     // player 1 units, 24x24, kinds 0-7, 4 facings of 8 idle steps
 include "unitsB.txt"     // player 2 units
 include "unitsADone.txt" // player 1 units that are done for the turn: a dark gray checker over them
 include "unitsBDone.txt"
+include "unitsA2.txt"     // the same 4 sheets for kinds 8-15 (a frame number fits in a byte)
+include "unitsB2.txt"
+include "unitsA2Done.txt"
+include "unitsB2Done.txt"
 include "arrowTiles.txt" // tools/arrowart.py: the movement arrow's 14 tiles, see arrowTiles.h
 include "sandbags.txt"   // 24x8: 0 over the feet of a fortified unit, 1 a plane's shadow on the ground
 include "titleLayers.txt"  // tools/titlelayers.py: the start screen's layers, see titleLayers.h
@@ -25,7 +30,7 @@ include "shopMoney.txt"    // the shop: the money's plate, 56x8
 include "shopBand.txt"     // the shop: the darkened band behind the specs, 128x16
 include "portraits.txt"     // tools/story.py: story portraits, 48x48: (cast * 3 + face) * 2 + side (1: mirrored)
 include "portraitsDone.txt" // the same with a dark checker: who listens
-include "continent.txt"     // the continent of story mode, 256x128 as 2 frames of 128x128, no mask
+include "continent.txt"     // the continent of story mode, 512x256 as 8 frames of 128x128, 8 times (the sea's wave steps), no mask
 include "tunes.txt"      // tools/tunes.py: the notes of the themes, the end tunes and the beeps
 include "loca.txt"       // all text on screen, hand-written
 include "story.txt"      // tools/story.py: the story's names and scenes, right after loca.txt (16-bit text numbers)

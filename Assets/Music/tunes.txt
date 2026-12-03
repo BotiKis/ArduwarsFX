@@ -358,10 +358,10 @@ THEME scene4  story4Melody story4Bass  75
 THEME battle4 -            battle4Bass 75
 THEME win     winMelody    winBass     91
 THEME lose    loseMelody   loseBass    107
-// The scene theme of each story mission, 1 to 10. Its battles play the theme after it.
-// Chapters: hopeful (the intro and mission 1), sad and anxious (2 to 5), dark (6 to 9), the finale (10).
+// The scene theme of each story mission, 1 to 15. Its battles play the theme after it.
+// Chapters: tense (the intro and mission 1), sad and anxious (2 to 8), dark (9 to 14, Orm and the fog), the finale (15).
 // First the menu for a match that is no mission: its battle is the game theme.
-MISSIONS menu scene1 scene2 scene2 scene2 scene2 scene3 scene3 scene3 scene3 scene4
+MISSIONS menu scene1 scene2 scene2 scene2 scene2 scene2 scene2 scene2 scene3 scene3 scene3 scene3 scene3 scene3 scene4
 
 // Short sounds, in the order of the Sound names in AWSounds.h.
 // A sixteenth is 1.5 layers here (15 ms). The tune voice reaches down to b3.

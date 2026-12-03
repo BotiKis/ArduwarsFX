@@ -364,9 +364,11 @@ static void prepareBlocks() {
   }
 }
 
-// The unit sheets unitsA, unitsB, unitsADone, unitsBDone must follow each other in fxdata.txt.
+// The unit sheets unitsA, unitsB, unitsADone, unitsBDone (kinds 0-7), then unitsA2, unitsB2, unitsA2Done, unitsB2Done (kinds 8-15)
+// must follow each other in fxdata.txt. Halves, so a frame number fits in a byte.
 constexpr uint24_t UnitSheetSize = unitsB - unitsA;
-static_assert(unitsADone - unitsB == UnitSheetSize && unitsBDone - unitsADone == UnitSheetSize, "unit sheets out of order in fxdata.txt");
+static_assert(unitsADone - unitsB == UnitSheetSize && unitsBDone - unitsADone == UnitSheetSize && unitsA2 - unitsBDone == UnitSheetSize
+              && unitsB2Done - unitsA2 == 3 * UnitSheetSize, "unit sheets out of order in fxdata.txt");
 
 static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, uint8_t frame) {
   // graysprite pictures: 4 size bytes first, a frame per layer for each picture
@@ -405,7 +407,7 @@ static void drawMap() {
   }
   for (uint8_t br = 0; br < 2; br++)
     for (uint8_t bc = 0; bc < 3; bc++) drawBlock(bc, br);
-  uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 3;   // step: units' idle, all together
+  uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 7;   // step: units' idle, all together, 8 steps
   drawTiles(plane, 0, true);   // the fog
   if (rangeOn) drawTiles(plane, phase, false);
   for (uint8_t i = 0; i < drawCount; i++) {
@@ -432,10 +434,10 @@ static void drawMap() {
       case AWPic::Bar: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip
         uint24_t sheet = unitsA;
-        for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA); n; n--) sheet += UnitSheetSize;
-        // 16 frames per kind: 4 facings of 4 idle steps (done units: 4 equal steps)
+        for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA) + (kind >> 1 & 4); n; n--) sheet += UnitSheetSize;   // kinds 8-15: the second 4 sheets
+        // 32 frames per kind: 4 facings of 8 idle steps (done units: 8 equal steps), the frame byte drops kind's bit 3
         if (uint8_t(kind - FirstPlane) < FirstShip - FirstPlane) { lift = PlaneLift; pic |= PicFortified; }   // a plane: up, and its shadow
-        drawFX(x, y - lift, 24, 24, sheet, kind * 16 + (pic & 0x30) / 4 + step);
+        drawFX(x, y - lift, 24, 24, sheet, kind * 32 + (pic & 0x30) / 2 + step);
         break;
       }
     }

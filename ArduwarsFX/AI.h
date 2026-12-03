@@ -17,7 +17,17 @@
 // Thinking runs in pieces with a layer drawn between them (aiPause), each piece well under the 8.8 ms of
 // a layer, so the grays never flicker. The walk, fights and captures are the ones of a human turn.
 
-constexpr uint8_t FarAway = 127;   // closeness on the goal itself, 127 - route length elsewhere, 0 no way
+constexpr uint8_t FarAway = 127;
+
+// Map simulator build only (AW_SIM): the player's side plays for the mission goal, as a person would. The
+// building to take counts as the enemy HQ, and in DESTROY ALL it hunts enemy units it has not seen yet.
+#ifdef AW_SIM
+static bool simGoal(uint8_t c, uint8_t r) { return !selSide && match.goal[0] == GoalTake && c == match.goal[1] && r == match.goal[2]; }
+#define SIM_HUNT (!selSide && match.goal[0] == GoalDestroy)
+#else
+#define simGoal(c, r) false
+#define SIM_HUNT false
+#endif   // closeness on the goal itself, 127 - route length elsewhere, 0 no way
 
 
 // One layer of the map between two pieces of thinking.
@@ -62,7 +72,7 @@ static void aiGoal() {
     uint8_t closeness, b, c, r;
     if (i < enemies) {
       AWUnit &e = enemy(i);
-      if (hidden(i)) continue;
+      if (hidden(i) && !SIM_HUNT) continue;
       c = e.c;
       r = e.r;
       b = buildingAt(c, r);
@@ -73,7 +83,7 @@ static void aiGoal() {
       readBuilding(b);
       c = bldC;
       r = bldR;
-      if (mine(b) || (bldKind && u.kind() >= 3)) continue;
+      if (mine(b) || (bldKind && !simGoal(c, r) && u.kind() >= 3)) continue;
     }
     if (b != 255) {
       closeness = routeAt(u.kind(), b, u.c, u.r);
@@ -100,7 +110,7 @@ static void aiScoreTile(uint8_t c, uint8_t r) {
   // there: the AI sees the whole map (step 10).
   uint8_t b = buildingAt(c, r);
   if (b != 255 && (!mine(b) ? u.kind() >= 3 : isShop(bldKind))) score -= 16;
-  else if (b != 255) score += !mine(b) ? (bldKind ? 200 : 1000) : bldKind == Lab ? 64 : 0;
+  else if (b != 255) score += !mine(b) ? (bldKind && !simGoal(c, r) ? 200 : 1000) : bldKind == Lab ? 64 : 0;
   // attack (units with reach over 1 only without moving)
   uint8_t tileTarget = 255, hit = 0;
   for (uint8_t i = 0; (reach == 1 || (c == startC && r == startR)) && i < enemyCount(); i++) {

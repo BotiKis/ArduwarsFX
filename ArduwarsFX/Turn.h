@@ -307,8 +307,9 @@ struct AWStory {
   bool full;              // all of them show
   AWText box;             // the box: the speaker's name, then the text
   uint8_t chosen;         // the mission under the cursor, 255 none
-  uint8_t open;           // the missions to pick, a bit each
+  uint16_t open;          // the missions to pick, a bit each
   uint8_t wave;           // the won flags' wave: pictures 0-47, a step every 8
+  uint8_t seaTick, seaStep;   // the sea's glints: a step (0-7, the low 3 bits) every 20 pictures
 };
 static union {
   char barText[BarLetters];

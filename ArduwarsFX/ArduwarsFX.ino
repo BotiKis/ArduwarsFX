@@ -172,7 +172,7 @@ void loop() {
     if (!match.mission) results();   // a story mission: no stats, its card or scene follows at once
     match.day = 0;   // a finished match: no CONTINUE
     if (uint8_t m = match.mission)   // a lost mission stays open
-      if (winner == 1) { storyWon |= 1 << (m - 1); progress(true); }
+      if (winner == 1) { setBit((uint8_t *)&storyWon, m - 1); progress(true); }
     FX::saveGameState(match);
   }
 }

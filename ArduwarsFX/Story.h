@@ -1,5 +1,5 @@
 #pragma once
-// Story mode: a continent map with up to 8 missions against the AI, scenes before and after them.
+// Story mode: a continent map with up to 16 missions against the AI, scenes before and after them.
 // The script is Assets/Story/story.txt, tools/story.py packs it (storyMissions, storyText: see Match.h).
 // - The continent (512x256, Assets/Story/continentIso_128x128.png) scrolls freely with the D-pad.
 //   Won missions show a flag, open ones (not won, all they need won) a dot with a blinking ring, the chosen one in the cursor.
@@ -13,6 +13,7 @@
 // The state lives in `story`, in the top bar's bytes (Turn.h).
 
 constexpr uint8_t DPad = UP_BUTTON | DOWN_BUTTON | LEFT_BUTTON | RIGHT_BUTTON;
+constexpr uint8_t FogMission = 10;   // GRAY WALL (mission 11) lifts the fog
 constexpr uint8_t SnapDistance = 32;   // pixels (across plus down) from the screen's middle that pick a mission
 
 // noinline: copied into drawScene its locals would sit on the stack in every fight (14 bytes).
@@ -21,14 +22,24 @@ static __attribute__((noinline)) void drawStory() {
   int16_t cx = story.camX * 2;   // 4x2 frames of 128x128, no mask, those off screen return at once
   bool card = story.speaker == 2;   // the intro's cards: white letters on black, nobody stands
   if (card) arduboy.fillScreen(0);
-  else for (uint8_t f = 0; f < 8; f++)
-    drawSquare((f & 3) * 128 - cx, (f >> 2) * 128 - story.camY, 128, continentIso + 4, f);
-  uint8_t count = fxPeek(storyMissions), pick = 255;
+  else {   // the continent at its sea's wave step (tools/continentwater.py: 8 frames a step), then the fog
+    for (uint8_t f = 0; f < 8; f++)
+      drawSquare((f & 3) * 128 - cx, (f >> 2) * 128 - story.camY, 128, continentIso + 4, f + (story.seaStep & 7) * 8);
+    if (!(storyWon >> FogMission & 1)) {   // the fog over Zerakh: the 3 slices twice, drifting 0-3 pixels, each its own beat
+      static const uint8_t fogSpots[] PROGMEM = { 55, 62, 87, 66, 115, 68, 25, 28, 57, 28, 89, 28 };   // x - 300, y: the lower row first
+      for (uint8_t i = 0; i < 6; i++) {
+        uint8_t t = pictureCount + i * 85;
+        drawFX(300 + pgm_read_byte(fogSpots + i * 2) + (((t & 128 ? ~t : t) & 127) >> 5) - cx, pgm_read_byte(fogSpots + i * 2 + 1) - story.camY,
+               48, 48, continentFog, i < 3 ? i : i - 3);
+      }
+    }
+  }
+  uint8_t count = card ? 0 : fxPeek(storyMissions), pick = 255;   // no marks on a black card
   uint16_t best = SnapDistance;
-  for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
+  for (uint8_t m = 0; m < count; m++) {
     int16_t x = missionByte(m, MisX) * 2 - cx, y = missionByte(m, MisY) - story.camY;
-    bool won = storyWon & bit;
-    if (!won && !(story.open & bit)) continue;   // won and open ones can be chosen
+    bool won = bitAt((uint8_t *)&storyWon, m);
+    if (!won && !bitAt((uint8_t *)&story.open, m)) continue;   // won and open ones can be chosen
     if (m == story.chosen) drawFX(x - 24, y - 12, 48, 24, cursor, 0);
     uint16_t d = abs(x - 64) + abs(y - 28);   // from its resting place near the screen's middle
     if (d < best) { best = d; pick = m; }
@@ -48,10 +59,10 @@ static __attribute__((noinline)) void drawStory() {
   // the D-pad held: nothing chosen. Let go: the open or won one nearest the middle, if near. Not while a box shows.
   if (!story.box) story.chosen = Arduboy2Base::currentButtonState & DPad ? 255 : pick;
   if (story.speaker > 2) {   // no scene: the chosen mission's name at the bottom (its goal while the list box shows), its tab top right
-    if (story.chosen > 7) return;
+    if (story.chosen > 15) return;
     AWText name = missionText(story.chosen, MisName);
     if (story.box) name += textLength(name) + 1;   // the goal comes right after the name (tools/story.py)
-    bool won = storyWon >> story.chosen & 1;
+    bool won = bitAt((uint8_t *)&storyWon, story.chosen);
     printAt(6, drawBox(1, 45, 126, 18, won ? TX(LOCA_replay) : TX(LOCA_select)) + 4, name);
     if (won) drawFX(99, 31, 32, 32, victoryBadge, 0);   // the victory badge over the box's right end
     return;
@@ -89,8 +100,10 @@ static void storyCamera(uint8_t m, bool now) {
 // A scene from storyText (see tools/story.py) over the continent as it stands.
 static void playScene(AWText at) {
   scene = AWScene::Story;
+  story.wave = story.seaStep = 0;   // the flags and the sea stand still in a scene
   story.faces[0] = story.faces[1] = 255;
   story.open = 0;   // no dots while it plays
+  story.chosen = 255;   // nor the cursor on a won mission
   while (true) {
     seekText(at);
     uint8_t step = FX::readPendingUInt8(), arg = FX::readEnd();
@@ -123,23 +136,24 @@ static int8_t storyMap() {
   scene = AWScene::Story;
   story.speaker = 255;
   uint8_t count = fxPeek(storyMissions);
-  story.open = 0;
+  story.open = story.wave = 0;
   story.box = 0;   // no list box
   story.chosen = 255;
-  for (uint8_t m = 0, bit = 1; m < count; m++, bit <<= 1) {
-    uint8_t needs = missionByte(m, MisNeeds);
-    if (!(storyWon & bit) && (needs & storyWon) == needs) {
-      story.open |= bit;
-      if (story.chosen > 7) story.chosen = m;   // the first open one
+  for (uint8_t m = 0; m < count; m++) {
+    uint16_t needs = missionByte(m, MisNeeds) | missionByte(m, MisNeedsHigh) << 8;
+    if (!bitAt((uint8_t *)&storyWon, m) && (needs & storyWon) == needs) {
+      setBit((uint8_t *)&story.open, m);
+      if (story.chosen > 15) story.chosen = m;   // the first open one
     }
   }
-  if (story.chosen > 7) story.chosen = 0;   // all won: the camera rests on the first mission
+  if (story.chosen > 15) story.chosen = 0;   // all won: the camera rests on the first mission
   storyCamera(story.chosen, true);
   playTheme(fxPeek(missionThemes + 1 + story.chosen));   // the chapter of the first open mission
   while (true) {
     drawScene();
     if (!sendLayer()) continue;
     if (++story.wave >= 48) story.wave = 0;
+    if (++story.seaTick >= 20) { story.seaTick = 0; story.seaStep++; }
     // the D-pad slides it 2 pixels a picture (4 with A held), once per picture: both layers show the same part
     uint8_t b = Arduboy2Base::currentButtonState;
     for (uint8_t i = !(b & A_BUTTON); i < 2; i++) {   // twice with A held
@@ -148,10 +162,10 @@ static int8_t storyMap() {
       if (b & UP_BUTTON && story.camY > 1) story.camY -= 2;
       if (b & DOWN_BUTTON && story.camY < 191) story.camY += 2;
     }
-    if (story.chosen < 8) storyCamera(story.chosen, false);   // a chosen one (only after letting go): the map glides to it
+    if (story.chosen < 16) storyCamera(story.chosen, false);   // a chosen one (only after letting go): the map glides to it
     if (confirmed()) {   // B: the list box. None chosen: no START, STORY on top. A won one plays again
       static const AWText options[] PROGMEM = { TX(LOCA_start), TX(LOCA_quitToMenu), TX(LOCA_back) };
-      bool none = story.chosen > 7;
+      bool none = story.chosen > 15;
       story.box = 1;   // the D-pad steps through the box, the mission stays chosen
       int8_t c = showBox(none ? TX(LOCA_mainMenu) : missionText(story.chosen, MisName), options, none ? 6 : 7);   // BACK (2) or A (-1) closes it
       if (c == 1)   // QUIT TO MENU asks again: NO, YES
