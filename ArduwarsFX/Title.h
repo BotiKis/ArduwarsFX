@@ -177,11 +177,7 @@ static uint8_t titleScreens(bool toStory) {
         toStory = false;
         uint8_t m = match.mission - 1;
         storyCamera(m, true);
-#ifdef AW_MEASURE
-        if (winner == 1) playScene(missionText(m, MisAfter));   // no room for the lost scene in the measuring build
-#else
         if (winner != Quit) playScene(winner == 1 ? missionText(m, MisAfter) : TX(storyLost));   // won, or lost or a draw (QUIT plays nothing)
-#endif
       } else {
         chosen = menu(0, saved ? TX(LOCA_continue) : TX(LOCA_mainMenu), 5 + saved, chosen);
         if (chosen < 0) break;   // A: back to the start screen
@@ -211,11 +207,15 @@ static uint8_t titleScreens(bool toStory) {
         wipe(false);
         return StoryMission + m;
       }
-      // the maps before the story maps (Assets/Maps/Story: tools/story.py)
-      int8_t map = menu(1, TX(LOCA_mapNames), fxPeek(storyMissions + 1), 0);   // the maps, A goes back
+      // each list shows its own run of maps (mapLists, tools/mapconv.py): the first map, the count, the first name
+      struct { uint8_t first, count; AWText names; } maps;
+      FX::seekData(mapLists + line * 4 - 4);
+      fxReadBytes((uint8_t *)&maps, sizeof(maps));
+      FX::readEnd();
+      int8_t map = menu(1, maps.names, maps.count, 0);   // the maps, A goes back
       if (map < 0) continue;
       wipe(false);
-      return map + (line == 1 ? VsAI : 0);
+      return maps.first + map + (line == 1 ? VsAI : 0);
     }
   }
 }

@@ -1,0 +1,38 @@
+# Puts the Map Builder online with GitHub Pages: https://botikis.github.io/ArduwarsFX/
+# One-time setup on GitHub: Settings, Pages, Build and deployment, Source: GitHub Actions.
+name: Map Builder page
+
+on:
+  push:
+    branches: [master]
+    paths: ['MapBuilder/**', 'Assets/MapData/*.tmx', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect the page
+        run: |
+          mkdir -p site/examples
+          cp -R MapBuilder/. site/
+          cp Assets/MapData/*.tmx site/examples/   # File, Open example
+          test -f site/index.html && test -f site/guide.html && test -f site/tiles.png
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

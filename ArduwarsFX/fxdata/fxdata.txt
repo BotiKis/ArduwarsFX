@@ -32,6 +32,7 @@ include "portraits.txt"     // tools/story.py: story portraits, 48x48: (cast * 3
 include "portraitsDone.txt" // the same with a dark checker: who listens
 include "continent.txt"     // the continent of story mode, 512x256 as 8 frames of 128x128, 8 times (the sea's wave steps), no mask
 include "tunes.txt"      // tools/tunes.py: the notes of the themes, the end tunes and the beeps
+include "mapText.txt"    // tools/mapconv.py: the map names and goal lines, right before loca.txt (one text block)
 include "loca.txt"       // all text on screen, hand-written
 include "story.txt"      // tools/story.py: the story's names and scenes, right after loca.txt (16-bit text numbers)
 

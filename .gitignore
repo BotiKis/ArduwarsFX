@@ -19,3 +19,7 @@ ehthumbs_vista.db
 
 # Recycle Bin used on file shares
 $RECYCLE.BIN/
+# Build output and per-machine settings of run.sh
+build/
+local.env
+__pycache__/

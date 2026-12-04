@@ -14,7 +14,7 @@
 #define AW_FAST __attribute__((optimize("O2")))
 
 // Map record on the FX chip, see the top of fxdata/maps.txt.
-constexpr uint8_t MapHeaderSize = 5 + 4 * 3 + 12;   // sizes, 4 addresses, the name (after the baked start data)
+constexpr uint8_t MapHeaderSize = 5 + 4 * 3;   // sizes, 4 addresses (the baked start data follows)
 
 uint24_t mapGrid;         // FX address: one byte per tile
 uint8_t tallBits[MaxMapSize * MaxMapSize / 8];   // tiles with a tree or mountain top, bit r*32 + c
@@ -182,10 +182,12 @@ static void loadMap(uint8_t index) {
   // Baked by tools/mapconv.py (startData), copied as they are: the tall tiles, each side's first view (on its HQ),
   // the start owners and capture points. Working them out here cost 250 bytes.
   fxReadBytes(tallBits, sizeof(tallBits));
-  fxReadBytes((uint8_t *)match.viewX, sizeof(match.viewX) + sizeof(match.viewY));
+  // AWMatch from money to the units: the map's money, the views, the unit counts and its start units.
+  fxReadBytes((uint8_t *)match.money, offsetof(AWMatch, cargo) - offsetof(AWMatch, money));
   fxReadBytes((uint8_t *)match.buildings, buildingCount);
+  fxReadBytes(match.goal, sizeof(match.goal) + sizeof(match.goalLine));   // the map's win condition and its line
   FX::readEnd();
-  mapGrid = map + (MapHeaderSize + sizeof(tallBits) + sizeof(match.viewX) + sizeof(match.viewY)) + buildingCount;
+  mapGrid = map + (MapHeaderSize + sizeof(tallBits) + offsetof(AWMatch, cargo) - offsetof(AWMatch, money)) + buildingCount + sizeof(match.goal) + sizeof(match.goalLine);
   originX = (mapH - 1) * 24;
   mapChanged = true;
   match.map = index;
@@ -393,9 +395,6 @@ static __attribute__((noinline)) void drawBlock(uint8_t bc, uint8_t br) {
 }
 
 static void drawMap() {
-#ifdef AW_SIM
-  return;   // the map simulator draws nothing
-#endif
   uint8_t plane = arduboy.currentPlane();
   if (waveAt != pictureCount) {   // once per picture: both layers show the same wave step
     waveAt = pictureCount;

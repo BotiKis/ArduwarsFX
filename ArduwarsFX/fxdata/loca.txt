@@ -1,7 +1,7 @@
 // All text on screen, on the FX chip. Hand-written, like fxdata.txt. One text per line.
 // Letters: Tinyfont's 4x4 capitals, digits and a few signs. No lower case: the game holds the font only up to _.
 // In the code: printAt(x, y, TX(LOCA_name)), dialog(TX(LOCA_name)) or an option of showBox.
-// LOCA_player1 stays the first text: the code counts every text's place from it (TX in Turn.h).
+// This file follows the map texts (mapText.txt, tools/mapconv.py: the map names come from the map files) in one block.
 LOCA_player1     = string 'PLAYER 1'
 LOCA_player2     = string 'PLAYER 2'
 LOCA_p1Wins      = string 'PLAYER 1 WINS'
@@ -85,13 +85,6 @@ LOCA_replay      = string 'PRESS B TO REPLAY'
 LOCA_start       = string 'START MISSION'
 LOCA_quitToMenu  = string 'QUIT TO MENU'
 LOCA_quitMenuAsk = string 'QUIT TO MENU?'
-
-// The maps list: the map names in map order (file name order in Assets/Maps). One name per map,
-// nothing between them.
-LOCA_mapNames    = string 'DUEL'
-string 'ISLANDS'
-string 'SCENERY'
-string 'WATER'
 
 // The credits: CREDITS in the menu shows these names as a list, each name's card is a frame of Assets/Sprites/pinup_56x64.png
 // (frame 1 for the first name). Read one after the other: keep the order and nothing between the names.

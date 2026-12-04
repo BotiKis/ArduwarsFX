@@ -51,8 +51,7 @@ struct AWMatch {
   uint16_t money[2];      // in hundreds: 10 shows as 1000
   int16_t viewX[2], viewY[2];   // each side's camera when its turn ended
   uint8_t unitCount[2];
-  // Once for the results page (gone since 2026-11-30). Kept so saves and the map simulator keep their places: the simulator
-  // build counts destroyed and captured (tools/ardens/sim.py reads them), the game counts nothing (70 bytes).
+  // Once for the results page (gone since 2026-11-30). Kept so saves keep their places, the game counts nothing.
   uint8_t destroyed[2], bought[2], captured[2];
   uint16_t spent[2];
   AWUnit units[2][MaxUnits];
@@ -60,7 +59,8 @@ struct AWMatch {
   uint8_t cargo[2][(MaxUnits + 7) / 8];
   AWBuilding buildings[MaxBuildings];
   uint8_t mission;        // story mode: the mission 1-16, 0 none
-  uint8_t goal[3];        // story mode: a Goal, then the day or the building's tile (Take, Escort)
+  uint8_t goal[3];        // the win condition: a Goal, then the day or the goal's tile (Take, Escort)
+  uint16_t goalLine;      // the text number of the line that tells it (maps other than story missions), 0 none
 };
 
 AWMatch match;
@@ -68,9 +68,9 @@ uint16_t storyWon;   // story mode: the won missions (up to 16), a bit each, in 
 
 // A story mission's record on the FX chip (storyMissions, tools/story.py): map, goal, goal values (the day,
 // or the tile of the building to take), needs (a bit per mission, missions 9-16 in the last byte), spot on the continent (x halved), the continent's
-// camera on it, then 16-bit offsets in storyText: name, start setup, scene before, scene after.
-enum : uint8_t { MisMap, MisGoal, MisNeeds = 4, MisX, MisY, MisCam, MisName = 9, MisStart = 11,
-                 MisBefore = 13, MisAfter = 15, MisReinforce = 17, MisNeedsHigh = 19, MissionSize = 20 };
+// camera on it, then 16-bit offsets in storyText: name, scene before, scene after. The start setup is the map's.
+enum : uint8_t { MisMap, MisGoal, MisNeeds = 4, MisX, MisY, MisCam, MisName = 9,
+                 MisBefore = 11, MisAfter = 13, MisNeedsHigh = 15, MissionSize = 16 };
 enum : uint8_t { GoalHQ, GoalDays, GoalTake, GoalEscort, GoalDestroy };   // as tools/story.py. Destroy: no code, every match ends so
 static __attribute__((noinline)) uint8_t missionByte(uint8_t m, uint8_t field) {
   FX::seekData(storyMissions + 2 + m * MissionSize + field);   // after the count and the first story map

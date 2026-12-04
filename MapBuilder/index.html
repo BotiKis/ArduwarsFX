@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arduwars Map Builder</title>
+<title>Arduwars FX Map Builder</title>
 <style>
 @font-face { font-family: "Silkscreen"; font-weight: 400; font-display: swap; src: url(fonts/silkscreen-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
@@ -161,12 +162,13 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
 <body>
 <div class="app">
   <nav class="menubar" id="menubar">
-    <span class="brand">Arduwars Map Builder</span>
+    <span class="brand">Arduwars FX Map Builder</span>
     <div class="menu"><button type="button">File</button>
       <div class="drop" hidden>
         <button type="button" data-cmd="new">New map… <kbd>⌥N</kbd></button>
         <button type="button" data-cmd="maps">Maps…</button>
         <button type="button" data-cmd="open">Open a map file… <kbd>⌘O</kbd></button>
+        <button type="button" data-cmd="examples">Open example…</button>
         <hr>
         <button type="button" data-cmd="save">Save <kbd>⌘S</kbd></button>
         <button type="button" data-cmd="rename">Rename…</button>
@@ -200,6 +202,14 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
         <button type="button" disabled>Pan the map <kbd>Space-drag</kbd></button>
         <button type="button" disabled>Zoom <kbd>⌘-scroll</kbd></button>
         <button type="button" disabled>Erase an object <kbd>right-click</kbd></button>
+      </div>
+    </div>
+    <div class="menu"><button type="button">Help</button>
+      <div class="drop" hidden>
+        <button type="button" data-cmd="guide">Guide</button>
+        <button type="button" data-cmd="report">Report a problem</button>
+        <hr>
+        <button type="button" disabled>Version 1.0</button>
       </div>
     </div>
     <span class="doc" id="docName"></span>
@@ -256,7 +266,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
         </div>
         <div class="group" id="insFaceRow" hidden><span class="label">Facing</span>
           <div class="faces" id="faces">
-            <button type="button" data-f="-1" title="Faces the enemy HQ when the mission starts">Auto</button>
+            <button type="button" data-f="-1" title="Faces the enemy HQ when the match starts">Auto</button>
             <button type="button" data-f="0" title="Front right">↘</button>
             <button type="button" data-f="1" title="Front left">↙</button>
             <button type="button" data-f="2" title="Back left">↖</button>
@@ -305,8 +315,16 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
       <label class="field"><span class="label">Columns</span><input id="mapW" type="number" min="4" max="32" title="Left to right, at most 32"></label>
       <label class="field"><span class="label">Rows</span><input id="mapH" type="number" min="4" max="32" title="Top to bottom, at most 32"></label>
     </div>
+    <label class="field"><span class="label">Category</span><input id="category" maxlength="20" spellcheck="false" placeholder="1 or 2 words" title="Your own word for this kind of map. The game ignores it"></label>
+    <div class="group"><span class="label">Playable in</span>
+      <div class="row2">
+        <label class="check"><input type="checkbox" id="onePlayer"> Singleplayer</label>
+        <label class="check"><input type="checkbox" id="twoPlayer"> Multiplayer</label>
+      </div>
+      <p class="note">With both off the game hides the map. Story maps ignore these ticks.</p>
+    </div>
     <div class="group"><span class="label">Win condition</span>
-      <select id="goalType" title="What the player must do to win this mission">
+      <select id="goalType" title="What Player 1 must do to win this map">
         <option value="HQ">Take the enemy HQ</option>
         <option value="DESTROY">Destroy all enemies</option>
         <option value="DAYS">Hold out until a day</option>
@@ -316,7 +334,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
       <label class="field" id="goalDaysRow"><span class="label">Hold until day</span><input id="goalDays" type="number" min="2" max="255"></label>
       <label class="field" id="goalWordsRow"><span class="label" id="goalWordsLabel">Words</span><input id="goalWords" spellcheck="false" style="text-transform: uppercase"></label>
       <div class="goalline" id="goalLine"></div>
-      <p class="note">Set the goal and the escort unit in the inspector: select the building (take), the tile (escort) or the unit, then tick the box.</p>
+      <p class="note">Set the goal and the escort unit in the inspector: select the building (take), the tile (escort) or the unit, then tick the box. In 1 PLAYER and 2 PLAYER the goal is Player 1's.</p>
     </div>
     <div class="group"><span class="label">Start money</span>
       <div class="row2">
@@ -363,7 +381,12 @@ const SCENERY = [['Barn', 'A barn. Click to place it anywhere on land, drag to m
   ['Paving stones', 'Faint paving, the edges fade by themselves. Goes on plains, grass and fields. Looks only'],
   ['Marsh', 'Puddles and reeds, the edges fade by themselves. Goes on plains, grass and fields. Looks only'],
   ['Ploughed soil', 'Ploughed furrows, pick their direction above. The edges fade by themselves. Goes on plains, grass and fields. Looks only'],
-  ['Ploughed soil', 'Ploughed furrows, pick their direction above. The edges fade by themselves. Goes on plains, grass and fields. Looks only']];
+  ['Ploughed soil', 'Ploughed furrows, pick their direction above. The edges fade by themselves. Goes on plains, grass and fields. Looks only'],
+  // big mountains (29, BIG): their own picture, saved in the map as a custom sprite
+  ['Mountain range', 'A big mountain range, 2 by 2 tiles. Click to place it anywhere on land, drag to move it. Looks only']];
+// Big pieces: kind -> picture (PNG, 96x71: the art, then 12 empty rows so the baker draws it after its front tile). p[1], p[2] sit on the front tile of the 2x2, its middle is 16 less.
+const BIG = { 29: 'iVBORw0KGgoAAAANSUhEUgAAAGAAAABHCAYAAAD4MUK2AAAGCElEQVR4nO1cC7KqMAwF526xLJIu0jf1ESf3mF9LUbj2zDgK1rTNPwGcp4sjpXSnzznn+bOr+TKklO4cXBgDByKl9GC2hCGEg5EUxhPWdb2UEG7TH0W6kBD+jPajJUzTdI+6s/fs4EuYDwK4R+LIEEJnATCm/mLsCOCAtDHE2nwL8yWmRuh8lRBSII/fw3ykG6X1FXEh4gZSg9+XPhcUV1SLPy0Ei7mpUmOJ4YXJ5Z1qARICP6aXRiMqhIjrjOBnOinS/809j3PO5Zz3m1/H5TflRViW5fG+rqtJk/+Gf+ZrIxob3XtrH+rnDMzFjdJ3HsM5CnNpvMQ0pEdj6N0RRNFylcFFGK1COGUlnIGBGkNJw+d5fjJRG4vCImvAObhVlHcmGHI1v7R/L26f1P4MWoifpWM6h+drmELzoxBwTmGeF8vl87fEg64C4IFJC1B8Uwk0Fjcc0WZkFjHIEwhotzmOf7botgih2wUMDEyEomXMN96tzS+bH5e+0/w79/04VhrPgeuVaNF5Gh8RGuz52CBMEtc0gwJUJOCloFZWrk91OZyxJY5Ycx+xtt0uaMudXXP3xmRwHwhr44Wu56oKcylQRzIoLTZEUeOKmi2gJeCQz0dTz4EcX4JmNUhvs8Iq2nyNmuvhLhOVYBvvpqbdsyBJGzefuNu8s5GOeudqsyQMvtG10HdSptZNABhwMXNBbUNtFOhNyjxmcVVjNTz+kMZGGOQJToprNeu69WI+vpMQJG3gfjsHmCBBqpytMTiW3IqlrV7cImjujdxQNwFI/RltUXSsjaHNp5SelSmvULV5Iu6mck+iAGurXU3YXkAOCQCLKmQsT/OiOTguNCmM0Jhv9ZK0OWiN1vca+J6ljErjibe2ucbleJtEAUQabgR0UXjOK9S0IqrAa9IhrP0WWlbNgL+F97nKAqxguxcYKxLbkJa3e+kgrP1Zf0QDLv1OG8/TTY0ej32ReHCzXA76Qavk96D57lXozXvuwqOLVhLx55FUmObS6PF1R9sWLwIgxkfSRUzBWlMxghZXLEhKURtUo005T0i8MJRa3hLmaFOtpjPZgqT08rmVePNGCzrOmKiiWBdzpLFO0TirFrCH+VazLfJ7CVLLWvL/EZPfsz6EVGxGgj3GArUXZOXvElG+IG8BGq3sCFpiftTXYsEVsSy+5gj9Ftywu6kR8/r01hhpocS4xF7RYFkToC3LijboIlWvBSV5ub/EgO3WjmrC1GyLaEqEydm5qE4pKqbImAygpUnMk+qPCPam5BQLqtrRy7I8dr7dZ0PnmgKZNy4rAi3Mr8nQ6DO5KyU/f+4lKgS+PrhFZarBj8RgRGG49B1pPvnTaDvAwsL8Ogm3dlNaY00SAjGvZg5N6ZQszuw2hCxAYj7PebXJCbVpZIZbRKTWAH2HtYNmOZ6LJAFxQXi1g5ad1dwf1HQ9QLMUCdFWcVba1lqHlKwEsyCrH2R1ZzlNVAQECgayq6obHbpcEbOCZtRUNUjtEK369a68SZZA8YFeSNuqaHvUE7tvSynxIXIxQ3IZUnfRsphIK8ByNTUJQyTIC8Kq5meX+4LwgoPXQUWfP2+ZTa0lES1sDWi+WxMAj2OW65Hi3WZ5zXzsflE+WjXiZhYjC4kw35s70B4IrVuqxveghwU8tH8rop+wmlGSnyXgd5Irs7RVs4KI++FZVEtK2YKuBK1WBp23/PO6ZT1SgcPpYoUb6VtFK/V3Mr/r8wGc+dwn8vaGl4cTCg2yKCn31457ZShQHR/6ByCH/7tIbX8p0hLw3AnvdFqZEWm1dtfCO/595e1PyEgatYKQejwAUdmqfgri3X95c3sHw3ub8er0nWpa1hyf+L+htz0hc4Qvzaw4U3ruXnr78cdQ3/qIkiaEBc5HrEa6/0YSQs/nuY7AaR7SW4DpVvD2Kl5prHB+PsNfnH18ARpIAPwikDZWakkbY0+159M+qN2K1r78p3D6BTrW8TiG4uxjKeWlY0ArjEbd6Zl/eQGsr72iSzD9z8WArNz6fQVcUgD59WL4JZk/MDAwMDAwMDAwMDAwMDAwMDB9Ff4BzLsTyvRBuc4AAAAASUVORK5CYII=' };
+const bigName = n => Object.keys(BIG).some(k => SCENERY[k][0].toLowerCase() === n.toLowerCase()) ? n + ' own' : n;   // an upload never takes a built-in name
 const FLAT = new Set([11, 12, 20, 21, 22, 23]);   // the fields and the tall grass: drawn after the terrain of the next diagonal (tools/mapconv.py has to do the same)
 const BUOY = 4, TREES = [5, 10], TUFTS = [13, 18], BUSHES = [20, 23];   // TREES: the first and last kind of the tree variants
 const PIECE_SLOT = [54, 55, 56, 57, 58, 91, 92, 93, 94, 95, 96, 97, 98, 110, 111, 112, 113, 114, 115, 120, 131, 132, 133, 134, 150, 214, 278, 342, 406];   // slot of tiles.png of each scenery kind (gid = slot + 1)
@@ -402,7 +425,8 @@ const CUSTOM = k => typeof k === 'string';
 const SPRITE_MAX = [1600, 900];   // nothing bigger than the largest map's picture could ever show
 function pngSize(b64) { const d = atob(b64.slice(0, 32)), n = i => [0, 1, 2, 3].reduce((v, j) => v * 256 + d.charCodeAt(i + j), 0); return [n(16), n(20)]; }
 const spriteOk = b64 => /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(b64) && pngSize(b64).every((v, i) => v > 0 && v <= SPRITE_MAX[i]);
-const sizeOf = (m, p) => CUSTOM(p[0]) ? pngSize(m.sprites[p[0]]) : [48, 64];
+const sizeOf = (m, p) => CUSTOM(p[0]) ? pngSize(m.sprites[p[0]]) : BIG[p[0]] ? pngSize(BIG[p[0]]) : [48, 64];
+const artOf = k => CUSTOM(k) ? cur.sprites[k] : BIG[k];   // the picture of a piece that is not a slot of tiles.png
 const pieceName = k => CUSTOM(k) ? k : SCENERY[k][0];
 const spriteName = s => { const n = String(s).replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/_{2,}/g, '_').replace(/\s+/g, ' ').trim().slice(0, 40).trim(); return !n || /^\d+$/.test(n) ? ('sprite ' + n).trim() : n; };   // safe in the map file, never just a number
 const loaded = new Map();   // base64 -> {img, data, ready}
@@ -417,13 +441,14 @@ function spritePicture(b64) {
 }
 // A piece p = [kind, x, y] (x, y as a building's object: centred on tile (c, r) is 24c+24, 24r+24). Canvas coordinates as the baker places it.
 const pieceXY = (m, p) => { const [w, h] = sizeOf(m, p); return [pyRound(p[1] - p[2] + 24 * m.h - w / 2), pyRound((p[1] + p[2]) / 2 - 24) + PAD - 16 + 64 - h]; };   // picture left and top on the canvas: its bottom middle where a 48x64 slot's is
-const anchorOf = (m, p) => [p[1] - p[2] + 24 * m.h, (p[1] + p[2]) / 2 + 28];   // where it stands on the ground, canvas coordinates: the middle of its tile's diamond
+const anchorOf = (m, p) => [p[1] - p[2] + 24 * m.h, (p[1] + p[2]) / 2 + 28 - (BIG[p[0]] ? 16 : 0)];   // where it stands on the ground, canvas coordinates: the middle of its tile's diamond
 const pieceCell = p => [Math.floor((p[1] - 12) / 24), Math.floor((p[2] - 12) / 24)];   // its tile: the one its centre stands on
 const pieceDiag = (m, p) => Math.min(Math.max(pyRound((p[1] + p[2]) / 24 - 2), 0), m.w + m.h - 2);   // drawn after the buildings of this diagonal
 function pieceOk(m, p, g, tiles) {   // barns and ruins stand on land, a buoy on open sea (a plain sea tile)
   if (CUSTOM(p[0])) return true;   // a custom sprite goes anywhere, also on the black around the map
   const [c, r] = pieceCell(p);
   if (c < 0 || r < 0 || c >= m.w || r >= m.h) return false;
+  if (BIG[p[0]]) return c > 0 && r > 0 && [g[r][c], g[r][c - 1], g[r - 1][c], g[r - 1][c - 1]].every(ch => !WET(ch));   // all 4 tiles under it are land
   if (p[0] === DIRT) return FLATGROUND(g[r][c]) && onGrid(p);
   if (TEX(p[0])) return !onGrid(p) || FLATGROUND(g[r][c]) || flatRoad(g, c, r);   // off the grid the game cuts it to the ground
   return p[0] === BUOY ? g[r][c] === '~' && tiles[r * m.w + c] === 0 : !WET(g[r][c]);
@@ -437,7 +462,7 @@ function texPatches(m, k) {   // shift "dx,dy" -> the painted tiles ("c,r") of t
   for (const p of m.scenery || []) if (p[0] === k) { const s = shiftOf(p).join(); if (!out.has(s)) out.set(s, new Set()); out.get(s).add(pieceCell(p).join(',')); }
   return out;
 }
-const dirtCells = m => new Set((m.scenery || []).filter(p => p[0] === DIRT).map(p => pieceCell(p).join(',')));   // one line: experiments/water/check-builder.js reads it
+const dirtCells = m => new Set((m.scenery || []).filter(p => p[0] === DIRT).map(p => pieceCell(p).join(',')));   // keep on one line: a check script reads it
 function texSlot(k, cells, c, r) {   // as the shore: a corner has texture when a painted tile touches it, so a painted tile has all 4
   const on = (i, j) => [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].some(t => cells.has(t.join()));
   return texBase(k) + 16 * (2 * (c % 2) + r % 2) + 8 * on(c, r) + 4 * on(c + 1, r) + 2 * on(c + 1, r + 1) + on(c, r + 1);
@@ -500,20 +525,23 @@ const $ = id => document.getElementById(id);
 // units: [kind, owner, c, r, escort, day]. day: a reinforcement that arrives on that day (Player 2 only)
 
 function blankMap(name, w, h) {
-  return { name, w, h, unitsV: 2, grid: Array.from({ length: h }, () => '.'.repeat(w)).join('\n'), buildings: [], units: [], scenery: [], money: [1000, 1000], goal: { type: 'HQ', days: 8, words: '' } };
+  return { name, w, h, unitsV: 2, grid: Array.from({ length: h }, () => '.'.repeat(w)).join('\n'), buildings: [], units: [], scenery: [], money: [3000, 3000], goal: { type: 'HQ', days: 8, words: '' }, onePlayer: true, twoPlayer: true, category: '' };
 }
 const rows = m => m.grid.split('\n');
 const at = (g, c, r) => (r >= 0 && r < g.length && c >= 0 && c < g[0].length) ? g[r][c] : null;
 const clone = m => JSON.parse(JSON.stringify(m));
-const cleanName = s => s.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+const cleanName = s => s.toLowerCase().replace(/[^a-z0-9 -]+/g, '-').replace(/\s+/g, ' ').replace(/^[- ]+|[- ]+$/g, '');
 
-// ---- Auto tiling, as experiments/story-maps/maps.py ----
-// Water tiles of 1 tile wide water, as experiments/water/rivers.py: per side [its bit, the land edge's corners (8 top 4 right 2 bottom 1 left), column step, row step]
+// ---- Auto tiling ----
+// Water tiles of 1 tile wide water: per side [its bit, the land edge's corners (8 top 4 right 2 bottom 1 left), column step, row step]
 const WATER_SIDES = [[8, 12, 0, -1], [4, 6, 1, 0], [2, 3, 0, 1], [1, 9, -1, 0]];
 const MOUTHS = [3, 6, 9, 12, 7, 11, 13, 14].flatMap(m => {
   const own = WATER_SIDES.filter(([, e]) => (e & m) === e).reduce((a, [b]) => a | b, 0);
   return Array.from({ length: 15 }, (_, i) => i + 1).filter(o => !(o & ~own)).map(o => [m, o]);
 });
+// The 3x3 tiles around c, r. An opened file keeps its own tile pictures (m.keep) while these stay the same,
+// so a map made by hand or by a script does not change its shores and road ends when it is opened.
+const around = (g, dirt, c, r) => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => (at(g, c + i, r + j) ?? ' ') + (dirt.has((c + i) + ',' + (r + j)) ? 'd' : ''))).join('');
 function tileIds(m) {
   const g = rows(m), w = m.w, h = m.h, out = [];
   const land = (c, r) => { const t = at(g, c, r); return t !== null && !WET(t); };
@@ -549,6 +577,10 @@ function tileIds(m) {
       out.push(20 + (n || 15));
     } else out.push(DECOR[ch] ?? { '.': 15, g: 20, t: 16, f: 17, '^': 18, M: 19 }[ch] ?? 15);
   }
+  for (const [k, [a, id]] of Object.entries(m.keep || {})) {
+    const [c, r] = k.split(',').map(Number);
+    if (inMap(c, r) && around(g, dirt, c, r) === a) out[r * w + c] = id;
+  }
   return { tiles: out };
 }
 // a bridge runs along the columns (tile 7) when the road beside it is left or right, else along the rows (tile 8)
@@ -570,7 +602,7 @@ function bridgeTile(g, c, r) {
   return c === 0 || c === g[0].length - 1 ? 7 : 8;   // a bridge alone on a left or right edge leads off the map
 }
 // Bridge pieces over water where the road turns or branches (a corner, a T junction or the crossing): slots 101-109 by the sides that lead on
-// (NE 8, SE 4, SW 2, NW 1), the normal road tile of those sides raised like a deck (experiments/water/bridgeland.py). A straight bridge is slot 47 or 48 (bridgeTile).
+// (NE 8, SE 4, SW 2, NW 1), the normal road tile of those sides raised like a deck. A straight bridge is slot 47 or 48 (bridgeTile).
 const BRIDGE_JOINTS = [3, 6, 9, 12, 7, 11, 13, 14, 15];
 function jointSlot(g, c, r) {
   const road = (i, j) => { const t = at(g, i, j); return t === '=' || t === 'b'; };
@@ -584,7 +616,8 @@ function landBridge(g, c, r) {
   return b(c - 1, r) && b(c + 1, r) ? 7 : b(c, r - 1) && b(c, r + 1) ? 8 : 0;
 }
 
-// ---- Tiled map file, as maps.py writes it ----
+// ---- Tiled map file (tools/mapconv.py reads it) ----
+const xml = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 function toTmx(m) {
   const g = rows(m), { tiles } = tileIds(m);
   const objs = []; let id = 1;
@@ -600,14 +633,15 @@ function toTmx(m) {
     objs.push(`  <object id="${id++}" gid="${93 + landBridge(g, c, r)}" x="${24 * c + 24}" y="${24 * r + 24}" width="48" height="64"/>`);   // slot 99 + (axis 8 ? 1 : 0), gid = slot + 1
   const dirt = dirtCells(m);
   const textures = TEXTURES.flatMap(k => [...texPatches(m, k)].flatMap(([s, cells]) => { const [dx, dy] = s.split(',').map(Number); return texList(m, g, k, cells, s).map(([c, r, n]) => [24 * c + 24 + dx, 24 * r + 24 + dy, n]); }));   // the painted tiles and their faded ring
-  const others = (m.scenery || []).filter(p => !CUSTOM(p[0]) && !TEX(p[0])).map(([k, x, y]) => [x, y, k === DIRT ? dirtSlot(m, g, dirt, ...pieceCell([k, x, y])) : PIECE_SLOT[k]]);
+  const others = (m.scenery || []).filter(p => !CUSTOM(p[0]) && !BIG[p[0]] && !TEX(p[0])).map(([k, x, y]) => [x, y, k === DIRT ? dirtSlot(m, g, dirt, ...pieceCell([k, x, y])) : PIECE_SLOT[k]]);
   const scenery = [...others, ...textures].map(([x, y, n]) => `  <object id="${id++}" gid="${n + 1}" x="${num(x)}" y="${num(y)}" width="48" height="64"/>`);   // gid = slot of tiles.png + 1
   const units = [...m.units].sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0)).map(([k, own, c, r, escort, day, face]) => {   // the escort unit goes first
     const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
     return `  <object id="${id++}"${escort ? ' name="ESCORT"' : ''} gid="${60 + 4 * UNITS.indexOf(k)}" type="${OWNER[own]}" x="${24 * c + 18}" y="${24 * r + 18}" width="24" height="24"` +
       (props.length ? `>\n   <properties>\n${props.map(p => '    ' + p).join('\n')}\n   </properties>\n  </object>` : '/>');
   });
-  const own = (m.scenery || []).filter(p => CUSTOM(p[0])), used = Object.keys(m.sprites || {});   // custom sprites: the placed pieces, and every picture of the map (placed or not) as a map property
+  const own = (m.scenery || []).filter(p => CUSTOM(p[0]) || BIG[p[0]]).map(p => BIG[p[0]] ? [SCENERY[p[0]][0], p[1], p[2], 0, p[0]] : p);
+  const pictures = { ...m.sprites, ...Object.fromEntries(own.filter(p => p[4]).map(p => [p[0], BIG[p[4]]])) }, used = Object.keys(pictures);   // custom sprites: the placed pieces, and every picture of the map (placed or not) as a map property
   const custom = own.map(([k, x, y, top]) => `  <object id="${id++}" x="${num(x)}" y="${num(y)}">\n   <properties>\n    <property name="sprite" value="${k}"/>${top ? '\n    <property name="top" type="bool" value="true"/>' : ''}\n   </properties>\n   <point/>\n  </object>`);
   const csv = Array.from({ length: m.h }, (_, r) => tiles.slice(r * m.w, (r + 1) * m.w).map(t => t + 1).join(',')).join(',\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -615,7 +649,9 @@ function toTmx(m) {
  <properties>
   <property name="money1" type="int" value="${m.money[0]}"/>
   <property name="money2" type="int" value="${m.money[1]}"/>
-  <property name="goal" value="${goalOf(m).line.slice(5)}"/>${used.map(k => `\n  <property name="sprite:${k}" value="${m.sprites[k]}"/>`).join('')}
+  <property name="goal" value="${goalOf(m).line.slice(5)}"/>
+  <property name="onePlayer" type="bool" value="${m.onePlayer !== false}"/>
+  <property name="twoPlayer" type="bool" value="${m.twoPlayer !== false}"/>${m.category ? `\n  <property name="category" value="${xml(m.category)}"/>` : ''}${used.map(k => `\n  <property name="sprite:${k}" value="${pictures[k]}"/>`).join('')}
  </properties>
  <tileset firstgid="1" source="../tiles.tsx"/>
  <tileset firstgid="60" source="../units.tsx"/>
@@ -659,10 +695,13 @@ function fromTmx(text, name) {
     return t < 15 || (t >= 59 && t <= 90) ? '~' : Object.keys(DECOR).find(k => DECOR[k] === t) || (t === 16 ? 't' : t === 17 ? 'f' : t === 18 ? '^' : t === 19 ? 'M' : t === 20 ? 'g' : (t >= 21 && t <= 39) ? '=' : '.');
   }));
   const m = blankMap(name, w, h);
+  m.money = [1000, 1000];   // a file without the settings plays with 1,000 (tools/mapconv.py)
   doc.querySelectorAll('property').forEach(p => {
     if (p.getAttribute('name') === 'money1') m.money[0] = +p.getAttribute('value');
     if (p.getAttribute('name') === 'money2') m.money[1] = +p.getAttribute('value');
     if (p.getAttribute('name') === 'goal') m.goal = parseGoal(p.getAttribute('value') || 'HQ');
+    if (['onePlayer', 'twoPlayer'].includes(p.getAttribute('name'))) m[p.getAttribute('name')] = p.getAttribute('value') !== 'false';
+    if (p.getAttribute('name') === 'category') m.category = p.getAttribute('value') || '';
     if ((p.getAttribute('name') || '').startsWith('sprite:') && spriteOk(p.getAttribute('value') || '')) (m.sprites ||= {})[spriteName(p.getAttribute('name').slice(7))] = p.getAttribute('value');
   });
   doc.querySelectorAll('objectgroup').forEach(grp => {
@@ -671,7 +710,8 @@ function fromTmx(text, name) {
       const x = +o.getAttribute('x'), y = +o.getAttribute('y'), own = Math.max(0, OWNER.indexOf(o.getAttribute('type') || o.getAttribute('class') || ''));
       if (grp.getAttribute('name') === 'Custom') {
         const prop = n => o.querySelector(`property[name="${n}"]`)?.getAttribute('value'), k = spriteName(prop('sprite') || '');
-        if (m.sprites && Object.hasOwn(m.sprites, k)) m.scenery.push([k, x, y, prop('top') === 'true' ? 1 : 0]); return;
+        const big = Object.keys(BIG).find(n => SCENERY[n][0] === k && m.sprites?.[k] === BIG[n]);
+        if (big) m.scenery.push([+big, x, y]); else if (m.sprites && Object.hasOwn(m.sprites, k)) m.scenery.push([k, x, y, prop('top') === 'true' ? 1 : 0]); return;
       }
       if (grp.getAttribute('name') === 'Goal') { if (o.getAttribute('name') === 'GOAL') m.goal.tile = [Math.floor(x / 24), Math.floor(y / 24)]; return; }
       if (isScenery) { const n = +o.getAttribute('gid') - tf, t = n - TEX_FIRST, tex = t >= 0 && t < 64 * TEXTURES.length, k = n >= DIRT_FIRST && n < DIRT_FIRST + 15 ? DIRT : tex ? (t % 16 === 15 ? TEXTURES[t >> 6] : -1) : PIECE_SLOT.indexOf(n); if (k >= 0) m.scenery.push([k, x, y]); return; }   // a faded texture piece comes back by itself (crackList)
@@ -689,9 +729,15 @@ function fromTmx(text, name) {
       if (b) m.buildings.push([b, own, c, r, o.getAttribute('name') === 'GOAL' ? 1 : 0, ...(k >= 415 ? [1] : [])]);   // [5] 1: the bunker HQ picture
     });
   });
+  for (const k in BIG) if (m.sprites?.[SCENERY[k][0]] === BIG[k]) delete m.sprites[SCENERY[k][0]];   // a built-in picture is no upload
   m.grid = g.map(row => row.join('')).join('\n');
   const land = rows(m);   // a faded texture piece with all 4 corners on a forest, hill or ramp is no painted tile
   m.scenery = m.scenery.filter(p => { if (!TEX(p[0])) return true; const [c, r] = pieceCell(p); return FLATGROUND(at(land, c, r)) || flatRoad(land, c, r); });
+  const now = tileIds(m).tiles, kg = rows(m), dirt = dirtCells(m);
+  ids.forEach((t, i) => {
+    if (t === now[i] || !(t >= 0 && t < 40 || t >= 50 && t <= 53 || t >= 59 && t <= 90)) return;
+    (m.keep ||= {})[(i % w) + ',' + Math.floor(i / w)] = [around(kg, dirt, i % w, Math.floor(i / w)), t];
+  });
   return m;
 }
 
@@ -721,8 +767,8 @@ function drawTileTop(ctx, t, x, y) {   // a landscape tile without the ground's 
 }
 function drawBuilding(ctx, k, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(40 + k), 48, 64, x, y, 48, 64); }
 function drawPiece(ctx, k, x, y, n = PIECE_SLOT[k]) {
-  if (!CUSTOM(k)) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(n), 48, 64, x, y, 48, 64); return; }
-  const s = spritePicture(cur.sprites[k]), cut = Math.max(0, PAD - y);   // the game's map picture starts PAD pixels down: what is above it is cut off
+  if (!CUSTOM(k) && !BIG[k]) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(n), 48, 64, x, y, 48, 64); return; }
+  const s = spritePicture(artOf(k)), cut = Math.max(0, PAD - y);   // the game's map picture starts PAD pixels down: what is above it is cut off
   if (s.data && cut < s.img.height) ctx.drawImage(s.img, 0, cut, s.img.width, s.img.height - cut, x, y + cut, s.img.width, s.img.height - cut);
 }
 const unitArt = own => own === 2 ? 'enemy' : 'units';   // Player 2 has its own sheet, as in the game
@@ -950,7 +996,7 @@ function pieceHits(px, py) {   // [sort key, index] of the pieces whose picture 
     if (GROUND(p[0])) return;
     const [x, y] = pieceXY(cur, p), bx = Math.floor(px - x), by = Math.floor(py - y), [w, h] = sizeOf(cur, p);
     if (bx < 0 || bx >= w || by < 0 || by >= h) return;
-    const hit = CUSTOM(p[0]) ? spritePicture(cur.sprites[p[0]]).data?.data[(by * w + bx) * 4 + 3] > 0 : solid('tiles', slot(PIECE_SLOT[p[0]])[0] + bx, slot(PIECE_SLOT[p[0]])[1] + by);
+    const hit = artOf(p[0]) ? spritePicture(artOf(p[0])).data?.data[(by * w + bx) * 4 + 3] > 0 : solid('tiles', slot(PIECE_SLOT[p[0]])[0] + bx, slot(PIECE_SLOT[p[0]])[1] + by);
     if (hit) hits.push([(p[3] ? 1000 : pieceDiag(cur, p)) + .25 + (p[1] + p[2]) / 1e5, i]);
   });
   return hits;
@@ -987,6 +1033,8 @@ function groundAt(e) {
   return [(u + v) / 2, (v - u) / 2];
 }
 const snapTile = ([x, y]) => [24 * Math.floor((x - 12) / 24) + 24, 24 * Math.floor((y - 12) / 24) + 24];
+const atPointer = (k, [x, y]) => BIG[k] ? [x + 16, y + 16] : [x, y];   // the piece position that puts the picture under the pointer
+const snapPiece = (k, p) => BIG[k] ? p.map(v => 24 * Math.round((v - 52) / 24) + 52) : snapTile(p);
 function pieceFits(k, x, y) { const p = [k, x, y]; return pieceOk(cur, p, rows(cur), tileIds(cur).tiles); }
 const wrongGround = k => k === BUOY ? 'A buoy goes on open sea, not next to land.' : `A ${SCENERY[k][0].toLowerCase()} goes on land inside the map.`;
 // ---- Trees brush: each stamp scatters trees on land inside a circle, not closer than a few pixels to a tree already there. Option takes the trees in the circle away. ----
@@ -1075,7 +1123,7 @@ function eraseTool(e) {   // one stroke of the Eraser: true when something went.
   return n;
 }
 function placePiece(e, first) {
-  let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
+  let [x, y] = atPointer(tool.v, groundAt(e)); if (snapPieces !== e.shiftKey) [x, y] = snapPiece(tool.v, [x, y]);
   if (!pieceFits(tool.v, x, y)) { if (first) say(wrongGround(tool.v)); return false; }
   snapshot(); cur.scenery.push(CUSTOM(tool.v) ? [tool.v, x, y, toolTop] : [tool.v, x, y]); selPiece = cur.scenery.length - 1;
   drag = { i: selPiece, dx: 0, dy: 0, from: [x, y] }; changed(); return true;
@@ -1083,7 +1131,7 @@ function placePiece(e, first) {
 function dragPiece(e) {
   const p = cur.scenery[drag.i]; if (!p) return;
   const [gx, gy] = groundAt(e); let x = gx + drag.dx, y = gy + drag.dy;
-  if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
+  if (snapPieces !== e.shiftKey) [x, y] = snapPiece(p[0], [x, y]);
   if ((x === p[1] && y === p[2]) || !pieceFits(p[0], x, y)) return;
   p[1] = x; p[2] = y; changed();
 }
@@ -1133,7 +1181,7 @@ function nudgePiece(dx, dy) {   // screen pixels
     hover(hc, hr, e);
     selCursor(e);
     if (tool.kind === 'scenery' && !down) {   // a see-through copy of the piece where a click would put it
-      let [x, y] = groundAt(e); if (snapPieces !== e.shiftKey) [x, y] = snapTile([x, y]);
+      let [x, y] = atPointer(tool.v, groundAt(e)); if (snapPieces !== e.shiftKey) [x, y] = snapPiece(tool.v, [x, y]);
       ghost = { k: tool.v, x, y, ok: pieceFits(tool.v, x, y) }; drawAnts();
     }
     if (tool.kind === 'brush' || (tool.kind === 'mark' && !eraseSnap)) { brushAt = groundAt(e); drawAnts(); }
@@ -1522,13 +1570,16 @@ function goalOf(m) {
   if (g.type === 'ESCORT' && !escort) problems.push('Select the escort unit and tick Escort unit in the inspector.');
   if ((g.type === 'TAKE' || g.type === 'ESCORT') && !words) problems.push('Type the words the game shows for the goal.');
   if (escort && g.type !== 'ESCORT') problems.push('An escort unit only works with the escort win condition.');
+  if (escort && escort[1] !== 1) problems.push('The escort unit must be a Player 1 unit.');
   if (goalB && g.type !== 'TAKE' && g.type !== 'ESCORT') problems.push('The goal building only counts for take or escort.');
   if (text.length > 21) problems.push(`The goal line has ${text.length} letters, the game fits 21.`);
   return { line, text, problems };
 }
 function checks() {
   const m = cur, out = [], g = rows(m), { tiles } = tileIds(m);
+  if (m.name.length > 11) out.push(`The map name has ${m.name.length} letters, the game fits 11. Use File, Rename.`);
   if (m.buildings.length > 48) out.push(`${m.buildings.length} buildings. The game holds 48.`);
+  for (const o of [1, 2]) { const n = m.units.filter(u => u[1] === o && !u[5]).length; if (n > 24) out.push(`${SIDE[o]} has ${n} start units. The game holds 24 per side.`); }
   for (const o of [1, 2]) if (m.buildings.filter(b => b[0] === 'HQ' && b[1] === o).length > 1) out.push(`${SIDE[o]} has two HQs.`);
   const badYards = m.buildings.filter(b => b[0] === 'SHIPYARD' && !shipyardPlace(m, b[2], b[3])).length;
   if (badYards) out.push(`${badYards} shipyard${badYards > 1 ? 's are' : ' is'} not on the coast. The build stops: move ${badYards > 1 ? 'them' : 'it'} onto a water tile with land on one side.`);
@@ -1586,6 +1637,7 @@ for (const [id, chars] of GROUPS) for (const ch of chars.split(' ')) {
   toolButton($(id), name, '', hint, x => id === 'landTools' ? drawTileTop(x, t, 0, -2) : drawTerrain(x, t, 0, -4), () => tool = { kind: 'terrain', v: ch }, 'terrain' + ch);
 }
 SCENERY.forEach(([name, hint], k) => k >= TREES[0] ? 0 : toolButton($('sceneryTools'), name, '', hint, x => drawPiece(x, k, 0, -14), () => tool = { kind: 'scenery', v: k }, 'scenery' + k));   // barn, ruins, buoy. Fields have no button: ploughed soil took their place, old maps still show them
+for (const k in BIG) toolButton($('sceneryTools'), SCENERY[k][0], '', SCENERY[k][1], async x => { const s = spritePicture(BIG[k]); await s.ready; x.imageSmoothingEnabled = false; if (s.data) x.drawImage(s.img, 0, 8, 48, s.img.height / 2); }, () => tool = { kind: 'scenery', v: +k }, 'scenery' + k);
 for (const [name, k, hint] of BUILDINGS) toolButton($('buildingTools'), nice(name), '', `${nice(name)}: ${hint}. Pick the owner in the inspector on the right.`, x => drawBuilding(x, k, 0, -14), () => tool = { kind: 'building', v: name }, 'building' + name);
 UNITS.forEach((name, k) => toolButton($('unitTools'), nice(name), (PRICE[k] * 100).toLocaleString('en'), `${nice(name)}, costs ${(PRICE[k] * 100).toLocaleString('en')}. ${SHIP.has(k) ? 'Starts on water.' : 'Starts on land.'}`, x => drawUnit(x, k, false, 0, 0, 48), () => tool = { kind: 'unit', v: name }, 'unit' + name));
 toolButton($('markTools'), 'Tile select', '', 'Drag a box of tiles. Shift adds a box, Option (Alt) takes one away. Drag inside the selection to move only the outline. Esc clears.', x => { x.strokeStyle = css('--fg'); x.lineWidth = 2; x.setLineDash([4, 3]); x.strokeRect(9, 9, 30, 30); }, () => tool = { kind: 'select', v: '' }, 'select');
@@ -1609,7 +1661,7 @@ async function addSprite(file) {
     a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = there ? 255 : 0; holes ||= !there;
   }
   x.putImageData(d, 0, 0);
-  const b64 = c.toDataURL('image/png').split(',')[1], base = spriteName(file.name.replace(/\.[^.]+$/, '')), had = sameName(base), name = had || base;   // a file with a sprite's name replaces its picture
+  const b64 = c.toDataURL('image/png').split(',')[1], base = bigName(spriteName(file.name.replace(/\.[^.]+$/, ''))), had = sameName(base), name = had || base;   // a file with a sprite's name replaces its picture
   await spritePicture(b64).ready;
   snapshot(); cur.sprites = { ...cur.sprites, [name]: b64 }; tool = { kind: 'scenery', v: name }; changed(); markTool();
   const done = had ? `Replaced the picture of ${name}.` : `Added ${name}.`;
@@ -1630,7 +1682,7 @@ function syncSprites() {   // one button for each of this map's sprites, with an
   if (tool.kind === 'scenery' && CUSTOM(tool.v) && !names.includes(tool.v)) { tool = { kind: 'select', v: '' }; markTool(); }
 }
 function renameSprite(from, raw) {
-  const field = $('insSpriteName'), to = spriteName(raw);
+  const field = $('insSpriteName'), to = bigName(spriteName(raw));
   if (!raw.trim() || !Object.hasOwn(cur.sprites || {}, from) || to === from) { field.value = from; return; }
   if (sameName(to, from)) { field.value = from; return toast(`There is a sprite named ${sameName(to, from)} already.`, true); }
   snapshot();
@@ -1677,7 +1729,7 @@ function inspect() {
   show('insHQRow', hqs.length > 0 || hqTool);
   const hv = hqTool ? toolBunker : new Set(hqs.map(b => b[5] ? 1 : 0)).size === 1 ? (hqs[0][5] ? 1 : 0) : -1;
   document.querySelectorAll('#hqSeg button').forEach(b => b.classList.toggle('on', +b.dataset.hq === hv));
-  // facing of units (4 ways, Auto: toward the enemy HQ at the start of a mission)
+  // facing of units (4 ways, Auto: toward the enemy HQ at the start of a match)
   show('insFaceRow', nu > 0 || tp === 'unit');
   const fv = tp ? toolFace : new Set(it.u.map(faceOf)).size === 1 ? faceOf(it.u[0]) : -2;
   document.querySelectorAll('#faces button').forEach(b => b.classList.toggle('on', +b.dataset.f === fv));
@@ -1806,7 +1858,8 @@ function syncMapSettings(force) {
   if (!$('mapW')) return;
   const busy = force ? '' : document.activeElement?.id;
   const set = (id, v) => { if (busy !== id) $(id).value = v; };
-  set('mapW', cur.w); set('mapH', cur.h); set('money1', cur.money[0]); set('money2', cur.money[1]); set('goalDays', cur.goal.days); set('goalWords', cur.goal.words);
+  set('mapW', cur.w); set('mapH', cur.h); set('money1', cur.money[0]); set('money2', cur.money[1]); set('goalDays', cur.goal.days); set('goalWords', cur.goal.words); set('category', cur.category || '');
+  for (const k of ['onePlayer', 'twoPlayer']) $(k).checked = cur[k] !== false;
   const gt = cur.goal.type, gl = goalOf(cur);
   $('goalType').value = gt;
   $('goalDaysRow').hidden = gt !== 'DAYS';
@@ -1815,7 +1868,7 @@ function syncMapSettings(force) {
   $('goalWords').placeholder = gt === 'TAKE' ? (goalBuilding(cur) || 'BUILDING') : 'PIP TO THE LAB';
   $('goalLine').textContent = '';
   const b = document.createElement('b'); b.textContent = gl.text;
-  $('goalLine').append('The game shows: ', b, document.createElement('br'), `Story file: ${gl.line}`);
+  $('goalLine').append(...(gt === 'HQ' ? ['No goal box: this is the normal way to win.'] : ['The game shows: ', b]), document.createElement('br'), `In story.txt (story maps): ${gl.line}`);
 }
 function mapSettingsDialog() {
   dialog('Map settings', null, $('mapTpl').content.cloneNode(true), [['Done', () => {}, true]]);
@@ -1823,7 +1876,9 @@ function mapSettingsDialog() {
   $('mapH').addEventListener('change', e => resize(cur.w, +e.target.value));
   $('goalType').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, type: e.target.value }; changed(); });
   $('goalDays').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, days: dayOf(e.target.value || 8) }; changed(); });
-  $('goalWords').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, words: e.target.value.toUpperCase().replace(/[^ -_]/g, '').replace(/\s+/g, ' ').trim() }; changed(); });
+  $('goalWords').addEventListener('change', e => { snapshot(); cur.goal = { ...cur.goal, words: e.target.value.toUpperCase().replace(/[^ -_]|'/g, '').replace(/\s+/g, ' ').trim() }; changed(); });
+  $('category').addEventListener('change', e => { snapshot(); cur.category = e.target.value.replace(/\s+/g, ' ').trim(); changed(); });
+  for (const k of ['onePlayer', 'twoPlayer']) $(k).addEventListener('change', e => { snapshot(); cur[k] = e.target.checked; changed(); });
   for (const i of [0, 1]) $('money' + (i + 1)).addEventListener('change', e => { snapshot(); cur.money[i] = Math.max(0, Math.min(25500, Math.round(+e.target.value || 0))); changed(); });
   syncMapSettings(true);
 }
@@ -1867,10 +1922,12 @@ document.addEventListener('keydown', e => {
 });
 function run(cmd) {
   const fn = {
-    new: () => askUnsaved(newDialog), maps: mapsDialog, mapSettings: mapSettingsDialog, open: () => askUnsaved(() => $('fileIn').click()), save, rename: renameDialog, copy, download, downloadAll,
+    new: () => askUnsaved(newDialog), maps: mapsDialog, mapSettings: mapSettingsDialog, open: () => askUnsaved(() => $('fileIn').click()), examples: () => askUnsaved(examplesDialog), save, rename: renameDialog, copy, download, downloadAll,
     undo: () => step(undoStack, redoStack), redo: () => step(redoStack, undoStack),
     rotCW: () => rotate(true), rotCCW: () => rotate(false),
     clearUnits: () => { if (!cur.units.length) return say('This map has no start units.'); snapshot(); cur.units = []; changed(); },
+    guide: () => open('guide.html', '_blank', 'noopener'),
+    report: () => open('https://github.com/BotiKis/ArduwarsFX/issues/new?title=Map%20Builder%201.0%3A%20', '_blank', 'noopener'),
     zoomIn: () => { zoom = Math.min(6, (zoom || fitZoom()) + .5); applyZoom(); },
     zoomOut: () => { zoom = Math.max(.5, (zoom || fitZoom()) - .5); applyZoom(); },
     zoomFit: () => { zoom = 0; applyZoom(); },
@@ -1881,6 +1938,7 @@ function run(cmd) {
 // Turns the whole map a quarter turn, with its buildings and units. Clockwise on screen is clockwise on the plan too.
 function rotate(cw) {
   snapshot();
+  delete cur.keep;   // a turned map gets new tile pictures
   const g = rows(cur), W = cur.w, H = cur.h;
   const to = cw ? (c, r) => [H - 1 - r, c] : (c, r) => [r, W - 1 - c];
   const ng = Array.from({ length: W }, () => Array(H).fill('.'));
@@ -1890,7 +1948,7 @@ function rotate(cw) {
   cur.buildings = cur.buildings.map(move);
   if (cur.goal.tile) cur.goal = { ...cur.goal, tile: to(...cur.goal.tile) };
   cur.units = cur.units.map(u => { const n = move(u), f = faceOf(u); if (f >= 0) n[6] = (f + (cw ? 1 : 3)) % 4; return n; });   // the grid turns, so does the way a unit looks
-  cur.scenery = cur.scenery.map(p => cw ? [p[0], 24 * H - p[2] + 24, p[1], ...p.slice(3)] : [p[0], p[2], 24 * W - p[1] + 24, ...p.slice(3)]); selPiece = null;
+  cur.scenery = cur.scenery.map(p => { const o = BIG[p[0]] ? 56 : 24; return cw ? [p[0], 24 * H - p[2] + o, p[1], ...p.slice(3)] : [p[0], p[2], 24 * W - p[1] + o, ...p.slice(3)]; }); selPiece = null;
   sel = null; osel = new Set(); zoom = 0; changed();
 }
 function step(from, to) {
@@ -1948,7 +2006,7 @@ function newDialog() {
 function renameDialog() { renameMap(cur.name); }
 function renameMap(old, back) {   // back: the dialog to return to afterwards (the Maps list)
   const [f, i] = input('File name', old);
-  dialog('Rename map', 'The game file gets this name. Use small letters, digits and dashes.', f, [['Cancel', () => { if (back) { back(); return false; } }], ['Rename', () => {
+  dialog('Rename map', 'The file name is the map name in the game: letters, digits, spaces and dashes, at most 11.', f, [['Cancel', () => { if (back) { back(); return false; } }], ['Rename', () => {
     const n = cleanName(i.value);
     if (!n || n === old) { if (back) { back(); return false; } return; }
     if (maps[n] || n === cur.name) { say(`${n}.tmx exists already.`); return false; }
@@ -1990,6 +2048,29 @@ $('fileIn').addEventListener('change', async e => {
 });
 function load(m) { cur = m; cur.scenery = cur.scenery || []; selPiece = null; sel = null; osel = new Set(); dirty = false; undoStack.length = 0; redoStack.length = 0; try { localStorage.setItem('aw-map', m.name); } catch (e) {} }
 
+// ---- Examples: finished maps of the game. The web page holds them in examples/, a local server in the game's main folder finds them in Assets. ----
+const EXAMPLES = ['duel', 'islands', 'lookout', 'open sea', 'outpost', 'ridge', 'skirmish', 'twin lakes'];
+function examplesDialog() {
+  const list = document.createElement('div'); list.className = 'files';
+  for (const n of EXAMPLES) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'n'; b.textContent = n;
+    b.addEventListener('click', () => { closeDialog(); openExample(n); });
+    list.append(b);
+  }
+  dialog('Open example', 'A finished map of the game, as a start for your own.', list, [['Cancel', () => {}, true]]);
+}
+async function openExample(n) {
+  for (const dir of ['examples/', '../Assets/MapData/']) {
+    try {
+      const res = await fetch(dir + n + '.tmx'); if (!res.ok) continue;
+      load(fromTmx(await res.text(), maps[n] ? freeName(n) : n)); render();   // never over a map of yours
+      return say(`Opened the example ${n}. Save keeps it in this browser.`);
+    } catch (e) {}
+  }
+  toast('The example did not load. See README.md of the Map Builder.', true);
+}
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });   // unsaved changes are lost with the tab
+
 // ---- Saving: maps stay in this browser (localStorage). Download gives the .tmx for the game. ----
 function say(t) { $('status').textContent = t; }
 let toastTimer = null;
@@ -2004,7 +2085,7 @@ function saveBlob(name, blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-function download() { saveBlob(cur.name + '.tmx', new Blob([toTmx(cur)], { type: 'text/xml' })); toast(`Downloaded ${cur.name}.tmx. Put it into Assets/Maps (or Assets/Maps/Story) of the game.`); }
+function download() { saveBlob(cur.name + '.tmx', new Blob([toTmx(cur)], { type: 'text/xml' })); toast(`Downloaded ${cur.name}.tmx. Help, Guide shows how to get it into the game.`); }
 async function downloadAll() {
   const all = { ...maps, [cur.name]: cur }, names = Object.keys(all).sort();
   const zip = new JSZip(); names.forEach(n => zip.file(n + '.tmx', toTmx(all[n])));

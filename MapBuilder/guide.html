@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Arduwars FX Map Builder: guide</title>
+<style>
+@font-face { font-family: "Silkscreen"; font-weight: 400; font-display: swap; src: url(fonts/silkscreen-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+:root { --bg: #e4e6ea; --panel: #f6f7f9; --line: #c6cad2; --fg: #1d2027; --muted: #5d6470; --accent: #2f5bd8; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15171c; --panel: #1e2128; --line: #353a45; --fg: #e6e8ec; --muted: #9aa1ad; --accent: #6d8ff0; color-scheme: dark; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "IBM Plex Sans", system-ui, sans-serif; }
+main { max-width: 820px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font: 400 24px/1.3 "Silkscreen", "Courier New", monospace; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 36px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 18px 0 4px; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 7px; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+td, th { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); }
+code, kbd, pre { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Map Builder guide</h1>
+<p class="muted">Arduwars FX Map Builder, version 1.0. <a href="index.html">Open the builder</a></p>
+<p>Paint a map in your browser, put it into the game and play it on your Arduboy FX or FX Mini. Use a computer with a mouse. Phones are not supported.</p>
+<ol>
+<li><a href="#paint">Paint the ground</a></li>
+<li><a href="#buildings">Buildings, units and scenery</a></li>
+<li><a href="#rules">Map settings and win conditions</a></li>
+<li><a href="#checks">Checks and limits</a></li>
+<li><a href="#files">Save, download and open</a></li>
+<li><a href="#play">Build the game with your map</a></li>
+<li><a href="#share">Share your map</a></li>
+<li><a href="#keys">Keys</a></li>
+<li><a href="#about">Privacy, license and credits</a></li>
+</ol>
+<img src="guide/overview.png" alt="The builder: tools on the left, the map in the middle, details and checks on the right" width="1280" height="800">
+<p>To start from a finished map, choose <b>File, Open example</b>. To start empty, choose <b>File, New map</b>.</p>
+
+<h2 id="paint">1. Paint the ground</h2>
+<p>Pick a tool on the left, then click or drag on the map. Shores, rivers, road turns and bridges form by themselves.</p>
+<table>
+<tr><th>Ground</th><th>In a match</th></tr>
+<tr><td>Plains</td><td>Open ground.</td></tr>
+<tr><td>Water</td><td>Sea, lake or river. Water 1 tile wide becomes a river.</td></tr>
+<tr><td>Road</td><td>Joins its neighbors. Over water it becomes a bridge.</td></tr>
+<tr><td>Forest</td><td>Costs 1 more move to leave. Hides units.</td></tr>
+<tr><td>Hill</td><td>Costs 1 more move to leave.</td></tr>
+<tr><td>Mountain</td><td>A unit leaves it with 2 moves at most.</td></tr>
+</table>
+<p>Move around with <b>Space-drag</b> or the middle mouse button. Zoom with <b>Cmd-scroll</b> (Windows: <b>Ctrl-scroll</b>).</p>
+
+<h2 id="buildings">2. Buildings, units and scenery</h2>
+<h3>Buildings</h3>
+<p>Pick a building, pick its owner on the right, then click a tile.</p>
+<table>
+<tr><th>Building</th><th>Use</th></tr>
+<tr><td>HQ</td><td>One per side at most. Take the enemy HQ to win.</td></tr>
+<tr><td>City</td><td>Pays money every day.</td></tr>
+<tr><td>Workshop</td><td>Builds land units.</td></tr>
+<tr><td>Airport</td><td>Builds aircraft.</td></tr>
+<tr><td>Shipyard</td><td>Builds ships. It stands on the coast: a water tile with land on one side.</td></tr>
+<tr><td>Lab</td><td>Lifts the fog when you hold it.</td></tr>
+</table>
+<p>Give each side an HQ and a way to get units: a workshop, airport or shipyard, or start units.</p>
+<img src="guide/building.png" alt="A selected building: owner and picture on the right" width="1280" height="800">
+<h3>Start units</h3>
+<ul>
+<li>Pick a unit under <b>Start units</b>, pick its owner, then click a tile. Ships stand on water, all other units on land.</li>
+<li><b>Facing</b> sets where the unit looks. <b>Auto</b> faces the enemy HQ.</li>
+<li>A Player 2 unit can be a <b>Reinforcement</b>. It arrives on its tile when its day starts.</li>
+</ul>
+<h3>Scenery</h3>
+<p>Scenery changes only the looks, never the rules: barns, ruins, buoys, grass, trees, dirt roads and ground textures. With <b>Custom Scenery +</b> you add your own picture. The builder turns it into 4 grays and keeps it inside the map file.</p>
+
+<h2 id="rules">3. Map settings and win conditions</h2>
+<p>Choose <b>Edit, Map settings</b>.</p>
+<img src="guide/settings.png" alt="Map settings: size, category, playable in, win condition and start money" width="1280" height="800">
+<ul>
+<li><b>Columns and rows:</b> 4 to 32.</li>
+<li><b>Category:</b> your own word for the map. The game ignores it.</li>
+<li><b>Playable in:</b> tick <b>Singleplayer</b> (the 1 PLAYER list in the game), <b>Multiplayer</b> (2 PLAYER) or both. With both off the game hides the map.</li>
+<li><b>Start money:</b> for each player, in steps of 100.</li>
+</ul>
+<h3>Win condition</h3>
+<table>
+<tr><th>Condition</th><th>What the map needs</th></tr>
+<tr><td>Take the enemy HQ</td><td>A Player 2 HQ.</td></tr>
+<tr><td>Destroy all enemies</td><td>Nothing else.</td></tr>
+<tr><td>Hold out until a day</td><td>The day.</td></tr>
+<tr><td>Take the goal building</td><td>Select a building and tick <b>Goal building</b>. Type its name for the goal line.</td></tr>
+<tr><td>Escort a unit to the goal tile</td><td>Select a Player 1 unit and tick <b>Escort unit</b>. Select a tile with <b>Tile select</b> and tick <b>Goal tile</b>. Type the words for the goal line.</td></tr>
+</table>
+<ul>
+<li>The goal belongs to Player 1, also in 2 PLAYER. The computer opponent does not know it.</li>
+<li>Taking an HQ or destroying all units of a side still ends the match.</li>
+<li>If the goal is not the enemy HQ, the game shows it in a box when the match starts.</li>
+<li>The goal line has 21 letters at most.</li>
+</ul>
+
+<h2 id="checks">4. Checks and limits</h2>
+<p>The <b>Checks</b> list at the bottom right says what is wrong. An orange cross marks the place on the map. Fix every point before you build the game.</p>
+<table>
+<tr><th>Limit</th><th>At most</th></tr>
+<tr><td>Map size</td><td>32 x 32 tiles</td></tr>
+<tr><td>Buildings</td><td>48</td></tr>
+<tr><td>HQs</td><td>1 per side</td></tr>
+<tr><td>Start units</td><td>24 per side</td></tr>
+<tr><td>Map name</td><td>11 letters. The file name is the name in the game.</td></tr>
+</table>
+
+<h2 id="files">5. Save, download and open</h2>
+<ul>
+<li><b>File, Save</b> keeps the map in this browser. It is gone if you clear the browser data.</li>
+<li><b>File, Download map file</b> gives you a <code>.tmx</code> file. You need it for the game.</li>
+<li><b>File, Download all maps</b> packs every saved map into one zip. Use it as your backup.</li>
+<li><b>File, Open a map file</b> loads a <code>.tmx</code> file made by this builder. Maps made by hand in Tiled can lose details.</li>
+</ul>
+
+<h2 id="play">6. Build the game with your map</h2>
+<p>A map becomes part of the game when you build the game on your computer.</p>
+<ol>
+<li>Install <a href="https://git-scm.com/downloads">Git</a>, <a href="https://arduino.github.io/arduino-cli/latest/installation/">arduino-cli</a> and <a href="https://www.python.org/downloads/">Python 3</a>. Then install Pillow:
+<pre>python3 -m pip install Pillow</pre>
+On Windows use <b>Git Bash</b> for all commands, and <code>python</code> instead of <code>python3</code>.</li>
+<li>Get the game:
+<pre>git clone https://github.com/BotiKis/ArduwarsFX.git
+cd ArduwarsFX
+./run.sh setup</pre></li>
+<li>Copy your <code>.tmx</code> file into the folder <code>Assets/MapData</code>. Do not put it into <code>Story</code>.</li>
+<li>Build:
+<pre>./run.sh build</pre>
+For the <b>FX Mini</b>:
+<pre>BOARD=arduboy-mini OUT=build/mini ./run.sh build</pre></li>
+<li>The game is now in <code>build/ArduwarsFX.arduboy</code> (FX Mini: <code>build/mini/ArduwarsFX.arduboy</code>). Upload this file to your device, or open it in the <a href="https://github.com/tiberiusbrown/Ardens">Ardens</a> emulator. With Ardens installed, <code>./run.sh</code> builds and opens it for you.</li>
+</ol>
+<p>In the game, your map is in the lists that you ticked under <b>Playable in</b>. The game needs at least one map in each list.</p>
+<p>If the build stops, its last line names the map file and the problem. More about building: <a href="https://github.com/BotiKis/ArduwarsFX#readme">game readme</a>.</p>
+
+<h2 id="share">7. Share your map</h2>
+<p>Do you want other players to get your map? Put the <code>.tmx</code> file into a zip, open <a href="https://github.com/BotiKis/ArduwarsFX/issues/new?title=Map%3A%20" target="_blank" rel="noopener">a new post on GitHub</a> and drag the zip into it. Write a few words about the map. You need a GitHub account. Good maps can become part of a later release. By posting a map you allow that.</p>
+
+<h2 id="keys">8. Keys</h2>
+<p>On Windows and Linux use <kbd>Ctrl</kbd> for <kbd>Cmd</kbd> and <kbd>Alt</kbd> for <kbd>Option</kbd>.</p>
+<table>
+<tr><th>Action</th><th>Key</th></tr>
+<tr><td>New map</td><td><kbd>Option N</kbd></td></tr>
+<tr><td>Open a map file</td><td><kbd>Cmd O</kbd></td></tr>
+<tr><td>Save</td><td><kbd>Cmd S</kbd></td></tr>
+<tr><td>Download the map file</td><td><kbd>Shift Cmd S</kbd></td></tr>
+<tr><td>Undo, redo</td><td><kbd>Cmd Z</kbd>, <kbd>Shift Cmd Z</kbd></td></tr>
+<tr><td>Zoom in, out, fit</td><td><kbd>+</kbd>, <kbd>-</kbd>, <kbd>0</kbd></td></tr>
+<tr><td>Rotate the map</td><td><kbd>Option ]</kbd>, <kbd>Option [</kbd></td></tr>
+<tr><td>Pan</td><td><kbd>Space</kbd> and drag</td></tr>
+<tr><td>Erase an object</td><td>Right-click</td></tr>
+</table>
+
+<h2 id="about">9. Privacy, license and credits</h2>
+<p><b>Privacy:</b> your maps stay in your browser. The builder sends nothing and loads nothing from other sites. GitHub, which hosts this page, may log visits.</p>
+<p><b>License:</b> the code of the builder is under the <a href="https://github.com/BotiKis/ArduwarsFX/blob/master/LICENSE">BSD 3-Clause license</a>. The Arduwars art is for Arduwars FX maps and fan projects. Do not offer it as an asset pack of its own. Do not use it to train AI models.</p>
+<p><b>Credits:</b> Arduwars FX by Boti Kis. Art made with the help of Sprite Fusion and Retro Diffusion. Fonts: Silkscreen and IBM Plex (SIL Open Font License). Zip files: JSZip (MIT license).</p>
+<p><b>Problems:</b> <a href="https://github.com/BotiKis/ArduwarsFX/issues/new?title=Map%20Builder%201.0%3A%20" target="_blank" rel="noopener">report a problem</a> on GitHub.</p>
+</main>
+</body>
+</html>

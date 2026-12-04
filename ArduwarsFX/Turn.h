@@ -34,9 +34,9 @@ static void drawStory();
 
 uint8_t printX, printY;
 // A text is a 16-bit number in the code: its place in loca.txt's block on the FX chip, TX(LOCA_name).
-// 0 is no text. 24-bit addresses cost 264 bytes more. LOCA_player1 must stay the first text in loca.txt.
+// 0 is no text. 24-bit addresses cost 264 bytes more. The block starts with the map texts (mapText, tools/mapconv.py), loca.txt follows.
 typedef uint16_t AWText;
-constexpr uint24_t TextBase = LOCA_player1 - 1;
+constexpr uint24_t TextBase = mapText - 1;
 #define TX(a) AWText((a) - TextBase)
 static __attribute__((noinline)) void seekText(AWText t) { FX::seekData(TextBase + t); }
 bool textWhite;           // the title screens print white on black
@@ -134,9 +134,6 @@ static __attribute__((noinline)) int8_t scrollChoice(int8_t chosen, uint8_t coun
   return chosen;
 }
 static __attribute__((noinline)) bool confirmed() {
-#ifdef AW_SIM
-  return true;   // the map simulator: every box closes at once
-#endif
   if (!arduboy.justPressed(B_BUTTON)) return false;
   playSound(SoundConfirm);
   return true;
@@ -386,10 +383,10 @@ static void upkeep() {
 }
 
 static AWText missionText(uint8_t m, uint8_t field);
-// A story mission: the reinforcements whose day has come arrive as the day starts (tools/story.py:
+// The map's reinforcements whose day has come arrive as the day starts (after the map's tiles, tools/mapconv.py:
 // a count, then per unit its day and the AWUnit). A taken tile or a full army: that one stays away.
 static void reinforce() {
-  seekText(missionText(match.mission - 1, MisReinforce));
+  FX::seekData(mapGrid + mapW * mapH);
   for (uint8_t n = FX::readPendingUInt8(); n && match.unitCount[1] < MaxUnits; n--) {
     uint8_t day = FX::readPendingUInt8();
     AWUnit &u = unitOf(1, match.unitCount[1]);   // straight into the next free place, counted only when it arrives
@@ -408,9 +405,6 @@ static void startTurn() {
   // Every other turn starts on black.
   bool onMap = scene == AWScene::Map;
   if (!onMap) scene = AWScene::Black;
-#ifdef AW_SIM
-  match.aiSide = match.side;   // the AI plays both sides
-#endif
   bool hotSeat = match.aiSide == NoAI;
   aiTurn = match.side == match.aiSide;
   viewer = hotSeat ? match.side : match.aiSide ^ 1;
@@ -419,10 +413,7 @@ static void startTurn() {
   FX::saveGameState(match);
   upkeep();
   labCheck();
-  if (!match.side && match.mission) reinforce();   // as the day starts, before YOUR TURN
-#ifdef AW_SIM
-  for (uint8_t t = ++sim.turn; sim.ack != t;) {}   // tools/ardens/sim.py reads the match
-#endif
+  if (!match.side) reinforce();   // as the day starts, before YOUR TURN
   if (onMap) {
     cursorShown = true;
     fogSweepStart();
@@ -532,9 +523,6 @@ static void glideTo(uint8_t c, uint8_t r) {
 // Unit i of a side leaves the map (it blew up in the battle scene).
 // The units inside a carrier go down with it.
 static void removeUnit(uint8_t side, uint8_t i) {
-#ifdef AW_SIM
-  match.destroyed[side ^ 1]++;   // tools/ardens/sim.py reads it
-#endif
   if (!(side | i) && match.goal[0] == GoalEscort) winner = 2;   // the escorted unit (player 1's first) is gone, also inside a carrier
   uint8_t last = --match.unitCount[side];
   unitOf(side, i) = unitOf(side, last);
@@ -576,9 +564,7 @@ static void fight(uint8_t t) {
   hurt(d, hit);
   if (d.health && distance(a, d) == 1 && unitReach(a.kind()) == 1 && unitReach(d.kind()) == 1 && (hit = damage(d, a)))
     hurt(a, rollDamage(hit));
-#ifndef AW_SIM
   battle(a.health, d.health);
-#endif
   if (!d.health) destroyUnit(enemy, t);
   if (!a.health) destroyUnit(selSide, selUnit);
   refreshMap();
@@ -647,9 +633,6 @@ static void capture(uint8_t b) {
   if (u.health < bd.capture) { bd.capture -= u.health; return; }
   readBuilding(b);
   bd.owner = selSide + 1;
-#ifdef AW_SIM
-  match.captured[selSide]++;   // tools/ardens/sim.py reads it
-#endif
   bd.capture = fullCapture(bldKind);
   if (!bldKind || onGoal(GoalTake)) { winner = selSide + 1; return; }
   refog(u.c, u.r);
@@ -738,19 +721,16 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
       if (!boarding) moveCargo(c, r);
       setHigh(u);
       centerOn(startC, startR);
-      updateMapView();
       break;
     }
     u.moved = 1;
     u.fortified |= canFortify;
-    if (boarding) {
-      setBit(match.cargo[selSide], selUnit);
-      refreshMap();
-    }
+    if (boarding) setBit(match.cargo[selSide], selUnit);
     break;
   }
   unloading = false;
   dropSelection();
+  refreshMap();   // done look, sandbags, a returned or boarded unit
 }
 
 // The shop of an own workshop, airport or shipyard with nobody on it: the menu screen (Title.h). The shop's name is its heading,
@@ -767,9 +747,6 @@ constexpr uint8_t HeadingShop = 6;   // headings_80x16.png: MENU, MAPS, CREDITS,
 static void addUnit(uint8_t side, uint8_t k, uint8_t c, uint8_t r) {
   uint8_t price = pgm_read_byte(&unitPrice[k]);
   match.money[side] -= price;
-#ifdef AW_SIM
-  sim.buys[side][k]++;
-#endif
   AWUnit &u = unitOf(side, match.unitCount[side]++);
   uint8_t *raw = (uint8_t *)&u;   // c and moved, r, kind and full health (the layout of AWUnit, Match.h)
   raw[0] = c | 0x20;
@@ -798,61 +775,14 @@ static void shop(uint8_t kind) {
   refreshMap();   // the list shared the top bar's bytes: the bar is made again
 }
 
-#ifdef AW_MEASURE
-// Measuring build: a test army on map 0 and fixed test views, so tools/ardens/speedtest.py measures the
-// same pictures in every build. A on the free cursor shows the next view.
-// 16 units of player 1 packed by the forest (some hurt), 4 enemy tanks next to them.
-static void testArmy() {
-  for (uint8_t i = 0; i < 16; i++) {
-    AWUnit &u = unitOf(0, i);
-    u.c = 6 + i % 4; u.r = 5 + i / 4; u.setKind(i % 10); u.health = FullHealth - i % 3; u.facing = i;
-    setHigh(u);
-  }
-  for (uint8_t i = 0; i < 4; i++) {
-    AWUnit &u = unitOf(1, i);
-    u.c = 10 + i % 2; u.r = 6 + i / 2; u.setKind(5); u.health = FullHealth; u.facing = 1;
-  }
-  match.unitCount[0] = 16;
-  match.unitCount[1] = 4;
-}
-
-// Test views: tile under the cursor, then 0 plain, 1 unit 5 selected, 2 unit 0 selected with a
-// zigzag arrow of 9 steps, 3 unit 11 (a Mech) attacks the enemy tank next to it: the battle scene.
-const uint8_t testViews[][3] PROGMEM = {
-  {7, 6, 0}, {7, 6, 1}, {8, 4, 2}, {13, 8, 0}, {8, 13, 0}, {2, 9, 0}, {5, 6, 0}, {6, 4, 0}, {9, 7, 3},
-};
-static void nextTestView() {
-  static uint8_t view;
-  uint8_t mode = pgm_read_byte(&testViews[view][2]);
-  turn = AWTurn::Free;
-  rangeOn = arrowOn = false;
-  cursorShown = true;
-  if (mode) {
-    selSide = 0;
-    selUnit = mode == 1 ? 5 : mode == 3 ? 11 : 0;
-    floodRange();
-    turn = AWTurn::Selected;
-  }
-  if (mode == 2) {
-    for (uint8_t i = 0; i < MaxPath; i++) pathDir[i] = i & 1 ? 3 : 0;
-    pathLength = MaxPath;
-    arrowOn = true;   // drawn after the cursor (drawMap), so the cursor stays
-  }
-  centerOn(pgm_read_byte(&testViews[view][0]), pgm_read_byte(&testViews[view][1]));
-  refreshMap();
-  view = (view + 1) % (sizeof(testViews) / 3);
-  if (mode == 3) { fight(2); turn = AWTurn::Free; }
-}
-#endif
-
 // A 16-bit offset in a story mission's record (Match.h) into storyText, as a text number.
 static AWText missionText(uint8_t m, uint8_t field) {
   return TX(storyText) + missionByte(m, field) + (missionByte(m, field + 1) << 8);
 }
 
-// A new match on a map, as in Arduwars 1.1: no units, 1000 money, the start buildings from the map.
-// map: the map + VsAI for 1 PLAYER, StoryMission + a mission (against the AI, start money and units from
-// the mission), or Continue (titleScreens loaded the saved match).
+// A new match on a map: money, start units and building owners from the map (loadMap).
+// map: the map + VsAI for 1 PLAYER, StoryMission + a mission (against the AI, the mission's goal over the map's),
+// or Continue (titleScreens loaded the saved match).
 static void startMatch(uint8_t map) {
   bool saved = map == Continue;
   uint8_t mission = 0;
@@ -866,26 +796,14 @@ static void startMatch(uint8_t map) {
   match.aiSide = map & VsAI ? 1 : NoAI;   // the AI plays player 2
   loadMap(map & ~VsAI);
   match.day = 1;
-  match.money[0] = match.money[1] = 10;
-  if (mission--) {   // its goal and start setup: money, then per side the unit count and the units (tools/story.py)
+  if (mission--)
     for (uint8_t i = 0; i < 3; i++) match.goal[i] = missionByte(mission, MisGoal + i);
-    seekText(missionText(mission, MisStart));
-    match.money[0] = FX::readPendingUInt8();
-    match.money[1] = FX::readPendingUInt8();
-    for (uint8_t side = 0; side < 2; side++) {
-      uint8_t n = match.unitCount[side] = FX::readPendingUInt8();
-      fxReadBytes((uint8_t *)match.units[side], n * sizeof(AWUnit));
-    }
-    FX::readEnd();
-  }
   if (saved) FX::loadGameState(match);   // over the start: loadMap set the start owners and views
   playTheme(fxPeek(missionThemes + match.mission) + 1);   // the game theme, or a story mission's battle
-#ifdef AW_MEASURE
-  testArmy();
-#endif
   winner = 0;
   turn = AWTurn::Free;
   startTurn();
+  if (!saved && !match.mission && match.goal[0]) dialog(match.goalLine);   // a map's own win condition, over the map as the match starts
 }
 
 // End Turn box: "N LEFT" (only while units can still act), END TURN, BACK, GIVE UP (asks GIVE UP BATTLE?, in story GIVE UP MISSION?). A works as BACK.
@@ -909,9 +827,6 @@ static void updateTurn() {
     buildPath(cursorC, cursorR);
     prepareCursor();   // the cursor stays on the arrow's end (user, 2026-11-30)
   }
-#ifdef AW_MEASURE
-  if (arduboy.justPressed(A_BUTTON)) { nextTestView(); return; }
-#endif
   if (!arduboy.justPressed(B_BUTTON)) return;
   if (turn == AWTurn::Selected) {
     if (!cursorOn || !canStop(cursorC, cursorR)) return;

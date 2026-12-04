@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="isometric" renderorder="right-down" width="13" height="13" tilewidth="48" tileheight="24" infinite="0" nextlayerid="3" nextobjectid="15">
+ <properties>
+  <property name="money1" type="int" value="3000"/>
+  <property name="money2" type="int" value="3000"/>
+ </properties>
+ <tileset firstgid="1" source="tiles.tsx"/>
+ <layer id="1" name="Terrain" width="13" height="13">
+  <data encoding="csv">
+16,16,18,16,16,16,18,16,16,16,20,20,20,
+16,16,16,16,16,16,16,16,16,20,20,20,20,
+18,16,16,31,16,16,16,16,20,20,20,20,18,
+16,16,16,31,16,16,16,19,20,20,20,16,16,
+18,16,52,31,16,18,16,20,20,20,16,16,16,
+16,16,52,31,16,20,16,20,20,19,16,16,16,
+16,16,16,33,26,26,26,26,26,24,16,16,16,
+16,16,16,19,20,20,16,20,16,31,52,16,16,
+16,16,16,20,20,20,16,18,16,31,52,16,18,
+16,16,20,20,20,19,16,16,16,31,16,16,16,
+18,20,20,20,20,16,16,16,16,31,16,16,18,
+20,20,20,20,16,16,16,16,16,16,16,16,16,
+20,20,20,16,16,16,18,16,16,16,18,16,16
+</data>
+ </layer>
+ <objectgroup id="2" name="Buildings">
+  <object id="1" gid="41" type="player1" x="48" y="48" width="48" height="64"/>
+<object id="2" gid="43" type="player1" x="96" y="48" width="48" height="64"/>
+<object id="3" gid="43" type="player1" x="48" y="96" width="48" height="64"/>
+<object id="4" gid="42" type="player1" x="144" y="96" width="48" height="64"/>
+<object id="5" gid="42" type="" x="216" y="48" width="48" height="64"/>
+<object id="6" gid="42" type="" x="48" y="216" width="48" height="64"/>
+<object id="7" gid="42" type="" x="168" y="144" width="48" height="64"/>
+<object id="8" gid="46" type="player2" x="288" y="288" width="48" height="64"/>
+<object id="9" gid="43" type="player2" x="240" y="288" width="48" height="64"/>
+<object id="10" gid="43" type="player2" x="288" y="240" width="48" height="64"/>
+<object id="11" gid="42" type="player2" x="192" y="240" width="48" height="64"/>
+<object id="12" gid="42" type="" x="120" y="288" width="48" height="64"/>
+<object id="13" gid="42" type="" x="288" y="120" width="48" height="64"/>
+<object id="14" gid="42" type="" x="168" y="192" width="48" height="64"/>
+ </objectgroup>
+</map>

@@ -1,294 +1,158 @@
-![Arduwars](Assets/ReadmeAssets/arduwars-header.png "Arduwars")
+# Arduwars FX
 
-**Arduwars** is a turn-based strategy game for the [Arduboy](https://arduboy.com/). Build an army, capture cities and take the enemy headquarters. Play alone against the computer or with a friend on one Arduboy.
+<p align="center"><img src="Assets/ReadmeAssets/header.png" width="830" alt="Arduwars FX, tactical strategy operations. Commander Mira rides a leaping tank between soldiers and fighter planes. Only for FX, Mini, FX-C."></p>
 
-**[Download the latest version](https://github.com/BotiKis/Arduwars/releases/latest)**
+**Arduwars FX** is a turn-based strategy game for the [Arduboy FX and FX Mini](https://arduboy.com/), and the sequel to [Arduwars](https://github.com/BotiKis/Arduwars). Raise an army, hold the cities and take the enemy headquarters. Play the story, fight the computer, or share one Arduboy with a friend.
 
-![Title intro](Assets/ReadmeAssets/title-intro.gif "Title intro")
+<!-- RELEASE: download link -->
+**Download:** comes with the release.
 
-### Game Features
-* Single player against a computer enemy
-* Two players on one Arduboy, passing it back and forth
-* 3 maps: SKIRMISH, OPEN SEA and TWIN LAKES
-* Capture buildings, earn money and buy new units
-* Custom maps with the [Tiled map editor](https://www.mapeditor.org/)
+<p align="center"><img src="Assets/ReadmeAssets/report-1.png" width="672" alt="Report 01, the war, 40 years ago: A great war burns the continent. It ends with a treaty between four countries. It buys 40 years of peace."></p>
 
----
+## Features
 
-### Story
-There has been peace for many years in our lands until the evil forces of *Nextgenia* have invaded our country. Equipped with never before seen weapons their Army fearlessly takes over our lands.
+* A story campaign on a world map, with characters, scenes and different mission goals
+* Single player against the computer, or two players on one Arduboy
+* 16 units on land, in the air and at sea
+* Isometric maps with hills, mountains, rivers and fog of war
+* Four shades of gray on a black and white screen, with music
+* Your match is saved at the start of every turn
+* A [Map Builder](MapBuilder/README.md) that runs in your browser, to draw your own maps and build them into the game
 
-*Cpt. Eidbit*, it is your mission to recover our lands and stop the great evil once for all. You are the commander of our army which you have lead to victory 🏁.
+<p align="center"><img src="Assets/ReadmeAssets/report-2.png" width="672" alt="Report 02, the fog, 10 years ago: A gray fog rises in the far north. It never leaves. Boats that sail in come out fast. What hides there?"></p>
 
-![Mission-Report-1](Assets/ReadmeAssets/Reports/mission-report-01-1337.png "Mission Report 1")
+## Controls
 
----
+| Button | On the map | In menus |
+|---|---|---|
+| **D-pad** | Move the map. The cursor stays in the middle. | Choose a line |
+| **B** | Select a unit, move it, open a shop or the command box | Confirm |
+| **A** | Hold it to move faster | Go back |
 
-## How to play
+* **Changed your mind about a unit?** Press B on its own tile, then choose RETURN.
+* **Attacking:** the D-pad picks the target, B fires, A goes back.
+* **Story map:** the D-pad scrolls (faster with A held), B opens the mission box.
+* **Story scenes:** B shows the next box, A skips the scene.
+* **Start the story over:** hold LEFT and A on the title screen for 10 seconds.
 
-Both armies start with a headquarters (HQ), one city and one factory. Every turn you move your units, fight and capture buildings, then you end your turn. You win when you capture the enemy HQ or destroy the enemy's last unit.
+<p align="center"><img src="Assets/ReadmeAssets/report-3.png" width="672" alt="Report 03, Kavosk, last winter: Chancellor Vree orders new tanks. Kavosk asks why. Her answer: the numbers are very clear."></p>
 
-![Mission-Report-2](Assets/ReadmeAssets/Reports/mission-report-02-16.12.1991.png "Mission Report 2")
+## How a turn works
 
-### Controls
-![controls](Assets/ReadmeAssets/readme-controls.png "Controls")
+<p align="center"><img src="Assets/ReadmeAssets/move.gif" width="512" alt="A tank is selected, its move range lights up, an arrow shows the way and the tank drives there"></p>
 
-Button | On the map | In a menu
---|--|--
-Arrows | Move the cursor | Move the selection
-B | Select, walk, attack, open a shop or the turn menu | Confirm
-Hold A | Move the cursor fast | -
-Hold B | Snap the cursor onto the tile | -
-A | Leave the attack targets and go back to the unit menu | Cancel
+1. Select one of your units with B. The tiles it can reach light up.
+2. Move the cursor. An arrow shows the way. Press B to move.
+3. Give an order:
+   * **ATTACK** when an enemy is in range.
+   * **CAPTURE** with infantry on a building that is not yours.
+   * **FORTIFY** when a land unit stayed where it was. It digs in for more defense.
+   * **LOAD** and **UNLOAD** to carry infantry with the Assist or the Airlift.
+   * **MOVE** or **SKIP TURN** to end the unit's turn.
+4. When you are done, press B on an empty tile and choose **END TURN**.
 
-### Starting a match
-The title shows **1 PLAYER**, **2 PLAYER** and **SOUND ON/OFF**. The sound setting is kept after you switch the Arduboy off. Then choose a map:
+<p align="center"><img src="Assets/ReadmeAssets/battle.gif" width="512" alt="The battle scene: both sides fire at each other and lose health"></p>
 
-Map | Size | What is special
---|--|--
-SKIRMISH | 12x12 | A small land map. Factories only.
-OPEN SEA | 20x12 | Lots of water. Shipyards for ships.
-TWIN LAKES | 25x7 | Two lakes between the bases. Airports for planes.
+* **Fights:** a hurt unit hits weaker. Cover from hills, forests, mountains and buildings helps. Close range units strike back.
+* **Money:** every city you own pays you at the start of your turn. Spend it at your workshop, airport or shipyard.
+* **Healing:** units rest on your own buildings. Planes need an airport, ships a shipyard.
+* **Fog:** you only see what your units and buildings see. Walk into a hidden enemy and it is an ambush.
 
-In **1 PLAYER** you lead player 1 against the computer. In **2 PLAYER** each player takes a turn on the same Arduboy. Between turns the screen goes black and shows whose turn it is, so nobody sees the other army. Press B when you have the Arduboy.
+<p align="center"><img src="Assets/ReadmeAssets/report-4.png" width="672" alt="Report 04, Varenza, last spring. Nil: We are neutral. Noll: And busy. Our shipyards work day and night. Every buyer is a friend of ours."></p>
 
-![Title](Assets/ReadmeAssets/screen-title.png "Title")
+## How to win
 
-### The screen
-The top bar shows the player (P1 or P2), the day (it starts at DAY:0), how many of your units can still act this turn out of all your units (01/04) and your money after **M:**.
+Take the enemy headquarters, or destroy every enemy unit. Story missions and your own maps can add a goal for player 1: hold out for some days, capture one building, or bring someone safely to a place.
 
-Symbol | Meaning
---|--
-![marker][marker-captured] | This building is yours.
-![marker][marker-enemy] | This building belongs to the enemy.
-![marker][marker-disabled] | This unit has already acted this turn. Ready units bob up and down.
-![bar][marker-capture] | A capture is under way on this building. The black part is the capture points left.
+<!-- MANUAL: link. "The [manual](Manual/...) explains every rule." -->
+The manual explains every rule.
 
-* A number in a small box at the bottom right of a unit is its health. Full health is 10 and shows no number.
-* Sandbags around a unit mean it is fortified.
-* Fog covers what your units can not see. Enemy units in the fog are hidden, and so is who owns a building there.
-* The HQs show no symbol. Each side has its own HQ picture.
+<p align="center"><img src="Assets/ReadmeAssets/report-5.png" width="672" alt="Report 05, Aldren, last week: Commander Mira counts her army: a few tanks, some good sailors and one loud radio operator. That will do."></p>
 
-### Moving
-Put the cursor on one of your units and press B. The tiles it can reach light up. Move the cursor and an arrow shows the way. Press B to walk.
+## Units
 
-* You can walk through your own units, but you can not stop on them.
-* Enemy units you can see block the way.
-* An enemy hidden in the fog does not. If your unit walks into one, it stops in front of it and you see **AMBUSH**. After an ambush you can still attack, but you can not capture or cancel.
-* Changed your mind before walking? Press B on the unit's own tile, then choose CANCEL.
+Your army stands on the left, the enemy on the right.
 
-![Move](Assets/ReadmeAssets/screen-move.png "Move")
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/soldier.gif" width="192" alt="Soldier"><br><b>SOLDIER</b><br>Cheap infantry. Takes buildings.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/mech.gif" width="192" alt="Mech"><br><b>MECH</b><br>Infantry with a much harder punch.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/specops.gif" width="192" alt="SpecOps"><br><b>SPECOPS</b><br>Elite infantry. Fast and deadly.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/scout.gif" width="192" alt="Scout"><br><b>SCOUT</b><br>A quick car that sees far.</td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/assist.gif" width="192" alt="Assist"><br><b>ASSIST</b><br>Carries infantry and heals its neighbors.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/tank.gif" width="192" alt="Tank"><br><b>TANK</b><br>The backbone of a land army.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bigtank.gif" width="192" alt="BigTank"><br><b>BIGTANK</b><br>Heavy armor and a very big gun.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/artillery.gif" width="192" alt="Artillery"><br><b>ARTILLERY</b><br>Shells land units and ships from afar.</td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/rocket.gif" width="192" alt="Rocket"><br><b>ROCKET</b><br>Long range against planes and ships.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/missiles.gif" width="192" alt="Missiles"><br><b>MISSILES</b><br>Long range against land units and ships.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/heli.gif" width="192" alt="Heli"><br><b>HELI</b><br>Flies and can hit everything.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/fighter.gif" width="192" alt="Fighter"><br><b>FIGHTER</b><br>Rules the sky. Only fights aircraft.</td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bomber.gif" width="192" alt="Bomber"><br><b>BOMBER</b><br>The hardest blow from above.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/airlift.gif" width="192" alt="Airlift"><br><b>AIRLIFT</b><br>Flies infantry anywhere. No weapons.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/cruiser.gif" width="192" alt="Cruiser"><br><b>CRUISER</b><br>Guards the sea against ships and planes.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/battleship.gif" width="192" alt="Battleship"><br><b>BATTLESHIP</b><br>Huge guns that reach far.</td>
+</tr>
+</table>
 
-### The unit menu
-After the walk a menu opens:
+Artillery, Rocket, Missiles and Battleship can not move and attack in the same turn.
 
-* **ATTACK**: only shows when an enemy is in range. Arrows jump between the targets, B fires, A goes back to the menu.
-* **CAPTURE**: only for infantry on a building that is not yours.
-* **WAIT**: the unit ends its turn.
-* **FORTIFY**: shows instead of WAIT when a land unit did not move. It digs in behind sandbags for +2 defense. The sandbags stay until the unit walks away.
-* **CANCEL**: walks the unit back. A does the same. CANCEL is gone after an ambush, or when the walk showed you new enemies.
+<p align="center"><img src="Assets/ReadmeAssets/report-6.png" width="672" alt="Report 06, Aldren, last night. Pip, radio log: The treaty ends at midnight. All quiet. Wait. Engines? In our valley? Commander! Wake up!"></p>
 
-### Fighting
-Damage depends on the attacker's attack and health, and on the defender's defense, terrain cover and Fortify. Every hit rolls a little: 1 less, as expected or 1 more.
+## Put it on your Arduboy
 
-* **Direct units** (range 1) can move and attack in the same turn. The defender strikes back if it survives and can hit the attacker.
-* **Indirect units** (range 2 and more) attack only when they did not move. They never get a strike back, and they never strike back.
-* A hurt unit hits weaker.
-* Not every unit can hit every target. See the units table below.
+Arduwars FX runs on the **Arduboy FX** and the **Arduboy FX Mini**. Each needs its own file.
 
-### Capturing
-Only infantry can capture. Every building has 15 capture points, an HQ has 20. Each CAPTURE takes away as many points as the unit has health. A healthy soldier needs 2 turns, a hurt one needs more. A bar at the bottom of the building shows the points left. If the building is left empty before it is taken, the points go back to full. Capture the enemy HQ and you win at once.
+<!-- RELEASE: files and how to install them -->
+**Files:** come with the release.
 
-### Money and the shop
-Every city you own pays **2000** at the start of your turn. Put the cursor on your own factory, airport or shipyard with no unit on it and press B to open the shop. An **x** marks units you can not afford yet. A new unit can act from your next turn. Each army can have up to 24 units.
+The game leaves out USB support to make room. So before a new upload: switch the Arduboy off, hold **DOWN** and switch it on.
 
-![Shop](Assets/ReadmeAssets/screen-shop.png "Shop")
+## Build it yourself
 
-### Healing
-At the start of your turn:
-* A unit on your own building heals 2. Land units heal on any of your buildings, planes at an airport, ships at a shipyard.
-* An Assist heals every own unit next to it by 1.
-
-### Seeing
-Every unit sees a few tiles around it. On a mountain or a building it sees 1 farther. Hills and mountains block the view behind them, and so do enemy units. Thick forest hides what is behind it. Your own buildings always show the 2 tiles around them.
-
-### Ending your turn
-Press B on an empty tile and choose **END TURN**. While units can still act, the menu shows how many are left, for example **1 LEFT**. Choose it to jump to the next one. After 255 days a match ends in a draw. When the match is over, the results screen shows the days, the units each side destroyed, the buildings held and the money left. Press B to go back to the title.
-
-![Mission-Report-3](Assets/ReadmeAssets/Reports/mission-report-03-05.10.2015.png "Mission Report 3")
-
-### Terrain
-Cover is extra defense for a unit that stands there. Planes get no cover.
-
-Sprite  |  Name   | Cover | Description
---|--|--|--
-![terrain][terrain-plains]    |  Plains     | 0 | Open ground. Everyone but ships can go here.
-![terrain][terrain-street]    |  Streets    | 0 | A unit that starts its turn on a street moves 1 tile farther.
-![terrain][terrain-forrest]   |  Forests    | 1 | Leaving a forest costs 1 extra move. The view passes through 2 forest tiles, not more.
-![terrain][terrain-hill]      |  Hills      | 2 | Leaving a hill costs 1 extra move. Hills block the view.
-![terrain][terrain-mountain]  |  Mountains  | 3 | Only infantry and planes. After leaving a mountain a unit moves only 1 more tile. Units on a mountain see 1 farther.
-![building][building-city]    |  Buildings  | 2 | No ships. Units on a building see 1 farther. The HQ gives cover 3.
-![terrain][terrain-water]     |  Water      | 0 | Only ships and planes.
-![terrain][terrain-reef]      |  Reefs      | 0 | Dangerous for ships: only planes can cross a reef.
-
-![Mission-Report-4](Assets/ReadmeAssets/Reports/mission-report-04-21.10.2015.png "Mission Report 4")
-
-### Buildings
-
-Sprite  |  Name   |  Description
---|--|--
-![building][building-city]      |  Cities                   |   Cities are the foundation of a nation. Every city you own pays 2000 at the start of your turn.
-![building][building-factory]   |  Factories                |   Build land units here.
-![building][building-airport]   |  Airports                 |   Build planes here. Planes heal here.
-![building][building-shipyard]  |  Shipyards                |   Build ships here. Ships heal here.
-![building][building-hq1]       |  Players HQ               |   This is our Headquarters. Defend it by any means.
-![building][building-hq2]       |  Nextgenias Headquarter   |   This are the Headquarters of the Nextgenians. If you can occupy this heavily fortified building you immediately win the battle.
-
-![Mission-Report-5](Assets/ReadmeAssets/Reports/mission-report-05-04.07.1996.png "Mission Report 5")
-
-### Units
-Sprite | Name | Hits | Description
---|--|--|--
-![unit][unit-soldier] | Soldier | Land, Heli, sea | Basic infantry. Weak, but key for a win: only infantry can capture and climb mountains.
-![unit][unit-mech] | Mech | Land, Heli, sea | Heavy infantry with good damage against armor.
-![unit][unit-specops] | SpecOps | Land, sea | Fast and well trained special forces.
-![unit][unit-scout] | Scout | Land, sea | A light vehicle with high mobility and a wide view.
-![unit][unit-support] | Assist | Land, sea | Heals every own unit next to it by 1 at the start of your turn.
-![unit][unit-tank] | Tank | Land, sea | Powerful armored vehicle with good mobility.
-![unit][unit-bigtank] | BigTank | Land, sea | Heavy armor and the hardest hits on land. For desperate times.
-![unit][unit-artillery] | Artillery | Land, sea | Fires from afar. Can not move and attack in the same turn.
-![unit][unit-rocket] | Rocket | Air, sea | Long range anti-air and anti-ship. Can not move and attack in the same turn.
-![unit][unit-missiles] | Missiles | Land, sea | Long range against the ground. Can not move and attack in the same turn.
-![unit][unit-heli] | Heli | Land, air, sea | Basic air unit that can attack everything.
-![unit][unit-fighter] | Fighter | Air | Fast and powerful, but only fights other planes.
-![unit][unit-bomber] | Bomber | Land, air, sea | They call it **Fear of the Skies**.
-![unit][unit-cruiser] | Cruiser | Air, sea | Guards the sea against planes and ships.
-![unit][unit-battleship] | Battleship | Land, air, sea | One of our most powerful weapons, far out on the sea. Can not move and attack in the same turn.
-
-![Mission-Report-6](Assets/ReadmeAssets/Reports/mission-report-06-05.04.2063.png "Mission Report 6")
-
----
-
-## Put Arduwars on your Arduboy
-Download `Arduwars-1.1.hex` from the [releases page](https://github.com/BotiKis/Arduwars/releases/latest) and upload it with any Arduboy uploader. You can also play it in an Arduboy emulator like [Ardens](https://github.com/tiberiusbrown/Ardens).
-
-### Hold DOWN to upload
-Arduwars has no USB support. Leaving it out made room for more of the game. The catch: an uploader can no longer restart the Arduboy by itself. So once Arduwars is on your Arduboy, every new upload works like this, for Arduwars and for any other game:
-
-1. Switch the Arduboy off.
-2. Hold **DOWN** and switch it on. The screen stays dark.
-3. Start the upload within a few seconds.
-
-If an upload still does not start, hold **UP** while you switch the Arduboy on. This is the Arduboy's safe mode. It stops the game, and you can upload again.
-
-## Building
-
-Arduwars is an Arduino sketch: open `Arduwars/Arduwars.ino`. The Arduboy uses the same chip as the **Arduino Leonardo**, so build for that board.
-
-You need:
-* Arduino AVR Boards 1.8.8 (`arduino:avr`)
-* [Arduboy2](https://github.com/MLXXXp/Arduboy2) 6.0.0
-* The small container library in `Arduwars/lib/SimpleArduinoUtilitiesAlpha2`. Copy that folder into your Arduino `libraries` folder.
-
-### Compiler settings
-Arduwars needs nine settings of the compiler to fit on the Arduboy. They change how the program is packed, not what it does, and make it about 1,900 bytes smaller.
-* `-mcall-prologues`: every function saves the chip's registers at its start and restores them at its end. This setting keeps one shared copy of that code instead of one in every function.
-* `-mrelax`: uses the short form of jumps and calls wherever the target is close enough.
-* `-mstrict-X`: uses one of the chip's address registers in a way that needs fewer instructions.
-* `-fno-move-loop-invariants`, `-fno-tree-loop-optimize`, `-fno-tree-ter`, `-fno-tree-dominator-opts`, `-fno-tree-coalesce-vars`, `-fno-tree-ccp`: turn off speed tricks of the compiler that cost space. Arduwars stays as fast as before.
-
-**arduino-cli**
-```
-arduino-cli compile --fqbn arduino:avr:leonardo \
-  --library Arduwars/lib/SimpleArduinoUtilitiesAlpha2 \
-  --build-property "compiler.c.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp" \
-  --build-property "compiler.cpp.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp" \
-  --build-property "compiler.c.elf.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp" \
-  Arduwars
-```
-
-**Arduino IDE**
-
-The IDE has no per-sketch compiler settings. Create a file `platform.local.txt` next to the `platform.txt` of the Arduino AVR Boards package:
-* macOS: `~/Library/Arduino15/packages/arduino/hardware/avr/1.8.8/`
-* Windows: `%LOCALAPPDATA%\Arduino15\packages\arduino\hardware\avr\1.8.8\`
-* Linux: `~/.arduino15/packages/arduino/hardware/avr/1.8.8/`
-
-with these three lines:
-```
-compiler.c.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp
-compiler.cpp.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp
-compiler.c.elf.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp
-```
-It must be plain text named exactly `platform.local.txt` (in TextEdit: Format > Make Plain Text). On macOS the `Library` folder is hidden: in Finder use Go > Go to Folder and paste the path. Or create the file from Terminal:
-```
-printf 'compiler.c.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp\ncompiler.cpp.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp\ncompiler.c.elf.extra_flags=-mcall-prologues -mrelax -mstrict-X -fno-move-loop-invariants -fno-tree-loop-optimize -fno-tree-ter -fno-tree-dominator-opts -fno-tree-coalesce-vars -fno-tree-ccp\n' > ~/Library/Arduino15/packages/arduino/hardware/avr/1.8.8/platform.local.txt
-```
-
-Then restart the IDE. The file applies to every sketch you build for Arduino AVR boards. Delete it to go back.
-
-The IDE reuses files it compiled before and does not notice changed settings. After you add or remove `platform.local.txt`, quit the IDE and delete its build cache, or the size it shows mixes old and new settings:
-* macOS: `~/Library/Caches/arduino/`
-* Windows: `%LOCALAPPDATA%\arduino\`
-* Linux: `~/.cache/arduino/`
-
-With the settings the game uses 27,896 of 28,672 bytes. Without them it is about 1,150 bytes too big.
-
-### Uploading
-Hold **DOWN** while you switch the Arduboy on, then start the upload. See [Hold DOWN to upload](#hold-down-to-upload).
-
-### Custom maps
-Maps live in `Arduwars/MapData.h`. The file explains how to draw a map in [Tiled](https://www.mapeditor.org/) with `Assets/Gamesprites/worldSprite_16x16.png` and paste it in. A map can be up to 25x12 tiles with up to 24 buildings. The Tiled files of the 3 maps are in `Assets/MapData`.
+* [Build it in the Arduino IDE](ArduinoIDE/README.md)
+* Or run `./run.sh setup` once, then `./run.sh`. This needs [arduino-cli](https://arduino.github.io/arduino-cli/) and Python 3 with Pillow, and opens the game in the [Ardens](https://github.com/tiberiusbrown/Ardens) emulator.
+* [How the code works](CODE.md)
+* [Map Builder](MapBuilder/README.md)
 
 ## Credits
-* **Boti**: director, designer, lead developer
-* **Pharap** and **bitb4nger**: code. A huge thank you to both of you! Pharap cleaned up and improved the code. bitb4nger's pull request brought combat, capturing, the computer enemy and the animations, and finished the game.
-* The title pinup is based on an AI illustration (Z-Image Turbo), pixel-cleaned by Boti.
-* Built with the [Arduboy2](https://github.com/MLXXXp/Arduboy2) library.
 
-## Do you like Arduwars?
-Arduwars is free and should never be monetized.
+* **Boti Kis**: director, designer, lead developer
+* **Pharap** and **bitb4nger**: code of the first Arduwars, which this game grew from
+* **Peter Brown (tiberiusbrown)**: the ArduboyG grayscale library, SpritesU and the Ardens emulator
+* **MrBlinky**: the Arduboy FX libraries and tools
+
+<!-- RELEASE: third-party credits -->
+**Third-party credits:** come with the release.
+
+## License
+
+<!-- RELEASE: license -->
+Comes with the release.
+
+## Do you like Arduwars FX?
+
+Arduwars FX is free and should never be monetized.
 Anyhow I would appreciate any little donation if you think this game was worth playing.
 
-[![donate](Assets/ReadmeAssets/support-pp.gif "donate")](https://paypal.me/BotiKis)
+[![Donate with PayPal](Assets/ReadmeAssets/donate.gif)](https://paypal.me/BotiKis)
 
+## Gameplay & Screenshots
 
+<p align="center"><img src="Assets/ReadmeAssets/title.gif" width="512" alt="The moving title screen of Arduwars FX"></p>
 
-[//]: # (image references here)
-[marker-captured]: Assets/ReadmeAssets/marker-captured.png "marker-captured"
-[marker-enemy]: Assets/ReadmeAssets/marker-enemy.png "marker-enemy"
-[marker-disabled]: Assets/ReadmeAssets/marker-disabled.png "marker-disabled"
-[marker-capture]: Assets/ReadmeAssets/marker-capture.png "marker-capture"
-
-[terrain-forrest]: Assets/ReadmeAssets/terrainAndBuildings/terrain-forrest.png "terrain-forrest"
-[terrain-hill]: Assets/ReadmeAssets/terrainAndBuildings/terrain-hill.png "terrain-hill"
-[terrain-mountain]: Assets/ReadmeAssets/terrainAndBuildings/terrain-mountain.png "terrain-mountain"
-[terrain-plains]: Assets/ReadmeAssets/terrainAndBuildings/terrain-plains.png "terrain-plains"
-[terrain-reef]: Assets/ReadmeAssets/terrainAndBuildings/terrain-reef.png "terrain-reef"
-[terrain-street]: Assets/ReadmeAssets/terrainAndBuildings/terrain-street.png "terrain-street"
-[terrain-water]: Assets/ReadmeAssets/terrainAndBuildings/terrain-water.gif "terrain-water"
-
-[building-airport]: Assets/ReadmeAssets/terrainAndBuildings/building-airport.png "building-airport"
-[building-city]: Assets/ReadmeAssets/terrainAndBuildings/building-city.png "building-city"
-[building-factory]: Assets/ReadmeAssets/terrainAndBuildings/building-factory.png "building-factory"
-[building-hq1]: Assets/ReadmeAssets/terrainAndBuildings/building-headquarter1.png "building-hq1"
-[building-hq2]: Assets/ReadmeAssets/terrainAndBuildings/building-headquarter2.png "building-hq2"
-[building-shipyard]: Assets/ReadmeAssets/terrainAndBuildings/building-shipyard.png "building-shipyard"
-
-
-[//]: # (Unit image references here)
-[unit-artillery]: Assets/ReadmeAssets/unitgifs/unit-artillery.gif "unit-artillery"
-[unit-battleship]: Assets/ReadmeAssets/unitgifs/unit-battleship.gif "unit-battleship"
-[unit-bigtank]: Assets/ReadmeAssets/unitgifs/unit-bigtank.gif "unit-bigtank"
-[unit-bomber]: Assets/ReadmeAssets/unitgifs/unit-bomber.gif "unit-bomber"
-[unit-cruiser]: Assets/ReadmeAssets/unitgifs/unit-cruiser.gif "unit-cruiser"
-[unit-fighter]: Assets/ReadmeAssets/unitgifs/unit-fighter.gif "unit-fighter"
-[unit-heli]: Assets/ReadmeAssets/unitgifs/unit-heli.gif "unit-heli"
-[unit-mech]: Assets/ReadmeAssets/unitgifs/unit-mech.gif "unit-mech"
-[unit-missiles]: Assets/ReadmeAssets/unitgifs/unit-missiles.gif "unit-missiles"
-[unit-rocket]: Assets/ReadmeAssets/unitgifs/unit-rocket.gif "unit-rocket"
-[unit-scout]: Assets/ReadmeAssets/unitgifs/unit-scout.gif "unit-scout"
-[unit-soldier]: Assets/ReadmeAssets/unitgifs/unit-soldier.gif "unit-soldier"
-[unit-specops]: Assets/ReadmeAssets/unitgifs/unit-specops.gif "unit-specops"
-[unit-support]: Assets/ReadmeAssets/unitgifs/unit-support.gif "unit-support"
-[unit-tank]: Assets/ReadmeAssets/unitgifs/unit-tank.gif "unit-tank"
+<table>
+<tr>
+<td><img src="Assets/ReadmeAssets/screen-scene.png" width="384" alt="A story scene"></td>
+<td><img src="Assets/ReadmeAssets/screen-continent.png" width="384" alt="The story's world map"></td>
+</tr>
+<tr>
+<td><img src="Assets/ReadmeAssets/screen-map.png" width="384" alt="A battle map"></td>
+<td><img src="Assets/ReadmeAssets/screen-shop.png" width="384" alt="The workshop"></td>
+</tr>
+</table>
