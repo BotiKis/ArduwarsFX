@@ -1687,7 +1687,7 @@ function inspect() {
   const ov = tp ? (tp === 'unit' ? owner || 1 : owner) : owners.size === 1 ? [...owners][0] : -1;
   document.querySelectorAll('#owners button').forEach(b => { b.classList.toggle('on', +b.dataset.o === ov); b.disabled = +b.dataset.o === 0 && (nu > 0 || tp === 'unit'); });
   // goal building, escort unit: only where the win condition needs them (or they are marked already, so they can be cleared)
-  const gt = cur.goal.type, b1 = n === 1 && nb === 1 ? it.b[0] : null, u1 = n === 1 && nu === 1 ? it.u[0] : null;
+  const gt = cur.goal.type, b1 = nb === 1 && tilesN <= 1 ? it.b[0] : null, u1 = nu === 1 && tilesN <= 1 ? it.u[0] : null;   // one building and one unit on one tile, whatever else is there
   const spot = gt === 'ESCORT' ? goalSpot(it) : null;
   const goalOn = gt === 'ESCORT' ? spot : b1 && (gt === 'TAKE' || b1[4]), escOn = u1 && u1[1] === 1 && (gt === 'ESCORT' || u1[4]);
   show('insGoalRow', !!goalOn); if (goalOn) { $('insGoal').checked = spot ? goalTile(cur)?.join() === spot.join() : !!b1[4]; $('insGoalText').textContent = spot ? 'Goal tile' : 'Goal building'; }
