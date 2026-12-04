@@ -63,10 +63,10 @@ input[type=number] { width: 78px; font-family: var(--mono); font-variant-numeric
 
 /* body */
 .work { display: grid; grid-template-columns: 228px minmax(0, 1fr) 260px; gap: 8px; min-height: 0; }
-/* the inspector: details of the selection on top, the legend and the checks always at the bottom */
-.side.props { display: flex; flex-direction: column; overflow: hidden; }
-.props .inspector { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: 12px; align-content: start; }
-.props .foot { flex: none; max-height: 55%; overflow: auto; display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+/* the inspector: details of the selection on top, always in full. The legend and the checks sit at the bottom, in a low window the whole panel scrolls to them */
+.side.props { display: flex; flex-direction: column; overflow: auto; }
+.props .inspector { flex: 1 0 auto; display: grid; gap: 12px; align-content: start; }
+.props .foot { flex: none; display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 .owners button:disabled { opacity: .4; cursor: default; }
 .maprow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .maprow:last-child { border-bottom: 0; }
