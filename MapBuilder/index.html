@@ -702,6 +702,13 @@ function loadImg(k, src) { return new Promise(res => { const i = new Image(); i.
 const artReady = Promise.all([loadImg('tiles', 'tiles.png'), loadImg('units', 'units.png'), loadImg('enemy', 'unitsEnemy.png')]);
 const slot = i => [(i % 5) * 48, Math.floor(i / 5) * 64];
 function drawTerrain(ctx, t, x, y) { if (art.tiles) ctx.drawImage(art.tiles, ...slot(t), 48, 64, x, y - 16, 48, 64); }
+const standing = {};
+function stands(t) {   // a landscape tile with art above its ground diamond (tools/mapconv.py cutTop)
+  if (t in standing || !alphaOf('tiles')) return standing[t];
+  const [sx, sy] = slot(t);
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 48; x++) if (y + 1.5 < 16 + Math.abs(x + .5 - 24) / 2 && solid('tiles', sx + x, sy + 16 + y)) return standing[t] = true;
+  return standing[t] = false;
+}
 const tileTops = {};
 function drawTileTop(ctx, t, x, y) {   // a landscape tile without the ground's sides under it: the top surface and what stands on it
   if (!art.tiles) return;
@@ -751,6 +758,11 @@ function drawIso() {
   const dirt = dirtCells(m), textures = TEXTURES.flatMap(k => [...texPatches(m, k)].flatMap(([s, cells]) => texParts(m, g, k, cells, s))).sort((a, b) => a[0] - b[0] || a[1] - b[1]);   // slot order, on the grid first: as the baker stamps them
   const pieces = m.scenery.filter(p => !GROUND(p[0]) && !p[3]).map(p => [pieceDiag(m, p), p[1] + p[2], p]).sort((a, b) => a[1] - b[1]);   // back to front, as the baker stamps them
   const p1 = css('--p1'), p2 = css('--p2'), goal = css('--goal'), warn = css('--warn');
+  // Custom sprites that are not on top go onto their own sheet, laid over the map at the end: flat ground in
+  // front never covers them, only what stands up does (it is cut out of the sheet). As tools/mapconv.py bake.
+  const lay = pieces.some(e => CUSTOM(e[2][0])) ? Object.assign(document.createElement('canvas'), { width: iso.width, height: iso.height }) : null, lctx = lay && lay.getContext('2d');
+  if (lay) lctx.imageSmoothingEnabled = false;
+  const stand = draw => { draw(ictx); if (lay) { lctx.globalCompositeOperation = 'destination-out'; draw(lctx); lctx.globalCompositeOperation = 'source-over'; } };
   const goalRing = (x, y) => { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.moveTo(x + 24, y + 15); ictx.lineTo(x + 48, y + 27); ictx.lineTo(x + 24, y + 39); ictx.lineTo(x, y + 27); ictx.closePath(); ictx.stroke(); };
   function drawStart(u) {   // a start unit with its marks
     const [k, own, c, r, esc, day] = u, [x, y] = isoPos(m, c, r), [ucol, uflip] = unitSrc(u);
@@ -764,26 +776,28 @@ function drawIso() {
       }
   }
   for (let s = 0; s < m.w + m.h - 1; s++) {
-    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h) { const [x, y] = isoPos(m, c, r); drawTerrain(ictx, tiles[r * m.w + c], x, y); } }
+    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h) { const [x, y] = isoPos(m, c, r), t = tiles[r * m.w + c]; if (lay && stands(t)) stand(k => drawTerrain(k, t, x, y)); else drawTerrain(ictx, t, x, y); } }
     for (const t of textures) if (t[5] + t[6] === s) drawTexPart(ictx, m, t);   // ground pieces lie on their own tile, textures in slot order under a dirt road
     for (const p of m.scenery) if (p[0] === DIRT) { const [c, r] = pieceCell(p); if (c + r === s) drawPiece(ictx, DIRT, ...pieceXY(m, p), dirtSlot(m, g, dirt, c, r)); }
     for (const [d, , p] of pieces) if (FLAT.has(p[0]) && Math.min(d + 1, m.w + m.h - 2) === s) drawPiece(ictx, p[0], ...pieceXY(m, p));   // flat pieces lie on the ground: after the tiles around them, so no tile in front cuts them
-    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && g[r][c] === 'b') { const [x, y] = isoPos(m, c, r); drawBuilding(ictx, jointSlot(g, c, r) ? jointSlot(g, c, r) - 40 : bridgeTile(g, c, r), x, y - 16); } }
-    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && landBridge(g, c, r)) { const [x, y] = isoPos(m, c, r); drawBuilding(ictx, landBridge(g, c, r) === 7 ? 59 : 60, x, y - 16); } }
+    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && g[r][c] === 'b') { const [x, y] = isoPos(m, c, r); stand(k => drawBuilding(k, jointSlot(g, c, r) ? jointSlot(g, c, r) - 40 : bridgeTile(g, c, r), x, y - 16)); } }
+    for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && landBridge(g, c, r)) { const [x, y] = isoPos(m, c, r); stand(k => drawBuilding(k, landBridge(g, c, r) === 7 ? 59 : 60, x, y - 16)); } }
     for (const [k, own, c, r, isGoal, look] of m.buildings) if (c + r === s) {
       const [x, y] = isoPos(m, c, r);
       if (isGoal && m.goal?.type !== 'ESCORT') goalRing(x, y);
       const yard = k === 'SHIPYARD' && shipyardPlace(m, c, r, tiles);
-      if (yard) { ictx.save(); if (yard[2]) { ictx.translate(2 * (x + yard[0]) + 48, 0); ictx.scale(-1, 1); } drawBuilding(ictx, 4, x + yard[0], y - 16 + yard[1]); ictx.restore(); }
-      else drawBuilding(ictx, bpic(k, own, look), x, y - 16);
-      if (own) flag(ictx, x, y, own === 1 ? p1 : p2);
+      if (yard) stand(q => { q.save(); if (yard[2]) { q.translate(2 * (x + yard[0]) + 48, 0); q.scale(-1, 1); } drawBuilding(q, 4, x + yard[0], y - 16 + yard[1]); q.restore(); });
+      else stand(q => drawBuilding(q, bpic(k, own, look), x, y - 16));
+      if (own) stand(q => flag(q, x, y, own === 1 ? p1 : p2));
     }
-    for (const [d, , p] of pieces) if (d === s && !FLAT.has(p[0])) drawPiece(ictx, p[0], ...pieceXY(m, p));
+    for (const [d, , p] of pieces) if (d === s && !FLAT.has(p[0])) { if (CUSTOM(p[0])) drawPiece(lctx, p[0], ...pieceXY(m, p)); else stand(q => drawPiece(q, p[0], ...pieceXY(m, p))); }
     for (const u of m.units) if (u[2] + u[3] === s) drawStart(u);
   }
+  if (lay) ictx.drawImage(lay, 0, 0);
   const over = m.scenery.filter(p => p[3]).sort((a, b) => a[1] + a[2] - b[1] - b[2]);   // custom sprites painted on top
   for (const p of over) drawPiece(ictx, p[0], ...pieceXY(m, p));
-  for (const u of m.units) { const [x, y] = isoPos(m, u[2], u[3]); if (over.some(p => { const [px, py] = pieceXY(m, p), [w, h] = sizeOf(m, p); return px < x + 36 && px + w > x + 10 && py < y + 34 && py + h > y + 7; })) drawStart(u); }   // in the game the units stay above them
+  const own = m.scenery.filter(p => CUSTOM(p[0]));
+  for (const u of m.units) { const [x, y] = isoPos(m, u[2], u[3]); if (own.some(p => { const [px, py] = pieceXY(m, p), [w, h] = sizeOf(m, p); return px < x + 36 && px + w > x + 10 && py < y + 34 && py + h > y + 7; })) drawStart(u); }   // in the game the units stay above them
   const spot = m.goal?.type === 'ESCORT' && goalTile(m);
   if (spot) goalRing(...isoPos(m, ...spot));
   ictx.strokeStyle = warn; ictx.lineWidth = 2;
