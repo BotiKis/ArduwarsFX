@@ -1,6 +1,6 @@
 # The story of Arduwars FX. tools/story.py turns it into FX data on every build (run.sh).
 # Script v6, approved on 2026-12-02 (experiments/story/story.md in the workspace repo): 15 missions.
-# Missions 6 to 15 play on the stand-in maps placeholder and placeholder-escort until their own maps exist.
+# Each mission has its own map in Assets/MapData/Story/ (06 to 15 are empty drafts so far).
 #
 # CAST: the characters, in the row order of portraits_48x48.png (3 faces each: NORMAL, EXCITED, ATTACK).
 # A mission, numbered from 1 in this order:
@@ -173,7 +173,7 @@ LEFT   MIRA NORMAL
 MIRA: WEAPONS FOR THE FOG? SOMEONE IS HIDING THERE.
 
 MISSION 6  LISTENING POST
-MAP    placeholder-escort
+MAP    06-listening-post
 SPOT   237 78
 NEEDS  5
 GOAL   ESCORT PIP TO THE LAB
@@ -204,7 +204,7 @@ LEFT   MIRA EXCITED
 MIRA: WELCOME, BRANKA.
 
 MISSION 7  NORTH ROAD
-MAP    placeholder
+MAP    07-north-road
 SPOT   271 92
 NEEDS  6
 GOAL   HQ
@@ -226,7 +226,7 @@ BRANKA: THE ROAD IS OPEN! I CAN SEE OUR CAPITAL.
 VREE: COME IF YOU WANT, BRANKA. MY CITADEL WILL NOT FALL.
 
 MISSION 8  THE CITADEL
-MAP    placeholder-escort
+MAP    08-the-citadel
 SPOT   299 80
 NEEDS  7
 GOAL   ESCORT BRANKA TO VREE
@@ -253,7 +253,7 @@ PIP: AND ORM? WHERE IS HE?
 VREE ATTACK: LOOK NORTH, BOY. THE FOG IS ALREADY MOVING.
 
 MISSION 9  FOG BANK
-MAP    placeholder
+MAP    09-fog-bank
 SPOT   332 87
 NEEDS  8
 GOAL   DESTROY ALL
@@ -279,7 +279,7 @@ LEFT   MIRA ATTACK
 MIRA: THEN WE STOP BOTH. THE SHIPS AND THE MACHINE.
 
 MISSION 10  CANAL YARDS
-MAP    placeholder
+MAP    10-canal-yards
 SPOT   319 110
 NEEDS  9
 GOAL   TAKE BANK
@@ -305,7 +305,7 @@ TOMAS: WAIT, COMMANDER. I AM TOMAS. I BUILT SHIPS IN VARENZA FOR FIFTY YEARS.
 TOMAS ATTACK: THE TWINS SOLD MY SHIPS TO ORM. I KNOW WHERE THEY ARE HIDDEN.
 
 MISSION 11  GRAY WALL
-MAP    placeholder
+MAP    11-gray-wall
 SPOT   368 68
 NEEDS  9
 GOAL   TAKE LAB
@@ -329,7 +329,7 @@ LEFT   MIRA NORMAL
 MIRA: WE WILL COME, SABLE.
 
 MISSION 12  DRY DOCKS
-MAP    placeholder
+MAP    12-dry-docks
 SPOT   368 136
 NEEDS  10
 GOAL   TAKE SHIPYARD
@@ -355,7 +355,7 @@ LEFT   MIRA EXCITED
 MIRA: THANK YOU, TOMAS. NOW WE CAN REACH ORM BY SEA.
 
 MISSION 13  BLACK PEAKS
-MAP    placeholder
+MAP    13-black-peaks
 SPOT   373 90
 NEEDS  11
 GOAL   HQ
@@ -379,7 +379,7 @@ SABLE: HIS FORTRESS HAS IRON WALLS ON LAND. BUT FROM THE SEA, IT IS WEAK.
 MIRA: THEN WE COME FROM THE SEA.
 
 MISSION 14  IRON SHORE
-MAP    placeholder
+MAP    14-iron-shore
 SPOT   359 105
 NEEDS  12 13
 GOAL   DAYS 10
@@ -403,7 +403,7 @@ LEFT   MIRA NORMAL
 MIRA: ONE LAST BATTLE.
 
 MISSION 15  IRON KEEP
-MAP    placeholder
+MAP    15-iron-keep
 SPOT   422 101
 NEEDS  14
 GOAL   HQ

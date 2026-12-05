@@ -49,7 +49,7 @@
 #
 # Writes into FXDATA_DIR:
 # - mapBlocks.bin: the baked map pictures of all maps (terrain with the buildings stamped in),
-#   cut into 64x64 blocks, 2 frames per block (one per gray layer), no mask. Same blocks are stored once.
+#   cut into 32x32 blocks, 2 frames per block (one per gray layer), no mask. Same blocks are stored once.
 #   Each map is baked WaveSteps times: the sea and the shore's water get sun glints that grow and fade (water()).
 # - mapTops.bin and mapTops.h: building tops (number = picture: the kinds, player 2's HQ, the mirrored shipyard; the HQs' tops see-through in a checker) then the tops of trees and mountains:
 #   the part of the picture a unit or the cursor on a tile right behind can touch, drawn again over it.
@@ -532,21 +532,23 @@ def routes(w, h, kinds, blds):
 Rev = bytes(int(f'{i:08b}'[::-1], 2) for i in range(256))
 
 def blocks(pic, cols, rows):
-    # 64x64 blocks in graysprite order: per layer, per 8-row page, one byte per column, top pixel in bit 0.
+    # 32x32 blocks in graysprite order: per layer, per 8-row page, one byte per column, top pixel in bit 0.
+    # cols, rows: the picture's size in 64x64 squares, each gives 2x2 blocks.
+    cols, rows = cols * 2, rows * 2
     gray = pic.convert('L').transpose(Image.Transpose.TRANSPOSE)   # columns become rows
     out = []
     planes = []
     for layer in range(LAYERS):
         bits = gray.point(lambda v, l=layer: 255 if lit((v * 3 + 127) // 255, l) else 0).convert('1').tobytes()
         planes.append(bits)
-    rb = rows * 8   # bytes per transposed row (one per page)
+    rb = rows * 4   # bytes per transposed row (one per page)
     for br in range(rows):
         for bc in range(cols):
             data = bytearray()
             for bits in planes:
-                for p in range(8):
-                    base = br * 8 + p
-                    data += bytes(Rev[bits[(bc * 64 + x) * rb + base]] for x in range(64))
+                for p in range(4):
+                    base = br * 4 + p
+                    data += bytes(Rev[bits[(bc * 32 + x) * rb + base]] for x in range(32))
             out.append(bytes(data))
     return out
 
@@ -707,7 +709,7 @@ def main(mapsDir, fxDir):
            '// per unit its day and the AWUnit).',
            '// mapNFirst: per diagonal c+r the index of its first building (width + height - 1 bytes).',
            '// mapNBuildings: 7 bytes per building, back to front: column, row, kind + 16 * picture (its top in mapTops.h),',
-           '// picture x and y on the map picture (int16). The block table holds one uint16 per 64x64 block, low byte first',
+           '// picture x and y on the map picture (int16). The block table holds one uint16 per 32x32 block, low byte first',
            f'// (index in mapBlocks, draw frame index * 2 + layer) row by row, then the same for the next wave step ({WaveSteps} tables).',
            'mapBlocks = raw_t "mapBlocks.bin"',
            'mapTops = raw_t "mapTops.bin"   // tops, see mapTops.h',
@@ -748,13 +750,13 @@ def main(mapsDir, fxDir):
             txt.append(f'int16_t {px}, {py}')
         if not blds: txt.append(f'map{i}Buildings = uint8_t 0')   # a map without buildings: the name must still exist
         # the record: the FX data tool needs a name defined before it is used, so the two tables above come first
-        txt.append(f'map{i} = uint8_t {w}, {h}, {cols}, {rows}, {len(blds)}')
+        txt.append(f'map{i} = uint8_t {w}, {h}, {cols * 2}, {rows * 2}, {len(blds)}')
         txt.append(f'uint24_t map{i}Blocks, map{i}Routes, map{i}First, map{i}Buildings')
         money, units, reinforce = startSetup(os.path.join(mapsDir, f), w, h, tiles, blds)
         txt.append('uint8_t ' + ', '.join(map(str, startData(w, h, grid, blds, unitStarts(os.path.join(mapsDir, f)), (money, units)) + goal)))
         for r in range(h): txt.append('uint8_t ' + ', '.join(map(str, grid[r * w:(r + 1) * w])))
         txt.append('uint8_t ' + ', '.join(map(str, reinforce)))   # right after the tiles
-        print(f'map {f}: {w}x{h}, {len(blds)} buildings, {cols}x{rows} blocks')
+        print(f'map {f}: {w}x{h}, {len(blds)} buildings, {cols * 2}x{rows * 2} blocks')
     # the route maps go before the records: the FX data tool needs a name defined before it is used
     for k, (name, data) in enumerate(routeFiles):
         open(os.path.join(fxDir, name + '.bin'), 'wb').write(data)
@@ -765,9 +767,10 @@ def main(mapsDir, fxDir):
         + ''.join(('mapText = ' if i == 0 else '') + f"string '{t}'\n" for i, t in enumerate(texts)))
     txt.append(f'mapList = uint8_t {len(files)}')
     txt.append('uint24_t ' + ', '.join(f'map{i}' for i in range(len(files))))
+    if len(pool) * LAYERS > 65536: sys.exit(f'too many different map blocks: {len(pool)}')   # the frame number is a uint16
     open(os.path.join(fxDir, 'mapBlocks.bin'), 'wb').write(b''.join(pool))
     open(os.path.join(fxDir, 'maps.txt'), 'w').write('\n'.join(txt) + '\n')
-    print(f'maps: {len(files)}, {len(pool)} different blocks, {len(pool) * 512 * LAYERS} bytes')
+    print(f'maps: {len(files)}, {len(pool)} different blocks, {len(pool) * 128 * LAYERS} bytes')
 
 def testGoals():
     assert goalLine('DAYS 8') == ('DAYS', 8, 'HOLD UNTIL DAY 8') and goalLine('TAKE LAB')[2] == 'TAKE THE LAB' and goalLine('ESCORT PIP TO PORT')[2] == 'ESCORT PIP TO PORT'
@@ -786,17 +789,18 @@ def testGoals():
 def test():
     testSetup()
     testGoals()
-    # blocks(): one white pixel at (1, 9) in a 64x64 black picture lands in page 1, column 1, bit 1, both layers
+    # blocks(): a 64x64 picture gives 4 blocks of 32x32. One white pixel at (1, 9) lands in block 0, page 1, column 1, bit 1, both layers
     pic = Image.new('RGBA', (64, 64), (0, 0, 0, 255))
     pic.putpixel((1, 9), (255, 255, 255, 255))
-    b = blocks(pic, 1, 1)[0]
-    assert len(b) == 512 * LAYERS
+    pic.putpixel((33, 41), (255, 255, 255, 255))
+    bs = blocks(pic, 1, 1)
+    assert len(bs) == 4 and all(len(b) == 128 * LAYERS for b in bs) and bs[0] == bs[3] and bs[1] == bs[2] == bytes(128 * LAYERS)
     for layer in range(LAYERS):
-        assert b[layer * 512 + 64 + 1] == 2 and sum(b[layer * 512:(layer + 1) * 512]) == 2
+        assert bs[0][layer * 128 + 32 + 1] == 2 and sum(bs[0][layer * 128:(layer + 1) * 128]) == 2
     # light gray lights layer 1 only
     pic.putpixel((1, 9), (170, 170, 170, 255))
     b = blocks(pic, 1, 1)[0]
-    assert [b[layer * 512 + 65] for layer in range(LAYERS)] == [0, 2]
+    assert [b[layer * 128 + 33] for layer in range(LAYERS)] == [0, 2]
     assert terrainKind(0) == 3 and terrainKind(15) == 0 and terrainKind(17) == 1 and terrainKind(30) == 5
     assert terrainKind(18) == 6 and terrainKind(19) == 2
     assert [terrainKind(TerrainTiles + i) for i in range(len(ExtraKinds))] == ExtraKinds and list(ExtraSlots)[0] == 50

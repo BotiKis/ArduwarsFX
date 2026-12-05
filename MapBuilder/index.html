@@ -2049,7 +2049,7 @@ $('fileIn').addEventListener('change', async e => {
 function load(m) { cur = m; cur.scenery = cur.scenery || []; selPiece = null; sel = null; osel = new Set(); dirty = false; undoStack.length = 0; redoStack.length = 0; try { localStorage.setItem('aw-map', m.name); } catch (e) {} }
 
 // ---- Examples: finished maps of the game. The web page holds them in examples/, a local server in the game's main folder finds them in Assets. ----
-const EXAMPLES = ['duel', 'islands', 'lookout', 'open sea', 'outpost', 'ridge', 'skirmish', 'twin lakes'];
+const EXAMPLES = ['lookout', 'open sea', 'outpost', 'ridge', 'skirmish', 'twin lakes'];
 function examplesDialog() {
   const list = document.createElement('div'); list.className = 'files';
   for (const n of EXAMPLES) {

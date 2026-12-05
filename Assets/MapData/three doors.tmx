@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="isometric" renderorder="right-down" width="15" height="15" tilewidth="48" tileheight="24" infinite="0" nextlayerid="3" nextobjectid="24">
+ <properties>
+  <property name="money1" type="int" value="3000"/>
+  <property name="money2" type="int" value="3000"/>
+ </properties>
+ <tileset firstgid="1" source="tiles.tsx"/>
+ <layer id="1" name="Terrain" width="15" height="15">
+  <data encoding="csv">
+18,18,16,16,16,18,16,16,16,16,19,20,18,12,2,
+16,16,16,16,16,16,16,16,16,16,18,16,16,16,12,
+16,16,16,16,16,16,26,26,26,26,26,26,16,16,18,
+19,16,16,16,16,16,16,18,16,16,16,20,31,16,20,
+16,16,16,16,16,16,19,20,16,14,15,16,31,18,19,
+20,16,16,16,26,26,24,16,14,11,8,16,31,16,16,
+18,16,16,16,16,16,31,16,12,8,16,16,31,16,16,
+16,18,16,20,19,20,31,16,16,16,20,18,31,16,16,
+18,16,16,16,16,19,33,26,26,24,19,16,31,16,16,
+16,16,16,18,16,16,19,20,16,31,16,16,16,16,18,
+16,16,16,16,20,16,16,19,16,31,16,16,16,16,16,
+16,18,16,18,16,18,16,20,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+15,16,16,18,16,16,16,18,16,16,16,16,16,16,18,
+5,15,16,16,16,16,18,16,18,20,16,19,16,16,18
+</data>
+ </layer>
+ <objectgroup id="2" name="Buildings">
+  <object id="1" gid="41" type="player1" x="96" y="144" width="48" height="64"/>
+<object id="2" gid="44" type="player1" x="144" y="72" width="48" height="64"/>
+<object id="3" gid="42" type="" x="48" y="144" width="48" height="64"/>
+<object id="4" gid="43" type="player1" x="72" y="72" width="48" height="64"/>
+<object id="5" gid="42" type="player1" x="72" y="96" width="48" height="64"/>
+<object id="6" gid="42" type="player1" x="144" y="120" width="48" height="64"/>
+<object id="7" gid="42" type="" x="24" y="72" width="48" height="64"/>
+<object id="8" gid="42" type="" x="216" y="24" width="48" height="64"/>
+<object id="9" gid="43" type="" x="48" y="240" width="48" height="64"/>
+<object id="10" gid="42" type="" x="216" y="96" width="48" height="64"/>
+<object id="11" gid="46" type="player2" x="240" y="288" width="48" height="64"/>
+<object id="12" gid="44" type="player2" x="312" y="240" width="48" height="64"/>
+<object id="13" gid="42" type="" x="240" y="336" width="48" height="64"/>
+<object id="14" gid="43" type="player2" x="312" y="312" width="48" height="64"/>
+<object id="15" gid="42" type="player2" x="288" y="312" width="48" height="64"/>
+<object id="16" gid="42" type="player2" x="264" y="240" width="48" height="64"/>
+<object id="17" gid="42" type="" x="312" y="360" width="48" height="64"/>
+<object id="18" gid="42" type="" x="360" y="168" width="48" height="64"/>
+<object id="19" gid="43" type="" x="144" y="336" width="48" height="64"/>
+<object id="20" gid="42" type="" x="288" y="168" width="48" height="64"/>
+<object id="21" gid="42" type="" x="72" y="312" width="48" height="64"/>
+<object id="22" gid="42" type="" x="192" y="192" width="48" height="64"/>
+<object id="23" gid="42" type="" x="312" y="72" width="48" height="64"/>
+ </objectgroup>
+</map>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="16" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="5" nextobjectid="4">
+ <properties>
+  <property name="money1" type="int" value="1000"/>
+  <property name="money2" type="int" value="1000"/>
+  <property name="goal" value="ESCORT BRANKA TO VREE"/>
+  <property name="onePlayer" type="bool" value="true"/>
+  <property name="twoPlayer" type="bool" value="true"/>
+ </properties>
+ <tileset firstgid="1" source="../tiles.tsx"/>
+ <tileset firstgid="60" source="../units.tsx"/>
+ <layer id="1" name="Terrain" width="16" height="16">
+  <data encoding="csv">
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16
+</data>
+ </layer>
+ <objectgroup id="2" name="Buildings">
+ </objectgroup>
+ <objectgroup id="3" name="units">
+  <object id="1" name="ESCORT" gid="60" type="player1" x="66" y="330" width="24" height="24"/>
+  <object id="2" gid="60" type="player2" x="306" y="66" width="24" height="24"/>
+ </objectgroup>
+ <objectgroup id="4" name="Goal">
+  <object id="3" name="GOAL" x="300" y="108">
+   <point/>
+  </object>
+ </objectgroup>
+</map>

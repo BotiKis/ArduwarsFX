@@ -127,6 +127,17 @@ The game leaves out USB support to make room. So before a new upload: switch the
 * **Peter Brown (tiberiusbrown)**: the ArduboyG grayscale library, SpritesU and the Ardens emulator
 * **MrBlinky**: the Arduboy FX libraries and tools
 
+### Mapmakers
+
+These maps are rebuilt from [Advance Wars By Web](https://awbw.amarriner.com/) with their creators' permission.
+
+| In the game | Original map | Creator |
+|---|---|---|
+| CAUSTIC | [Caustic Finale](https://awbw.amarriner.com/prevmaps.php?maps_id=36927) | Hellraider |
+| NATURE | [Force of Nature](https://awbw.amarriner.com/prevmaps.php?maps_id=58876) | mori8 |
+| NORMANDIE | [1vs1 Normandie](https://awbw.amarriner.com/prevmaps.php?maps_id=67073) | wyj_0081 |
+| VERDUN | [1vs1 Verdun](https://awbw.amarriner.com/prevmaps.php?maps_id=65213) | wyj_0081 |
+
 <!-- RELEASE: third-party credits -->
 **Third-party credits:** come with the release.
 

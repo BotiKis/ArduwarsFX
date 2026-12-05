@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="isometric" renderorder="right-down" width="18" height="18" tilewidth="48" tileheight="24" infinite="0" nextlayerid="3" nextobjectid="55">
+ <properties>
+  <property name="money1" type="int" value="3000"/>
+  <property name="money2" type="int" value="3000"/>
+ </properties>
+ <tileset firstgid="1" source="tiles.tsx"/>
+ <tileset firstgid="1000" source="units.tsx"/>
+ <layer id="1" name="Terrain" width="18" height="18">
+  <data encoding="csv">
+16,18,16,70,16,16,16,18,20,20,18,84,8,20,16,12,80,16,
+16,16,16,70,18,16,16,16,16,16,16,70,16,16,16,16,72,86,
+18,66,65,69,16,16,18,16,18,16,16,70,18,16,18,16,16,12,
+65,69,16,16,16,16,64,86,89,65,65,69,16,16,20,18,16,16,
+40,16,18,20,16,16,16,12,8,40,16,16,16,18,16,16,16,20,
+31,16,20,20,18,16,16,18,27,30,18,16,18,16,16,18,16,14,
+16,16,16,16,16,33,26,26,30,16,16,16,16,16,66,65,65,83,
+18,16,16,24,16,18,16,16,18,18,16,16,18,16,70,16,16,18,
+16,16,18,31,16,16,16,20,20,20,18,16,27,37,70,16,16,20,
+20,16,16,33,26,16,16,18,20,20,18,27,30,14,90,18,16,20,
+18,16,16,16,16,16,18,16,18,20,16,31,18,12,80,16,16,18,
+65,65,63,16,18,16,16,18,16,16,16,31,16,16,68,18,16,16,
+20,40,68,16,16,20,16,16,16,16,18,33,16,16,16,16,16,16,
+16,33,24,18,16,16,18,16,31,16,16,16,18,16,16,16,18,16,
+16,18,33,24,18,16,16,16,33,26,24,16,20,20,16,66,65,65,
+16,20,16,33,24,64,63,16,16,18,16,16,20,18,16,70,16,16,
+65,63,20,18,33,37,70,16,16,16,16,16,16,16,66,69,16,18,
+16,70,16,16,16,20,70,18,20,16,18,16,26,37,70,18,16,16
+</data>
+ </layer>
+ <objectgroup id="2" name="Buildings">
+  <object id="1" gid="42" type="" x="24" y="24" width="48" height="64"/>
+<object id="2" gid="42" type="" x="168" y="24" width="48" height="64"/>
+<object id="3" gid="42" type="" x="360" y="24" width="48" height="64"/>
+<object id="4" gid="42" type="" x="72" y="48" width="48" height="64"/>
+<object id="5" gid="43" type="player1" x="216" y="48" width="48" height="64"/>
+<object id="6" gid="43" type="" x="312" y="48" width="48" height="64"/>
+<object id="7" gid="42" type="" x="120" y="72" width="48" height="64"/>
+<object id="8" gid="41" type="player1" x="264" y="72" width="48" height="64"/>
+<object id="9" gid="42" type="" x="432" y="96" width="48" height="64"/>
+<object id="10" gid="42" type="" x="48" y="120" width="48" height="64"/>
+<object id="11" gid="45" type="" x="216" y="120" width="48" height="64"/>
+<object id="12" gid="42" type="" x="264" y="120" width="48" height="64"/>
+<object id="13" gid="42" type="" x="144" y="144" width="48" height="64"/>
+<object id="14" gid="43" type="" x="408" y="144" width="48" height="64"/>
+<object id="15" gid="43" type="" x="24" y="168" width="48" height="64"/>
+<object id="16" gid="42" type="" x="288" y="168" width="48" height="64"/>
+<object id="17" gid="42" type="" x="72" y="192" width="48" height="64"/>
+<object id="18" gid="42" type="" x="192" y="192" width="48" height="64"/>
+<object id="19" gid="42" type="" x="336" y="192" width="48" height="64"/>
+<object id="20" gid="46" type="player2" x="384" y="192" width="48" height="64"/>
+<object id="21" gid="43" type="player2" x="48" y="240" width="48" height="64"/>
+<object id="22" gid="42" type="" x="144" y="240" width="48" height="64"/>
+<object id="23" gid="45" type="" x="336" y="240" width="48" height="64"/>
+<object id="24" gid="43" type="player2" x="408" y="240" width="48" height="64"/>
+<object id="25" gid="42" type="" x="96" y="264" width="48" height="64"/>
+<object id="26" gid="42" type="" x="264" y="264" width="48" height="64"/>
+<object id="27" gid="42" type="" x="168" y="288" width="48" height="64"/>
+<object id="28" gid="42" type="" x="432" y="288" width="48" height="64"/>
+<object id="29" gid="42" type="" x="216" y="312" width="48" height="64"/>
+<object id="30" gid="42" type="" x="312" y="312" width="48" height="64"/>
+<object id="31" gid="42" type="" x="24" y="336" width="48" height="64"/>
+<object id="32" gid="42" type="" x="384" y="336" width="48" height="64"/>
+<object id="33" gid="42" type="" x="192" y="360" width="48" height="64"/>
+<object id="34" gid="42" type="" x="264" y="384" width="48" height="64"/>
+<object id="35" gid="42" type="" x="408" y="384" width="48" height="64"/>
+<object id="36" gid="43" type="player1" x="216" y="408" width="48" height="64"/>
+<object id="37" gid="42" type="" x="336" y="408" width="48" height="64"/>
+<object id="38" gid="42" type="" x="120" y="432" width="48" height="64"/>
+<object id="39" gid="43" type="" x="288" y="432" width="48" height="64"/>
+<object id="40" gid="42" type="" x="432" y="432" width="48" height="64"/>
+<object id="41" gid="48" x="384" y="24" width="48" height="64"/>
+<object id="42" gid="48" x="96" y="48" width="48" height="64"/>
+<object id="43" gid="49" x="72" y="72" width="48" height="64"/>
+<object id="44" gid="48" x="288" y="72" width="48" height="64"/>
+<object id="45" gid="49" x="432" y="72" width="48" height="64"/>
+<object id="46" gid="49" x="24" y="96" width="48" height="64"/>
+<object id="47" gid="49" x="240" y="96" width="48" height="64"/>
+<object id="48" gid="49" x="384" y="168" width="48" height="64"/>
+<object id="49" gid="48" x="360" y="216" width="48" height="64"/>
+<object id="50" gid="49" x="48" y="288" width="48" height="64"/>
+<object id="51" gid="49" x="408" y="360" width="48" height="64"/>
+<object id="52" gid="48" x="384" y="384" width="48" height="64"/>
+<object id="53" gid="48" x="168" y="408" width="48" height="64"/>
+<object id="54" gid="48" x="360" y="432" width="48" height="64"/>
+ </objectgroup>
+ <objectgroup id="3" name="Scenery"><object id="900" gid="56" x="432" y="24" width="48" height="64"/><object id="901" gid="57" x="24" y="432" width="48" height="64"/></objectgroup>
+ <objectgroup id="4" name="units"><object id="950" gid="1000" type="player2" x="42" y="234" width="24" height="24"/></objectgroup>
+</map>

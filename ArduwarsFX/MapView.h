@@ -4,7 +4,7 @@
 // Projection: tile (c, r) has its 48x48 picture at x = (c-r)*24 + originX, y = (c+r)*12 on the map picture.
 // Its ground diamond: top corner at (24, 16), center (24, 28), bottom corner (24, 40) in the picture.
 // The terrain and the buildings of a map are baked into one picture on the FX chip (tools/mapconv.py),
-// cut into 64x64 blocks. A layer draws the 2 to 6 blocks on screen, then the draw list:
+// cut into 32x32 blocks. A layer draws the up to 15 blocks on screen, then the draw list:
 // cursor, units, owner marks, and the tops of trees, mountains and buildings that stand in front
 // of a unit or the cursor. The draw list is made ahead for a margin around the screen, so panning
 // rarely has to make it again, and the 3 layers read no map data.
@@ -20,8 +20,8 @@ uint24_t mapGrid;         // FX address: one byte per tile
 uint8_t tallBits[MaxMapSize * MaxMapSize / 8];   // tiles with a tree or mountain top, bit r*32 + c
 // The map record's header, read in one go by loadMap (54 bytes less than one variable at a time).
 struct AWMapHeader {
-  uint8_t w, h, cols, rows, count;   // size in tiles, in 64x64 blocks, the building count
-  uint24_t blockTable;     // FX address: one uint16 per 64x64 block (low byte first), a table per wave step
+  uint8_t w, h, cols, rows, count;   // size in tiles, in 32x32 blocks, the building count
+  uint24_t blockTable;     // FX address: one uint16 per 32x32 block (low byte first), a table per wave step
   uint24_t routes;         // FX address: the AI's route maps (AI.h, tools/mapconv.py)
   uint24_t firstBuilding;  // FX address: per diagonal c+r its first building
   uint24_t buildings;      // FX address: 7 bytes per building, back to front
@@ -74,9 +74,9 @@ extern bool rangeOn, arrowOn;
 static void drawTiles(uint8_t plane, uint8_t phase, bool fog);
 static __attribute__((noinline)) void drawArrow(uint8_t plane);
 
-// The 2 to 6 blocks on screen: block index in mapBlocks.
-uint16_t blocks[2][3];
-uint8_t blockC, blockR;   // first block column and row on screen
+// The up to 15 blocks on screen: block index in mapBlocks.
+uint16_t blocks[3][5];
+int8_t blockC, blockR;   // first block column and row on screen, the column can be left of the map (-1)
 // The sea's glints: the map is baked once per wave step (tools/mapconv.py), a step every WavePictures pictures.
 constexpr uint8_t WaveSteps = 16, WavePictures = 10;
 uint8_t waveStep, waveTick, waveAt;
@@ -355,13 +355,14 @@ static void prepareCursor() {
   addFronts(c, r);
 }
 
-// The 2 to 6 map blocks on screen.
+// The map blocks on screen.
 static void prepareBlocks() {
-  blockC = camX / 64;
-  blockR = camY / 64;
-  for (uint8_t br = 0; br < 2; br++) {
-    FX::seekData(mapBlockTable + (waveStep * blockRows + blockR + br) * blockCols * 2 + blockC * 2);
-    fxReadBytes((uint8_t *)blocks[br], 6);
+  blockC = camX / 32;
+  blockR = camY / 32;
+  for (uint8_t br = 0; br < 3; br++) {
+    // the row's start and the column apart: left of the map the column is -1, in one unsigned sum it would wrap at 16 bits
+    FX::seekData(mapBlockTable + (waveStep * blockRows + blockR + br) * blockCols * 2u + blockC * 2);
+    fxReadBytes((uint8_t *)blocks[br], 10);
     FX::readEnd();
   }
 }
@@ -387,11 +388,11 @@ static __attribute__((noinline)) void drawPlaced(int16_t x, int16_t y, const AWT
   memcpy_P(&t, entry, sizeof(t));
   SpritesU::drawBasic(x + t.x, y + t.y, t.w, t.h, pictures + t.start, arduboy.currentPlane(), SpritesU::MODE_PLUSMASKFX);
 }
-// Map block bc, br of the 2 to 6 on screen.
+// Map block bc, br of those on screen.
 static __attribute__((noinline)) void drawBlock(uint8_t bc, uint8_t br) {
-  int16_t x = (blockC + bc) * 64 - camX, y = (blockR + br) * 64 - camY;
+  int16_t x = (blockC + bc) * 32 - camX, y = (blockR + br) * 32 - camY;
   if (x < WIDTH && y < HEIGHT && uint8_t(blockC + bc) < blockCols && uint8_t(blockR + br) < blockRows)   // past the map: black
-    drawSquare(x, y, 64, mapBlocks, blocks[br][bc]);
+    drawSquare(x, y, 32, mapBlocks, blocks[br][bc]);
 }
 
 static void drawMap() {
@@ -404,8 +405,8 @@ static void drawMap() {
       prepareBlocks();
     }
   }
-  for (uint8_t br = 0; br < 2; br++)
-    for (uint8_t bc = 0; bc < 3; bc++) drawBlock(bc, br);
+  for (uint8_t br = 0; br < 3; br++)
+    for (uint8_t bc = 0; bc < 5; bc++) drawBlock(bc, br);
   uint8_t phase = pictureCount >> 1, step = pictureCount >> 3 & 7;   // step: units' idle, all together, 8 steps
   drawTiles(plane, 0, true);   // the fog
   if (rangeOn) drawTiles(plane, phase, false);
@@ -477,13 +478,13 @@ static __attribute__((noinline)) int16_t clampTo(int16_t v, int16_t top) { retur
 // Once per picture, after the camera moved: blocks, cursor and draw list.
 static void updateMapView() {
   int16_t span = (mapW + mapH) * 12;
-  // One tile past the map on every side, so the screen center reaches the corner tiles (under 64: blockC stays 0).
+  // One tile past the map on every side, so the screen center reaches the corner tiles (blockC may be -1 there).
   camX = clampTo(camX + 48, 2 * span - WIDTH + 96) - 48;
   camY = clampTo(camY + 24, span + 72 - HEIGHT) - 24;
   uint8_t lastC = cursorC, lastR = cursorR;
   bool wasOn = cursorOn;
   findCursor();
-  if (mapChanged || uint8_t(camX / 64) != blockC || uint8_t(camY / 64) != blockR) prepareBlocks();   // only when the screen reaches a new block
+  if (mapChanged || int8_t(camX / 32) != blockC || int8_t(camY / 32) != blockR) prepareBlocks();   // only when the screen reaches a new block
   // The units' part of the draw list only when the camera left its area or units changed.
   if (mapChanged) prepareTopBar();   // whatever the bar shows changes together with the map
   if (mapChanged || uint16_t(camX - winX0) > 2 * ListMargin || uint16_t(camY - winY0) > 2 * ListMargin) {
