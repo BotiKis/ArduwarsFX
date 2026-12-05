@@ -32,13 +32,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Exception: the rebuilt maps
 
-The license above does not cover the maps CAUSTIC, NATURE, NORMANDIE and VERDUN.
-They are rebuilt from maps by other creators on Advance Wars By Web and are used
-with their creators' permission. See "Mapmakers" in readme.md for the original
-maps and their creators.
+The license above does not cover the maps AIR BLOCK, CAUSTIC, NATURE, NORMANDIE
+and VERDUN. They are rebuilt from maps by other creators on Advance Wars By Web
+and are used with their creators' permission. See "Mapmakers" in readme.md for
+the original maps and their creators.
 
-This exception covers the map files Assets/MapData/caustic.tmx, nature.tmx,
-normandie.tmx and verdun.tmx, and every copy of these map layouts, for example
+This exception covers the map files Assets/MapData/air block.tmx, caustic.tmx,
+nature.tmx, normandie.tmx and verdun.tmx, and every copy of these map layouts, for example
 in the FX chip data, the download files, the Map Builder examples and pictures.
 No right to copy, change or share these maps comes with this project. To use one
 of them elsewhere, ask its creator.

@@ -1,5 +1,6 @@
 // Made by tools/mapconv.py: the map names in list order, then the goal lines. Do not edit.
-mapText = string 'BACKSTAB'
+mapText = string 'AIR BLOCK'
+string 'BACKSTAB'
 string 'BLIND DUEL'
 string 'CANYON'
 string 'CAUSTIC'

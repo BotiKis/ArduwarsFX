@@ -133,6 +133,7 @@ These maps are rebuilt from [Advance Wars By Web](https://awbw.amarriner.com/) w
 
 | In the game | Original map | Creator |
 |---|---|---|
+| AIR BLOCK | [Airplane Blockades](https://awbw.amarriner.com/prevmaps.php?maps_id=50278) | tst5383 |
 | CAUSTIC | [Caustic Finale](https://awbw.amarriner.com/prevmaps.php?maps_id=36927) | Hellraider |
 | NATURE | [Force of Nature](https://awbw.amarriner.com/prevmaps.php?maps_id=58876) | mori8 |
 | NORMANDIE | [1vs1 Normandie](https://awbw.amarriner.com/prevmaps.php?maps_id=67073) | wyj_0081 |
