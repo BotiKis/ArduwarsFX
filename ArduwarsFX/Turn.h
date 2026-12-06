@@ -384,14 +384,14 @@ static void upkeep() {
 
 static AWText missionText(uint8_t m, uint8_t field);
 // The map's reinforcements whose day has come arrive as the day starts (after the map's tiles, tools/mapconv.py:
-// a count, then per unit its day and the AWUnit). A taken tile or a full army: that one stays away.
+// a count, then per unit its day, its side and the AWUnit). A taken tile or a full army: that one stays away.
 static void reinforce() {
   FX::seekData(mapGrid + mapW * mapH);
-  for (uint8_t n = FX::readPendingUInt8(); n && match.unitCount[1] < MaxUnits; n--) {
-    uint8_t day = FX::readPendingUInt8();
-    AWUnit &u = unitOf(1, match.unitCount[1]);   // straight into the next free place, counted only when it arrives
+  for (uint8_t n = FX::readPendingUInt8(); n; n--) {
+    uint8_t day = FX::readPendingUInt8(), s = FX::readPendingUInt8();
+    AWUnit u;
     fxReadBytes((uint8_t *)&u, sizeof(u));
-    if (day == match.day && !unitOn(u.c, u.r)) match.unitCount[1]++;
+    if (day == match.day && match.unitCount[s] < MaxUnits && !unitOn(u.c, u.r)) unitOf(s, match.unitCount[s]++) = u;
   }
   FX::readEnd();
 }

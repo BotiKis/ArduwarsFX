@@ -38,7 +38,7 @@
 #   Every map's own settings (startSetup): map properties money1, money2 (as the top bar shows it, default 1000) and an object
 #   layer "units" with start units from units.tsx (Class player1 or player2). A unit with the int property facing (0 front-right,
 #   1 front-left, 2 back-left, 3 back-right) starts that way, without it it faces the enemy HQ. A player2 unit with the int
-#   property day (2-255) is a reinforcement: it arrives when that day starts. A unit named ESCORT goes first (Turn.h).
+#   property day (2-255), on either side, is a reinforcement: it arrives when that day starts. A unit named ESCORT goes first (Turn.h).
 #   A story map may also have an object layer "Goal" (the escort goal tile): tools/story.py reads it.
 #   A bridge piece is no building: it stands on a sea or shore tile, makes it a road and is stamped into the picture.
 #   Slots 99 and 100 are the same on a plains or road tile: a single land tile between two bridges, with pillars.
@@ -578,7 +578,7 @@ def facing(c, r, hc, hr):
 
 def startSetup(tmx, w, h, tiles, blds):
     # a map's own settings: money (2 x uint16 low byte first, in hundreds), each side's start units as AWUnit bytes
-    # (Match.h), the reinforcements (a count, then per unit its day and the AWUnit: Turn.h reinforce)
+    # (Match.h), the reinforcements (a count, then per unit its day, its side 0 or 1 and the AWUnit: Turn.h reinforce)
     name = os.path.basename(tmx)
     def fail(msg): sys.exit(f'{name}: {msg}')
     root = ET.parse(tmx).getroot()
@@ -601,12 +601,12 @@ def startSetup(tmx, w, h, tiles, blds):
         if fp is not None and not 0 <= int(fp.get('value')) <= 3: fail(f'unit {obj.get("id")} has facing {fp.get("value")}, it is 0 to 3')
         face = int(fp.get('value')) if fp is not None else facing(c, r, *hq.get(3 - owner, (0, 0)))
         day = int(dp.get('value')) if dp is not None else 0
-        if day and owner != 2: fail('only player2 units get a day')
         if day and not 2 <= day <= 255: fail(f'unit {obj.get("id")} has day {day}, a reinforcement comes on day 2 to 255')
+        if day and obj.get('name') == 'ESCORT': fail('the ESCORT unit cannot be a reinforcement')
         up = tiles[r * w + c] == MountainTile or (c, r) in high
         # AWUnit, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind 4, health 4
         raw = bytes([c, r | up << 5 | face << 6, kind | FullHealth << 4])
-        if day: late.append(bytes([day]) + raw)
+        if day: late.append(bytes([day, owner - 1]) + raw)
         elif obj.get('name') == 'ESCORT': units[owner - 1].insert(0, raw)   # the escorted unit is player 1's first (Turn.h)
         else: units[owner - 1].append(raw)
     if any(len(u) > MaxUnits for u in units): fail(f'more than {MaxUnits} units on a side')
@@ -642,7 +642,11 @@ def testSetup():
                                    '<properties><property name="money1" value="5000"/><property name="money2" value="300"/></properties>')
         assert money == bytes([50, 0, 3, 0]) and units[1] == b''
         assert units[0][2] == 1 | 10 << 4 and units[0][3:] == bytes([2, 1 | 32 | 1 << 6, 10 << 4])   # the escort first, the other one high on the city
-        assert late[:2] == bytes([1, 3]) and late[3] & 32   # on the mountain tile
+        assert late[:3] == bytes([1, 3, 1]) and late[4] & 32   # on the mountain tile
+        late = setup('<object gid="60" type="player1" x="24" y="0"><properties><property name="day" value="2"/></properties></object>')[2]
+        assert late[:3] == bytes([1, 2, 0])   # a player 1 reinforcement: day 2, side 0
+        try: setup('<object name="ESCORT" gid="60" type="player1" x="0" y="0"><properties><property name="day" value="2"/></properties></object>'); assert False
+        except SystemExit: pass
         try: setup('<object gid="60" type="player1" x="0" y="0"/>' * 2); assert False
         except SystemExit: pass
 
@@ -706,7 +710,7 @@ def main(mapsDir, fxDir):
            '// (start owner + 4 * capture points), match.goal and match.goalLine (the goal line\'s text number, low byte first,',
            '// 0 none). Then one byte per tile row by row (top',
            '// frame + 1 in the high 4 bits, 0 for none, terrain kind in the low 4 bits) and the reinforcements (a count, then',
-           '// per unit its day and the AWUnit).',
+           '// per unit its day, its side 0 or 1 and the AWUnit).',
            '// mapNFirst: per diagonal c+r the index of its first building (width + height - 1 bytes).',
            '// mapNBuildings: 7 bytes per building, back to front: column, row, kind + 16 * picture (its top in mapTops.h),',
            '// picture x and y on the map picture (int16). The block table holds one uint16 per 32x32 block, low byte first',
