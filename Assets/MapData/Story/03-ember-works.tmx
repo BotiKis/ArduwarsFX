@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="14" height="8" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="105">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="16" height="8" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="304">
  <properties>
   <property name="money1" type="int" value="3000"/>
   <property name="money2" type="int" value="1000"/>
@@ -11,16 +11,16 @@
  </properties>
  <tileset firstgid="1" source="../tiles.tsx"/>
  <tileset firstgid="60" source="../units.tsx"/>
- <layer id="1" name="Terrain" width="14" height="8">
+ <layer id="1" name="Terrain" width="16" height="8">
   <data encoding="csv">
-20,19,19,16,16,20,19,16,16,16,16,16,18,18,
-20,20,19,16,16,16,18,16,16,16,16,16,16,18,
-20,16,16,16,16,20,16,16,20,16,16,16,16,16,
-20,16,16,16,18,27,26,26,26,26,26,26,26,26,
-26,26,26,26,26,30,20,16,16,16,19,16,16,16,
-20,20,16,16,16,20,16,16,18,14,13,89,65,86,
-20,19,16,19,16,16,20,16,14,11,4,8,16,12,
-20,20,19,20,19,16,16,18,10,7,16,19,18,16
+20,19,19,16,16,20,19,16,16,16,16,16,18,18,18,18,
+20,20,19,16,16,16,18,16,16,16,16,16,16,16,18,18,
+20,16,16,16,16,20,16,16,20,16,18,16,16,16,16,18,
+20,16,16,16,18,19,20,25,26,26,26,26,26,26,26,26,
+26,26,26,26,26,22,20,16,16,16,19,16,16,16,16,18,
+20,20,16,16,16,20,16,16,18,14,13,89,65,63,16,18,
+20,19,16,19,16,16,20,16,14,11,4,8,16,72,65,65,
+20,20,19,20,19,16,16,18,10,7,16,19,18,16,18,18
 </data>
  </layer>
  <objectgroup id="2" name="Buildings">
@@ -46,7 +46,7 @@
   <object id="17" gid="93" x="230" y="46" width="48" height="64"/>
   <object id="18" gid="96" x="253" y="21" width="48" height="64"/>
   <object id="19" gid="92" x="106.5" y="19.5" width="48" height="64"/>
-  <object id="20" gid="97" x="123.5" y="86.5" width="48" height="64"/>
+  <object id="20" gid="97" x="120" y="96" width="48" height="64"/>
   <object id="21" gid="93" x="98.5" y="105.5" width="48" height="64"/>
   <object id="22" gid="94" x="87" y="105" width="48" height="64"/>
   <object id="23" gid="97" x="149.5" y="140.5" width="48" height="64"/>
@@ -78,122 +78,364 @@
   <object id="49" gid="96" x="26" y="144" width="48" height="64"/>
   <object id="50" gid="96" x="76.5" y="135.5" width="48" height="64"/>
   <object id="51" gid="92" x="20" y="102" width="48" height="64"/>
-  <object id="52" gid="183" x="96" y="24" width="48" height="64"/>
-  <object id="53" gid="199" x="96" y="48" width="48" height="64"/>
-  <object id="54" gid="151" x="120" y="24" width="48" height="64"/>
-  <object id="55" gid="167" x="120" y="48" width="48" height="64"/>
-  <object id="56" gid="199" x="144" y="48" width="48" height="64"/>
-  <object id="57" gid="183" x="192" y="24" width="48" height="64"/>
-  <object id="58" gid="199" x="192" y="48" width="48" height="64"/>
-  <object id="59" gid="151" x="216" y="24" width="48" height="64"/>
-  <object id="60" gid="167" x="216" y="48" width="48" height="64"/>
-  <object id="61" gid="179" x="240" y="24" width="48" height="64"/>
-  <object id="62" gid="199" x="240" y="48" width="48" height="64"/>
-  <object id="63" gid="151" x="72" y="72" width="48" height="64"/>
-  <object id="64" gid="183" x="96" y="72" width="48" height="64"/>
-  <object id="65" gid="151" x="120" y="72" width="48" height="64"/>
-  <object id="66" gid="151" x="168" y="72" width="48" height="64"/>
-  <object id="67" gid="183" x="192" y="72" width="48" height="64"/>
-  <object id="68" gid="183" x="240" y="72" width="48" height="64"/>
-  <object id="69" gid="137" x="264" y="24" width="48" height="64"/>
-  <object id="70" gid="161" x="264" y="48" width="48" height="64"/>
-  <object id="71" gid="145" x="264" y="72" width="48" height="64"/>
-  <object id="72" gid="183" x="48" y="72" width="48" height="64"/>
-  <object id="73" gid="199" x="48" y="96" width="48" height="64"/>
-  <object id="74" gid="167" x="72" y="96" width="48" height="64"/>
-  <object id="75" gid="199" x="96" y="96" width="48" height="64"/>
-  <object id="76" gid="159" x="168" y="144" width="48" height="64"/>
-  <object id="77" gid="183" x="192" y="120" width="48" height="64"/>
-  <object id="78" gid="199" x="192" y="144" width="48" height="64"/>
-  <object id="79" gid="151" x="216" y="120" width="48" height="64"/>
-  <object id="80" gid="183" x="240" y="120" width="48" height="64"/>
-  <object id="81" gid="167" x="72" y="144" width="48" height="64"/>
-  <object id="82" gid="151" x="72" y="168" width="48" height="64"/>
-  <object id="83" gid="199" x="96" y="144" width="48" height="64"/>
-  <object id="84" gid="163" x="120" y="144" width="48" height="64"/>
-  <object id="85" gid="151" x="120" y="168" width="48" height="64"/>
-  <object id="86" gid="183" x="144" y="168" width="48" height="64"/>
-  <object id="87" gid="199" x="144" y="192" width="48" height="64"/>
-  <object id="88" gid="167" x="168" y="192" width="48" height="64"/>
-  <object id="89" gid="183" x="192" y="168" width="48" height="64"/>
+  <object id="52" gid="114" x="283" y="55" width="48" height="64"/>
+  <object id="53" gid="113" x="392" y="122" width="48" height="64"/>
+  <object id="54" gid="113" x="345" y="121" width="48" height="64"/>
+  <object id="55" gid="111" x="308" y="16" width="48" height="64"/>
+  <object id="56" gid="113" x="333.5" y="20.5" width="48" height="64"/>
+  <object id="57" gid="113" x="346" y="60" width="48" height="64"/>
+  <object id="58" gid="116" x="388" y="50" width="48" height="64"/>
+  <object id="59" gid="112" x="364" y="30" width="48" height="64"/>
+  <object id="60" gid="111" x="329" y="117" width="48" height="64"/>
+  <object id="61" gid="111" x="289" y="75" width="48" height="64"/>
+  <object id="62" gid="111" x="381" y="77" width="48" height="64"/>
+  <object id="63" gid="116" x="388.5" y="65.5" width="48" height="64"/>
+  <object id="64" gid="112" x="295" y="121" width="48" height="64"/>
+  <object id="65" gid="112" x="325" y="109" width="48" height="64"/>
+  <object id="66" gid="112" x="340" y="36" width="48" height="64"/>
+  <object id="67" gid="114" x="342.5" y="125.5" width="48" height="64"/>
+  <object id="68" gid="116" x="356.5" y="43.5" width="48" height="64"/>
+  <object id="69" gid="112" x="334.5" y="25.5" width="48" height="64"/>
+  <object id="70" gid="111" x="319" y="15" width="48" height="64"/>
+  <object id="71" gid="112" x="354" y="118" width="48" height="64"/>
+  <object id="72" gid="111" x="362" y="180" width="48" height="64"/>
+  <object id="73" gid="115" x="285.5" y="120.5" width="48" height="64"/>
+  <object id="74" gid="116" x="362" y="108" width="48" height="64"/>
+  <object id="75" gid="113" x="389.5" y="152.5" width="48" height="64"/>
+  <object id="76" gid="111" x="374" y="68" width="48" height="64"/>
+  <object id="77" gid="114" x="363" y="137" width="48" height="64"/>
+  <object id="78" gid="112" x="384.5" y="61.5" width="48" height="64"/>
+  <object id="79" gid="113" x="331" y="53" width="48" height="64"/>
+  <object id="80" gid="112" x="351.5" y="128.5" width="48" height="64"/>
+  <object id="81" gid="116" x="384" y="182" width="48" height="64"/>
+  <object id="82" gid="114" x="376.5" y="123.5" width="48" height="64"/>
+  <object id="83" gid="112" x="335.5" y="112.5" width="48" height="64"/>
+  <object id="84" gid="114" x="359" y="67" width="48" height="64"/>
+  <object id="85" gid="115" x="311" y="59" width="48" height="64"/>
+  <object id="86" gid="115" x="374.5" y="25.5" width="48" height="64"/>
+  <object id="87" gid="112" x="300.5" y="127.5" width="48" height="64"/>
+  <object id="88" gid="113" x="331.5" y="128.5" width="48" height="64"/>
+  <object id="89" gid="115" x="352.5" y="39.5" width="48" height="64"/>
+  <object id="90" gid="111" x="293.5" y="184.5" width="48" height="64"/>
+  <object id="91" gid="114" x="386" y="190" width="48" height="64"/>
+  <object id="92" gid="114" x="279.5" y="182.5" width="48" height="64"/>
+  <object id="93" gid="116" x="371.5" y="180.5" width="48" height="64"/>
+  <object id="94" gid="112" x="346" y="192" width="48" height="64"/>
+  <object id="95" gid="113" x="361" y="191" width="48" height="64"/>
+  <object id="96" gid="112" x="301.5" y="182.5" width="48" height="64"/>
+  <object id="97" gid="115" x="367.5" y="124.5" width="48" height="64"/>
+  <object id="98" gid="116" x="288.5" y="185.5" width="48" height="64"/>
+  <object id="99" gid="115" x="391" y="137" width="48" height="64"/>
+  <object id="100" gid="111" x="351.5" y="140.5" width="48" height="64"/>
+  <object id="101" gid="115" x="373" y="141" width="48" height="64"/>
+  <object id="102" gid="113" x="371.5" y="126.5" width="48" height="64"/>
+  <object id="103" gid="113" x="311.5" y="128.5" width="48" height="64"/>
+  <object id="104" gid="112" x="364" y="148" width="48" height="64"/>
+  <object id="105" gid="113" x="392.5" y="187.5" width="48" height="64"/>
+  <object id="106" gid="116" x="279" y="189" width="48" height="64"/>
+  <object id="107" gid="111" x="315" y="199" width="48" height="64"/>
+  <object id="108" gid="115" x="318" y="180" width="48" height="64"/>
+  <object id="109" gid="113" x="280" y="196" width="48" height="64"/>
+  <object id="110" gid="116" x="313.5" y="168.5" width="48" height="64"/>
+  <object id="111" gid="115" x="300.5" y="165.5" width="48" height="64"/>
+  <object id="112" gid="111" x="322" y="130" width="48" height="64"/>
+  <object id="113" gid="111" x="380" y="184" width="48" height="64"/>
+  <object id="114" gid="115" x="305" y="171" width="48" height="64"/>
+  <object id="115" gid="113" x="327" y="125" width="48" height="64"/>
+  <object id="116" gid="112" x="359.5" y="146.5" width="48" height="64"/>
+  <object id="117" gid="111" x="316" y="176" width="48" height="64"/>
+  <object id="118" gid="111" x="255" y="195" width="48" height="64"/>
+  <object id="119" gid="111" x="321" y="165" width="48" height="64"/>
+  <object id="120" gid="114" x="369.5" y="68.5" width="48" height="64"/>
+  <object id="121" gid="113" x="297.5" y="130.5" width="48" height="64"/>
+  <object id="122" gid="111" x="350" y="108" width="48" height="64"/>
+  <object id="123" gid="114" x="331" y="77" width="48" height="64"/>
+  <object id="124" gid="111" x="342" y="112" width="48" height="64"/>
+  <object id="125" gid="113" x="229" y="53" width="48" height="64"/>
+  <object id="126" gid="114" x="315.5" y="130.5" width="48" height="64"/>
+  <object id="127" gid="112" x="305" y="33" width="48" height="64"/>
+  <object id="128" gid="116" x="341.5" y="52.5" width="48" height="64"/>
+  <object id="129" gid="113" x="293" y="69" width="48" height="64"/>
+  <object id="130" gid="115" x="240" y="108" width="48" height="64"/>
+  <object id="131" gid="112" x="319.5" y="44.5" width="48" height="64"/>
+  <object id="132" gid="115" x="270.5" y="127.5" width="48" height="64"/>
+  <object id="133" gid="112" x="253.5" y="112.5" width="48" height="64"/>
+  <object id="134" gid="112" x="226.5" y="67.5" width="48" height="64"/>
+  <object id="135" gid="113" x="274" y="40" width="48" height="64"/>
+  <object id="136" gid="111" x="245" y="59" width="48" height="64"/>
+  <object id="137" gid="113" x="308" y="44" width="48" height="64"/>
+  <object id="138" gid="116" x="274.5" y="57.5" width="48" height="64"/>
+  <object id="139" gid="111" x="260" y="56" width="48" height="64"/>
+  <object id="140" gid="114" x="263" y="79" width="48" height="64"/>
+  <object id="141" gid="114" x="338.5" y="73.5" width="48" height="64"/>
+  <object id="142" gid="112" x="355" y="61" width="48" height="64"/>
+  <object id="143" gid="113" x="324.5" y="41.5" width="48" height="64"/>
+  <object id="144" gid="115" x="245" y="79" width="48" height="64"/>
+  <object id="145" gid="111" x="244" y="72" width="48" height="64"/>
+  <object id="146" gid="112" x="284.5" y="65.5" width="48" height="64"/>
+  <object id="147" gid="112" x="342.5" y="75.5" width="48" height="64"/>
+  <object id="148" gid="115" x="252" y="128" width="48" height="64"/>
+  <object id="149" gid="112" x="283" y="115" width="48" height="64"/>
+  <object id="150" gid="116" x="324.5" y="71.5" width="48" height="64"/>
+  <object id="151" gid="114" x="315.5" y="74.5" width="48" height="64"/>
+  <object id="152" gid="114" x="259.5" y="22.5" width="48" height="64"/>
+  <object id="153" gid="112" x="252" y="58" width="48" height="64"/>
+  <object id="154" gid="115" x="290.5" y="127.5" width="48" height="64"/>
+  <object id="155" gid="112" x="256" y="108" width="48" height="64"/>
+  <object id="156" gid="115" x="293" y="77" width="48" height="64"/>
+  <object id="157" gid="112" x="224" y="64" width="48" height="64"/>
+  <object id="158" gid="115" x="379" y="27" width="48" height="64"/>
+  <object id="159" gid="116" x="372" y="134" width="48" height="64"/>
+  <object id="160" gid="112" x="299.5" y="120.5" width="48" height="64"/>
+  <object id="161" gid="116" x="394" y="28" width="48" height="64"/>
+  <object id="162" gid="112" x="314.5" y="25.5" width="48" height="64"/>
+  <object id="163" gid="115" x="373.5" y="30.5" width="48" height="64"/>
+  <object id="164" gid="115" x="301.5" y="52.5" width="48" height="64"/>
+  <object id="165" gid="115" x="359" y="19" width="48" height="64"/>
+  <object id="166" gid="113" x="280.5" y="23.5" width="48" height="64"/>
+  <object id="167" gid="111" x="352" y="18" width="48" height="64"/>
+  <object id="168" gid="111" x="360" y="36" width="48" height="64"/>
+  <object id="169" gid="113" x="307" y="75" width="48" height="64"/>
+  <object id="170" gid="111" x="367.5" y="140.5" width="48" height="64"/>
+  <object id="171" gid="115" x="304" y="22" width="48" height="64"/>
+  <object id="172" gid="116" x="302" y="116" width="48" height="64"/>
+  <object id="173" gid="116" x="304.5" y="63.5" width="48" height="64"/>
+  <object id="174" gid="115" x="302.5" y="83.5" width="48" height="64"/>
+  <object id="175" gid="112" x="351.5" y="64.5" width="48" height="64"/>
+  <object id="176" gid="111" x="296" y="14" width="48" height="64"/>
+  <object id="177" gid="114" x="323.5" y="58.5" width="48" height="64"/>
+  <object id="178" gid="112" x="369" y="49" width="48" height="64"/>
+  <object id="179" gid="116" x="389.5" y="74.5" width="48" height="64"/>
+  <object id="180" gid="114" x="377" y="131" width="48" height="64"/>
+  <object id="181" gid="112" x="331" y="41" width="48" height="64"/>
+  <object id="182" gid="111" x="385" y="39" width="48" height="64"/>
+  <object id="183" gid="114" x="390" y="116" width="48" height="64"/>
+  <object id="184" gid="112" x="360" y="132" width="48" height="64"/>
+  <object id="185" gid="116" x="324" y="116" width="48" height="64"/>
+  <object id="186" gid="113" x="333.5" y="124.5" width="48" height="64"/>
+  <object id="187" gid="115" x="388" y="26" width="48" height="64"/>
+  <object id="188" gid="111" x="340.5" y="119.5" width="48" height="64"/>
+  <object id="189" gid="114" x="339" y="43" width="48" height="64"/>
+  <object id="190" gid="116" x="368.5" y="57.5" width="48" height="64"/>
+  <object id="191" gid="116" x="332.5" y="83.5" width="48" height="64"/>
+  <object id="192" gid="116" x="326" y="34" width="48" height="64"/>
+  <object id="193" gid="113" x="136.5" y="53.5" width="48" height="64"/>
+  <object id="194" gid="115" x="126" y="62" width="48" height="64"/>
+  <object id="195" gid="114" x="107.5" y="132.5" width="48" height="64"/>
+  <object id="196" gid="115" x="188" y="118" width="48" height="64"/>
+  <object id="197" gid="115" x="119" y="31" width="48" height="64"/>
+  <object id="198" gid="114" x="98.5" y="39.5" width="48" height="64"/>
+  <object id="199" gid="112" x="133" y="137" width="48" height="64"/>
+  <object id="200" gid="115" x="106" y="152" width="48" height="64"/>
+  <object id="201" gid="115" x="157" y="161" width="48" height="64"/>
+  <object id="202" gid="116" x="173" y="81" width="48" height="64"/>
+  <object id="203" gid="114" x="155" y="35" width="48" height="64"/>
+  <object id="204" gid="111" x="107" y="49" width="48" height="64"/>
+  <object id="205" gid="112" x="131" y="61" width="48" height="64"/>
+  <object id="206" gid="114" x="179.5" y="120.5" width="48" height="64"/>
+  <object id="207" gid="116" x="86" y="156" width="48" height="64"/>
+  <object id="208" gid="112" x="73" y="57" width="48" height="64"/>
+  <object id="209" gid="116" x="183.5" y="48.5" width="48" height="64"/>
+  <object id="210" gid="116" x="135.5" y="18.5" width="48" height="64"/>
+  <object id="211" gid="116" x="141.5" y="82.5" width="48" height="64"/>
+  <object id="212" gid="116" x="195" y="155" width="48" height="64"/>
+  <object id="213" gid="112" x="220" y="124" width="48" height="64"/>
+  <object id="214" gid="115" x="158" y="114" width="48" height="64"/>
+  <object id="215" gid="111" x="190.5" y="33.5" width="48" height="64"/>
+  <object id="216" gid="113" x="240.5" y="51.5" width="48" height="64"/>
+  <object id="217" gid="111" x="198" y="144" width="48" height="64"/>
+  <object id="218" gid="115" x="168.5" y="163.5" width="48" height="64"/>
+  <object id="219" gid="114" x="191.5" y="134.5" width="48" height="64"/>
+  <object id="220" gid="112" x="169.5" y="136.5" width="48" height="64"/>
+  <object id="221" gid="115" x="208.5" y="67.5" width="48" height="64"/>
+  <object id="222" gid="115" x="197.5" y="112.5" width="48" height="64"/>
+  <object id="223" gid="116" x="152.5" y="159.5" width="48" height="64"/>
+  <object id="224" gid="116" x="158.5" y="151.5" width="48" height="64"/>
+  <object id="225" gid="115" x="166" y="44" width="48" height="64"/>
+  <object id="226" gid="115" x="233" y="111" width="48" height="64"/>
+  <object id="227" gid="114" x="221.5" y="118.5" width="48" height="64"/>
+  <object id="228" gid="115" x="166" y="132" width="48" height="64"/>
+  <object id="229" gid="115" x="211.5" y="128.5" width="48" height="64"/>
+  <object id="230" gid="111" x="256.5" y="81.5" width="48" height="64"/>
+  <object id="231" gid="96" x="375" y="73" width="48" height="64"/>
+  <object id="232" gid="96" x="358.5" y="59.5" width="48" height="64"/>
+  <object id="233" gid="94" x="323.5" y="74.5" width="48" height="64"/>
+  <object id="234" gid="96" x="335.5" y="44.5" width="48" height="64"/>
+  <object id="235" gid="96" x="321.5" y="108.5" width="48" height="64"/>
+  <object id="236" gid="96" x="375" y="137" width="48" height="64"/>
+  <object id="237" gid="93" x="366" y="188" width="48" height="64"/>
+  <object id="238" gid="92" x="309" y="125" width="48" height="64"/>
+  <object id="239" gid="92" x="313" y="181" width="48" height="64"/>
+  <object id="240" gid="96" x="390.5" y="131.5" width="48" height="64"/>
+  <object id="241" gid="95" x="367.5" y="112.5" width="48" height="64"/>
+  <object id="242" gid="92" x="348" y="136" width="48" height="64"/>
+  <object id="243" gid="183" x="96" y="24" width="48" height="64"/>
+  <object id="244" gid="199" x="96" y="48" width="48" height="64"/>
+  <object id="245" gid="151" x="120" y="24" width="48" height="64"/>
+  <object id="246" gid="167" x="120" y="48" width="48" height="64"/>
+  <object id="247" gid="151" x="72" y="72" width="48" height="64"/>
+  <object id="248" gid="183" x="96" y="72" width="48" height="64"/>
+  <object id="249" gid="151" x="120" y="72" width="48" height="64"/>
+  <object id="250" gid="199" x="144" y="48" width="48" height="64"/>
+  <object id="251" gid="183" x="48" y="72" width="48" height="64"/>
+  <object id="252" gid="199" x="48" y="96" width="48" height="64"/>
+  <object id="253" gid="167" x="72" y="96" width="48" height="64"/>
+  <object id="254" gid="199" x="96" y="96" width="48" height="64"/>
+  <object id="255" gid="151" x="168" y="72" width="48" height="64"/>
+  <object id="256" gid="199" x="192" y="48" width="48" height="64"/>
+  <object id="257" gid="183" x="192" y="72" width="48" height="64"/>
+  <object id="258" gid="183" x="192" y="24" width="48" height="64"/>
+  <object id="259" gid="151" x="216" y="24" width="48" height="64"/>
+  <object id="260" gid="167" x="216" y="48" width="48" height="64"/>
+  <object id="261" gid="179" x="240" y="24" width="48" height="64"/>
+  <object id="262" gid="199" x="240" y="48" width="48" height="64"/>
+  <object id="263" gid="183" x="240" y="72" width="48" height="64"/>
+  <object id="264" gid="137" x="264" y="24" width="48" height="64"/>
+  <object id="265" gid="161" x="264" y="48" width="48" height="64"/>
+  <object id="266" gid="159" x="168" y="144" width="48" height="64"/>
+  <object id="267" gid="183" x="192" y="120" width="48" height="64"/>
+  <object id="268" gid="199" x="192" y="144" width="48" height="64"/>
+  <object id="269" gid="151" x="216" y="120" width="48" height="64"/>
+  <object id="270" gid="183" x="192" y="168" width="48" height="64"/>
+  <object id="271" gid="183" x="240" y="120" width="48" height="64"/>
+  <object id="272" gid="167" x="168" y="192" width="48" height="64"/>
+  <object id="273" gid="183" x="144" y="168" width="48" height="64"/>
+  <object id="274" gid="199" x="144" y="192" width="48" height="64"/>
+  <object id="275" gid="163" x="120" y="144" width="48" height="64"/>
+  <object id="276" gid="151" x="120" y="168" width="48" height="64"/>
+  <object id="277" gid="199" x="96" y="144" width="48" height="64"/>
+  <object id="278" gid="167" x="72" y="144" width="48" height="64"/>
+  <object id="279" gid="151" x="72" y="168" width="48" height="64"/>
  </objectgroup>
  <objectgroup id="3" name="units">
-  <object id="90" name="ESCORT" gid="60" type="player1" x="330" y="90" width="24" height="24">
+  <object id="280" name="ESCORT" gid="68" type="player1" x="378" y="90" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="91" gid="88" type="player2" x="138" y="162" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="92" gid="72" type="player2" x="234" y="90" width="24" height="24">
+  <object id="281" gid="72" type="player1" x="330" y="90" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="93" gid="64" type="player1" x="306" y="114" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="94" gid="64" type="player1" x="306" y="66" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="95" gid="88" type="player1" x="306" y="90" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="96" gid="60" type="player2" x="66" y="114" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="97" gid="68" type="player1" x="330" y="114" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="98" gid="68" type="player1" x="330" y="66" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="99" gid="88" type="player2" x="114" y="66" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="100" gid="60" type="player2" x="162" y="18" width="24" height="24">
+  <object id="282" gid="88" type="player2" x="138" y="114" width="24" height="24">
    <properties>
     <property name="day" type="int" value="3"/>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="101" gid="60" type="player2" x="186" y="186" width="24" height="24">
+  <object id="283" gid="64" type="player1" x="330" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="284" gid="64" type="player1" x="330" y="66" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="285" gid="60" type="player2" x="66" y="114" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="6"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="286" gid="68" type="player1" x="378" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="287" gid="68" type="player1" x="378" y="66" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="288" gid="88" type="player2" x="138" y="90" width="24" height="24">
    <properties>
     <property name="day" type="int" value="3"/>
     <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="289" gid="60" type="player2" x="258" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="290" gid="60" type="player2" x="258" y="66" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="291" gid="60" type="player2" x="162" y="66" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="4"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="292" gid="88" type="player2" x="234" y="114" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="2"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="293" gid="88" type="player2" x="234" y="66" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="2"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="294" gid="60" type="player2" x="162" y="138" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="5"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="295" gid="72" type="player2" x="258" y="90" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="296" gid="60" type="player2" x="66" y="66" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="6"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="297" gid="88" type="player1" x="354" y="90" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="298" gid="60" type="player2" x="234" y="90" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="2"/>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="299" gid="76" type="player1" x="354" y="66" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="300" gid="76" type="player1" x="354" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="2"/>
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="5" name="Goal">
-  <object id="104" name="GOAL" x="60" y="84">
+  <object id="303" name="GOAL" x="60" y="84">
    <point/>
   </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="102" x="63" y="91">
+  <object id="301" x="63" y="91">
    <properties>
     <property name="sprite" value="custom-powerplant"/>
    </properties>
    <point/>
   </object>
-  <object id="103" x="52" y="52">
+  <object id="302" x="52" y="52">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
