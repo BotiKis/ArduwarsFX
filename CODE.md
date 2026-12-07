@@ -87,7 +87,7 @@ A number shows how many bytes a trick saved when we measured it.
 
 1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 5 MB.
    Moving only the music there saved 353 bytes.
-2. **Strict compiler settings.** The compiler turns code into machine steps. 21 settings in
+2. **Strict compiler settings.** The compiler turns code into machine steps. 24 settings in
    [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 2,894 bytes.
    Only code that runs all the time is built to be fast. Building the code that lists what to draw
    on the map small instead saved about 680 bytes.
