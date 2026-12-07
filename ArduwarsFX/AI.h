@@ -234,13 +234,15 @@ static void aiPlay() {
   if (winner) return;
   uint8_t infantry = 0;
   uint16_t worth = KindBit;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
-  bool navy = false;   // ships are worth buying once the player has a shipyard or the AI saw a player ship
+  uint16_t sighted = 0;   // one bit per kind the AI saw
+  bool navy = false;   // ships are worth buying once the player has a shipyard or the AI saw a player ship, or one of them can hit a unit it saw
   for (uint8_t b = 0; b < buildingCount; b++) { readBuilding(b); navy |= bldKind == 4 && ownerOf(b) == (selSide ^ 1) + 1; }
   for (uint8_t i = 0; i < enemyCount(); i++)
-    if (enemy(i).seen) { worth |= KindBit >> enemy(i).kind(); navy |= enemy(i).kind() >= FirstShip; }
+    if (enemy(i).seen) { sighted |= KindBit >> enemy(i).kind(); navy |= enemy(i).kind() >= FirstShip; }
+  worth |= sighted;
   AWUnit *own = &unitOf(selSide, 0);
   for (uint8_t i = match.unitCount[selSide]; i; i--, own++) infantry += own->kind() < 3;
-  // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3). Ships need a player shipyard or a seen player ship instead.
+  // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3). Ships need a player shipyard, a seen player ship, or a seen unit they can hit instead (the "can hit a unit it saw" test is dropped for them while the player has a shipyard).
   // On ISLANDS it filled up on land units that could never leave its island.
   uint8_t hq = enemyHQ(selSide);
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
@@ -249,8 +251,8 @@ static void aiPlay() {
     uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
-      if (price > match.money[selSide] || !(pgm_read_word(&attackTable[k]) & worth)) continue;
-      if (k >= FirstShip ? !navy : (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
+      if (price > match.money[selSide]) continue;
+      if (k >= FirstShip ? !(navy || pgm_read_word(&attackTable[k]) & sighted) : !(pgm_read_word(&attackTable[k]) & worth) || (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
       if (choice == 255 || (infantry >= 3 && price > choicePrice)) { choice = k; choicePrice = price; }
     }
     if (choice == 255) continue;
