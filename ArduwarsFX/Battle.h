@@ -14,10 +14,10 @@ constexpr uint8_t ShotFrame = 2, SparkFrame = 3;   // battleFx frames 5 to 8 (th
 // A figure stays inside its half: x + 48 <= 64.
 const int8_t figureXY[3][2] PROGMEM = { {-16, 2}, {16, 2}, {0, 10} };   // high up: the header only covers the corners
 
-static uint8_t figures(uint8_t health) { return (health * 3 + 9) / 10; }   // 10-7: 3, 6-4: 2, 3-1: 1
+static __attribute__((noinline)) uint8_t figures(uint8_t health) { return uint8_t(health * 3 + 9) / 10; }   // 10-7: 3, 6-4: 2, 3-1: 1
 
 // x of a picture w wide in half h: the right half mirrors the left one.
-static int16_t mirrorX(uint8_t h, int16_t x, uint8_t w) { return h ? WIDTH - x - w : x; }
+static int8_t mirrorX(uint8_t h, int8_t x, uint8_t w) { return h ? WIDTH - x - w : x; }
 
 static void setFighter(uint8_t h, uint8_t side, const AWUnit &u) {
   AWFighter &f = arena.fighters[h];
@@ -36,7 +36,7 @@ static void setFighter(uint8_t h, uint8_t side, const AWUnit &u) {
 enum : uint8_t { ShBlack, ShDark, ShLight, ShWhite };
 static void shade(int8_t x, int8_t y, uint8_t w, uint8_t h, uint8_t s) {
   uint8_t plane = arduboy.currentPlane();
-  SpritesU::fillRect_i8(x, y, w, h, s == ShWhite ? 1 : s == ShBlack ? 0 : s == ShDark ? plane == 0 : plane == 1);
+  SpritesU::fillRect_i8(x, y, w, h, s >> plane & 1);
 }
 
 // A plate in the menu's look, w wide and 9 high: a light gray top edge, a dark gray body, 2 black rows as a base and a
@@ -74,7 +74,7 @@ static void header(uint8_t h, const AWFighter &f) {
   plate(px, pw, !h);
   int8_t bx = h ? px + pw - 21 : px + 2;
   shade(bx, 3, 19, 3, ShBlack);
-  uint8_t fill = (f.health * 19 + 5) / 10;
+  uint8_t fill = f.health * 2 - (f.health > 5);
   shade(bx, 3, fill, 2, ShWhite);
   shade(bx, 5, fill, 1, ShLight);   // a light gray line along the bottom of the bar
   int8_t tx = h ? bx - 1 - digits : bx + 21;
@@ -98,7 +98,7 @@ static void drawBattle() {
     uint8_t first = 3 - figures(f.health);
     if (arena.boomTime & 2 && arena.boomHalf == h) first--;
     for (uint8_t i = first; i < 3; i++) {
-      int16_t x = mirrorX(h, int8_t(pgm_read_byte(&figureXY[i][0])) + f.dx, 48);   // int8_t: the back figure stands at -16
+      int8_t x = mirrorX(h, int8_t(pgm_read_byte(&figureXY[i][0])) + f.dx, 48);   // int8_t: the back figure stands at -16
       int8_t y = pgm_read_byte(&figureXY[i][1]);
       drawFX(x, y, 48, 48, battleUnits, f.side * (2 * KindCount) + h * KindCount + f.kind);
       if (arena.fxFrame != 255 && arena.fxHalf == h)   // muzzle flash at the front, sparks in the middle
@@ -125,24 +125,18 @@ static void battleShot(uint8_t h, uint8_t left) {
   AWFighter &s = arena.fighters[h], &t = arena.fighters[h ^ 1];
   playSound(SoundThump);
   arena.fxHalf = h;
-  for (uint8_t i = 0; i < 8; i++) {   // muzzle flash, recoil
-    arena.fxFrame = i / 4;
-    s.dx = i < 4 ? -2 : -1;
-    battlePictures(1);
-  }
-  s.dx = 0;
-  arena.fxFrame = 255;
-  for (uint8_t i = 0; i < 8; i++) {   // the shot flies across the middle
-    arena.shotX = h ? 64 - 4 * i : 32 + 4 * i;
+  for (uint8_t i = 0; i < 16; i++) {   // muzzle flash, recoil, then the shot flies across the middle
+    if (i < 8) { arena.fxFrame = i / 4; s.dx = i < 4 ? -2 : -1; }
+    else { arena.fxFrame = 255; s.dx = 0; arena.shotX = h ? 64 - 4 * (i - 8) : 32 + 4 * (i - 8); }
     battlePictures(1);
   }
   arena.shotX = 255;
   playSound(SoundHit);
   arena.fxHalf = h ^ 1;
-  for (uint8_t i = 0; i < 24 || t.health > left; i++) {   // sparks, shake, health counts down
-    arena.fxFrame = SparkFrame + i / 3 % 2;
-    t.dx = i % 4 < 2 ? 1 : -1;
-    if (i % 3 == 2 && t.health > left) {
+  for (uint8_t i = 0, k = 0, sp = 0; i < 24 || t.health > left; i++) {   // sparks, shake, health counts down
+    arena.fxFrame = SparkFrame + sp;
+    t.dx = i & 2 ? -1 : 1;
+    if (k == 2 && t.health > left) {
       uint8_t before = figures(t.health);
       if (figures(--t.health) < before) {
         arena.boomHalf = h ^ 1;
@@ -150,6 +144,7 @@ static void battleShot(uint8_t h, uint8_t left) {
         playSound(t.health ? SoundHit : SoundDestroyed);
       }
     }
+    if (++k == 3) { k = 0; sp ^= 1; }
     battlePictures(1);
   }
   t.dx = 0;

@@ -20,8 +20,10 @@ static void drawMenu() {
   uint8_t plane = arduboy.currentPlane();
   SpritesU::drawBasic(0, 0, WIDTH, HEIGHT, menuBack + 4, plane, SpritesU::MODE_OVERWRITEFX);   // no mask
   drawFX(48, 1, 80, 16, headings, list.heading);
-  if (list.heading >= HeadingShop) {   // a shop (Turn.h): the chosen unit's battle picture, the money on a plate, the specs on a band
-    uint8_t side = match.side, k = shopFirst(list.heading - HeadingShop + 2) + list.chosen;
+  bool shop = list.heading >= HeadingShop;
+  uint8_t shopBase = shop ? shopFirst(list.heading - HeadingShop + 2) : 0;
+  if (shop) {   // a shop (Turn.h): the chosen unit's battle picture, the money on a plate, the specs on a band
+    uint8_t side = match.side, k = shopBase + list.chosen;
     drawFX(2, 2, 48, 48, battleUnits, side * (2 * KindCount) + k + (canPay(k) ? 0 : 4 * KindCount));   // too dear: under a gray checker
     drawFX(0, 0, 56, 8, shopMoney, 0);
     drawFX(0, 48, 128, 16, shopBand, 0);   // runs on behind the plates
@@ -48,16 +50,15 @@ static void drawMenu() {
     uint8_t x = MenuX - (chosen ? list.slide : 0);
     uint8_t y = MenuY + MenuStep * (i - list.top) - (chosen && list.slide > 2);
     drawFX(x, y, 80, 16, plates, chosen);
-    bool dear = list.heading >= HeadingShop && !canPay(shopFirst(list.heading - HeadingShop + 2) + i);
+    bool dear = shop && !canPay(shopBase + i);
     textWhite = dear ? arduboy.currentPlane() : !chosen;   // a unit the player can not pay: light gray letters (lit in the bright layer only)
-    printAt(x + 7 - 2 * (list.heading >= HeadingShop), y + 5, text);   // a shop: 2 pixels more for 14 letters
+    printAt(x + 7 - 2 * shop, y + 5, text);   // a shop: 2 pixels more for 14 letters
   }
   textWhite = false;
 }
 
 // `count` texts from `first` on as a list on the menu screen. Returns the chosen line on B, -1 on A.
 static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) {
-  if (heading < 2) playTheme(ThemeMenu);   // MENU and MAPS: the shop, the end of a match and the credits keep their music
   scene = AWScene::Menu;
   list.first = first;
   list.count = count;
@@ -73,7 +74,7 @@ static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) 
     list.pinupX = list.pinupX * 3 / 4;   // slides in, slower at the end
     if (confirmed()) { return list.chosen; }
     if (backed()) { return -1; }
-    list.slide += (ChosenOut - list.slide + 1) / 2;   // the chosen plate slides out, slower at the end
+    list.slide += (ChosenOut - list.slide + 1) >> 1;   // the chosen plate slides out, slower at the end
     int8_t next = stepChoice(list.chosen, list.count);
     if (next != list.chosen) { list.chosen = next; list.slide = 0; }
   }
@@ -93,7 +94,7 @@ constexpr int8_t FullLean = 64;
 
 // Moves a lean toward its target, slower at the end.
 static __attribute__((noinline)) void glide(int8_t &lean, int8_t target) {
-  int8_t d = (target - lean) / 8;   // counted in int: from -64 to 64 does not fit an int8_t (the old jump)
+  int8_t d = (target - lean) >> 3;   // counted in int: from -64 to 64 does not fit an int8_t (the old jump)
   lean += d ? d : (target > lean) - (target < lean);
 }
 
@@ -110,7 +111,7 @@ AW_FAST static void drawPixels(uint24_t at, int16_t dx, int8_t dy, uint8_t plane
     if (sx >= 160) sx -= 160;
     sx -= 16;
     int8_t y = (yShade >> 2) + dy;
-    if (sx < 0 || sx >= WIDTH || y < 0 || y >= HEIGHT) continue;
+    if (uint16_t(sx) >= WIDTH || uint8_t(y) >= HEIGHT) continue;
     uint8_t *b = arduboy.getBuffer() + (y >> 3) * WIDTH + sx, bit = 1 << (y & 7);
     if (yShade >> plane & 1) *b |= bit;
     else *b &= ~bit;
@@ -119,6 +120,8 @@ AW_FAST static void drawPixels(uint24_t at, int16_t dx, int8_t dy, uint8_t plane
 }
 
 static void progress(bool save);   // ArduwarsFX.ino
+
+static __attribute__((noinline)) int8_t leaned(int8_t lean, const int8_t *table, uint8_t i) { return (lean * int8_t(pgm_read_byte(table + i))) >> 6; }
 
 static void startScreen() {
   playTheme(ThemeMenu);
@@ -131,8 +134,8 @@ static void startScreen() {
     for (uint8_t i = 0; i < TitleLayers; i++) {
       AWTitleLayer t;
       memcpy_P(&t, titleTable + i, sizeof t);
-      int16_t x = t.x - 16 + lean * int8_t(pgm_read_byte(titleLean + i)) / FullLean;
-      int8_t y = t.y + leanY * int8_t(pgm_read_byte(titleLeanY + i)) / FullLean;
+      int16_t x = t.x - 16 + leaned(lean, titleLean, i);
+      int8_t y = t.y + leaned(leanY, titleLeanY, i);
       if (y > 0 && i == 0) SpritesU::fillRect_i8(0, 0, WIDTH, y, plane);   // light gray over the sky when it moves down
       if (i == 1 && y < t.y) SpritesU::fillRect_i8(0, HEIGHT - t.y + y, WIDTH, t.y - y, plane);   // light gray under the ground
       uint8_t slow = pgm_read_byte(titleDrift + i);
@@ -179,10 +182,11 @@ static uint8_t titleScreens(bool toStory) {
         storyCamera(m, true);
         if (winner != Quit) playScene(winner == 1 ? missionText(m, MisAfter) : TX(storyLost));   // won, or lost or a draw (QUIT plays nothing)
       } else {
+        playTheme(ThemeMenu);
         chosen = menu(0, saved ? TX(LOCA_continue) : TX(LOCA_mainMenu), 5 + saved, chosen);
         if (chosen < 0) break;   // A: back to the start screen
         line = chosen - saved;
-        if (line < 0) { wipe(false); return Continue; }
+        if (line < 0) return Continue;
         intro = !line && !storyWon;   // STORY while no mission is won: the intro and mission 1's scene first
       }
       if (line == 3) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
@@ -204,7 +208,6 @@ static uint8_t titleScreens(bool toStory) {
       if (saved && showBox(TX(LOCA_giveUpBattle), noYes, 3) != 1) continue;   // a new match takes the save's place
       if (!line) {
         if (m) playScene(missionText(m, MisBefore));   // mission 1's plays after the intro
-        wipe(false);
         return StoryMission + m;
       }
       // each list shows its own run of maps (mapLists, tools/mapconv.py): the first map, the count, the first name
@@ -214,7 +217,6 @@ static uint8_t titleScreens(bool toStory) {
       FX::readEnd();
       int8_t map = menu(1, maps.names, maps.count, 0);   // the maps, A goes back
       if (map < 0) continue;
-      wipe(false);
       return maps.first + map + (line == 1 ? VsAI : 0);
     }
   }

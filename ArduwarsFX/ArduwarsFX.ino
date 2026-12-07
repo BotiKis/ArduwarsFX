@@ -80,6 +80,7 @@ void setup() {
 void loop() {
   static bool next;   // back to the continent
   uint8_t map = titleScreens(next);
+  wipe(false);
   startMatch(map);
   next = match.mission;   // a story mission: back to the continent after it, also after QUIT
   while (!winner) {

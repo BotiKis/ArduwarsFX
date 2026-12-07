@@ -229,8 +229,6 @@ void SpritesU::drawBasicNoChecks(
             clr  %A[shift_mask]
             com  %A[shift_mask]
             mov  %B[shift_mask], %A[shift_mask]
-            sbrc %[mode], 2
-            rjmp 1f
             ldi  %[buf_adv], 0xff
             mul  %[buf_adv], %[shift_coef]
             movw %A[shift_mask], r0

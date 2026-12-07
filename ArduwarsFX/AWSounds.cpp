@@ -53,10 +53,8 @@ const uint8_t sounds[] PROGMEM = {
   TUNE(soundConfirm), TUNE(soundBack), TUNE(soundHit), TUNE(soundDestroyed), TUNE(soundThump), TUNE(soundCaptured)
 };
 static_assert(TUNE(soundCaptured) < 256, "the beeps must come first in fxdata/tunes.txt");
-static uint8_t nextNote(uint16_t at){
-  FX::seekData(tunes + at);
-  return FX::readEnd();
-}
+uint8_t fxPeek(uint24_t at);   // shared with MapView.h
+static uint8_t nextNote(uint16_t at){ return fxPeek(tunes + at); }
 constexpr uint8_t SoundUnit = 12;
 
 // The tempo of a voice: eighths of a layer (10 ms) per sixteenth. The themes set theirs (tunes.txt).

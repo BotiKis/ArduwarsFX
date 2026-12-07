@@ -17,10 +17,9 @@ static __attribute__((noinline)) void setBit(uint8_t *bits, uint16_t i) { bits[i
 static __attribute__((noinline)) void clearBit(uint8_t *bits, uint16_t i) { bits[i >> 3] &= ~pgm_read_byte(bitOf + (i & 7)); }
 // Unit `from` took the place of unit i in a unit list: its bit moves along, its old place is cleared.
 static void moveBit(uint8_t *bits, uint8_t i, uint8_t from) {
-  bool on = bitAt(bits, from);
-  clearBit(bits, from);
   clearBit(bits, i);
-  if (on) setBit(bits, i);
+  if (bitAt(bits, from)) setBit(bits, i);
+  clearBit(bits, from);
 }
 const uint8_t maskFrom[8] PROGMEM = { 0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80 };   // from bit i up
 

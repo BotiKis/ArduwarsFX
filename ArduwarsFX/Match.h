@@ -72,7 +72,7 @@ uint16_t storyWon;   // story mode: the won missions (up to 16), a bit each, in 
 enum : uint8_t { MisMap, MisGoal, MisNeeds = 4, MisX, MisY, MisCam, MisName = 9,
                  MisBefore = 11, MisAfter = 13, MisNeedsHigh = 15, MissionSize = 16 };
 enum : uint8_t { GoalHQ, GoalDays, GoalTake, GoalEscort, GoalDestroy };   // as tools/story.py. Destroy: no code, every match ends so
+uint8_t fxPeek(uint24_t at);   // MapView.h (shared with AWSounds.cpp)
 static __attribute__((noinline)) uint8_t missionByte(uint8_t m, uint8_t field) {
-  FX::seekData(storyMissions + 2 + m * MissionSize + field);   // after the count and the first story map
-  return FX::readEnd();
+  return fxPeek(storyMissions + 2 + m * MissionSize + field);   // after the count and the first story map
 }

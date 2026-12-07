@@ -114,7 +114,7 @@ static uint16_t fxRead16() { uint16_t v = FX::readPendingUInt8() << 8; return v 
 static uint24_t fxRead24() { uint24_t v = uint24_t(fxRead16()) << 8; return v | FX::readPendingUInt8(); }
 
 // One byte from the FX chip at an address.
-static __attribute__((noinline)) uint8_t fxPeek(uint24_t at) {
+__attribute__((noinline)) uint8_t fxPeek(uint24_t at) {
   FX::seekData(at);
   return FX::readEnd();
 }
@@ -161,10 +161,10 @@ static void findCursor() {
   // Screen center to tile: undo the projection, relative to the top corner of tile (0, 0).
   int16_t dx = camX + WIDTH / 2 - (originX + 24);
   int16_t dy = camY + CenterY - 16;
-  int16_t a = 2 * dy + dx, b = 2 * dy - dx;
-  cursorOn = a >= 0 && b >= 0 && a / 48 < mapW && b / 48 < mapH;
-  cursorC = a / 48;
-  cursorR = b / 48;
+  uint16_t a = 2 * dy + dx, b = 2 * dy - dx, ca = a / 48, cb = b / 48;   // off the map to the left or top: a huge number
+  cursorOn = ca < mapW && cb < mapH;
+  cursorC = ca;
+  cursorR = cb;
 }
 
 // The next n bytes of an open FX read.
@@ -231,17 +231,15 @@ static void addFront(uint8_t c, uint8_t r) {
 
 // Tiles with a unit in the list area, for the building tops. Kept at the end of the screen buffer while
 // prepareList runs between two layers, cleared again after.
-constexpr uint8_t MaxStanding = 24;
-static uint8_t *standing() { return arduboy.getBuffer() + WIDTH * HEIGHT / 8 - 2 * MaxStanding; }
-uint8_t standCount;
 
 // A unit stands right behind tile (c, r): on (c-1, r), (c, r-1) or (c-1, r-1).
 static bool standsBehind(uint8_t c, uint8_t r) {
-  uint8_t *stand = standing();
-  for (uint8_t i = 0; i < standCount; i++) {
-    uint8_t dc = c - stand[i], dr = r - stand[MaxStanding + i];
-    if (dc < 2 && dr < 2 && (dc | dr)) return true;
-  }
+  for (uint8_t side = 0; side < 2; side++)
+    for (uint8_t i = 0; i < match.unitCount[side]; i++) {
+      AWUnit &u = unitOf(side, i);
+      uint8_t dc = c - u.c, dr = r - u.r;
+      if (dc < 2 && dr < 2 && (dc | dr)) return true;
+    }
   return false;
 }
 
@@ -250,7 +248,7 @@ static void prepareList() {
   winX0 = camX - ListMargin;
   winY0 = camY - ListMargin;
   int16_t winX1 = winX0 + ListW, winY1 = winY0 + ListH;
-  drawCount = standCount = nearCount = 0;
+  drawCount = nearCount = 0;
   drawLimit = MaxListItems;
   // Tiles in the area, a little generous: diagonal c+r and screen column c-r.
   int8_t sLo = (winY0 - 48) / 12, sHi = winY1 / 12;
@@ -273,7 +271,6 @@ static void prepareList() {
       if (drawCount == before) continue;
       if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem(key, AWPic::Mark, 3, x, y + 18);
       if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem(key, AWPic::Mark, 2, x + 7, y - 11);   // a story mission: the escort's star over its head
-      if (standCount < MaxStanding) { standing()[standCount] = c; standing()[MaxStanding + standCount++] = r; }
       addFront(c + 1, r);
       addFront(c, r + 1);
       addFront(c + 1, r + 1);
@@ -310,7 +307,6 @@ static void prepareList() {
       if (isFog(c, r) || !behindIs(c, r, true)) continue;
       addTileTop(c, r);
     }
-  memset(standing(), 0, 2 * MaxStanding);
   listCount = drawCount;
 }
 
@@ -357,8 +353,8 @@ static void prepareCursor() {
 
 // The map blocks on screen.
 static void prepareBlocks() {
-  blockC = camX / 32;
-  blockR = camY / 32;
+  blockC = camX >> 5;
+  blockR = camY >> 5;
   for (uint8_t br = 0; br < 3; br++) {
     // the row's start and the column apart: left of the map the column is -1, in one unsigned sum it would wrap at 16 bits
     FX::seekData(mapBlockTable + (waveStep * blockRows + blockR + br) * blockCols * 2u + blockC * 2);
@@ -465,12 +461,9 @@ static void drawMap() {
 // 2 pixels per picture, 4 while A is held (as in Arduwars 1.1).
 static void panCamera() {
   uint8_t b = Arduboy2Base::currentButtonState;   // the buttons as this picture read them
-  uint8_t speed = b & A_BUTTON ? 4 : 2;
-  if (b & LEFT_BUTTON) camX -= speed;
-  if (b & RIGHT_BUTTON) camX += speed;
-  if (b & (LEFT_BUTTON | RIGHT_BUTTON)) speed >>= 1;   // a diagonal runs 2 across, 1 down: along the tile edges, about as fast as straight
-  if (b & UP_BUTTON) camY -= speed;
-  if (b & DOWN_BUTTON) camY += speed;
+  int8_t speed = b & A_BUTTON ? 4 : 2;
+  if (b & (LEFT_BUTTON | RIGHT_BUTTON)) { camX += b & RIGHT_BUTTON ? speed : -speed; speed >>= 1; }   // a diagonal runs 2 across, 1 down: along the tile edges, about as fast as straight
+  if (b & (UP_BUTTON | DOWN_BUTTON)) camY += b & DOWN_BUTTON ? speed : -speed;
 }
 
 static __attribute__((noinline)) int16_t clampTo(int16_t v, int16_t top) { return v < 0 ? 0 : v > top ? top : v; }
@@ -484,7 +477,7 @@ static void updateMapView() {
   uint8_t lastC = cursorC, lastR = cursorR;
   bool wasOn = cursorOn;
   findCursor();
-  if (mapChanged || int8_t(camX / 32) != blockC || int8_t(camY / 32) != blockR) prepareBlocks();   // only when the screen reaches a new block
+  if (mapChanged || int8_t(camX >> 5) != blockC || int8_t(camY >> 5) != blockR) prepareBlocks();   // only when the screen reaches a new block
   // The units' part of the draw list only when the camera left its area or units changed.
   if (mapChanged) prepareTopBar();   // whatever the bar shows changes together with the map
   if (mapChanged || uint16_t(camX - winX0) > 2 * ListMargin || uint16_t(camY - winY0) > 2 * ListMargin) {
