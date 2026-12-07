@@ -3,7 +3,8 @@
 // and how the range and the movement arrow are drawn.
 
 // Unit kinds: see Match.h. Move distance per kind, from the old game.
-const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4,  5, 7, 4, 8,  5, 6 };
+// Planes fly: 1 more than the old game, and the ground under them costs nothing (flood). The AIRLIFT stays at 8, the move window's limit.
+const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4,  6, 8, 5, 8,  5, 6 };
 
 // Terrain kinds (tools/mapconv.py): 0 Plains, 1 Forest, 2 Mountain, 3 Sea, 4 Shore, 5 Road, 6 Hill.
 // The move range adds 7: a shipyard, land for land units and water for ships.
@@ -250,14 +251,14 @@ static void flood(uint8_t moves, uint8_t kind) {
   memset(rangeBits, 0, sizeof(rangeBits));
   setBit(rangeBits, RangeTiles / 2);   // the center
   left[Center] = moves;
-  uint8_t allowed = terrainBits(kind), enemy = 2 - selSide;
+  uint8_t allowed = terrainBits(kind), enemy = 2 - selSide, flies = uint8_t(kind - FirstPlane) < FirstShip - FirstPlane;
   for (uint8_t m = moves; m > 0; m--) {
     uint8_t k = min(moves - m, RangeHalf), lo = RangeHalf - k, hi = RangeHalf + k;
     for (uint8_t wr = lo; wr <= hi; wr++)
       for (uint8_t wc = lo; wc <= hi; wc++) {
         uint16_t i = wr * Stride + wc;
         if (left[i] != m) continue;
-        uint8_t l = leftAfter(ground[i], m);
+        uint8_t l = leftAfter(flies ? 0 : ground[i], m);
         if (!l) continue;
         for (uint8_t d = 0; d < 4; d++) {
           uint16_t n = i + int8_t(pgm_read_byte(&step18[d]));
@@ -282,7 +283,7 @@ static void floodRange() {
   rangeR = int8_t(u.r) - RangeHalf;
   fillWindow();
   uint8_t moves = pgm_read_byte(&unitMove[u.kind()]) + 1;
-  if (groundAt()[Center] == 5) moves++;   // starting on a road gives one more
+  if (groundAt()[Center] == 5 && uint8_t(u.kind() - FirstPlane) >= FirstShip - FirstPlane) moves++;   // starting on a road gives one more, not to a plane
   if (unloading) { moves = 2; groundAt()[Center] = 0; }   // out of a carrier: one step onto any tile it can stand on
   // Own units inside the range stay inside the outline, but the unit can not stop on them (canStop).
   flood(moves, u.kind());

@@ -513,14 +513,14 @@ def leftAfter(t, left):
 
 def routes(w, h, kinds, blds):
     out = bytearray()
-    for bits in ClassBits:
+    for ci, bits in enumerate(ClassBits):
         for b in blds:
             left = [0] * (w * h)
             left[b[1] * w + b[0]] = FarAway
             for m in range(FarAway, 0, -1):   # each tile spreads once, most moves first
                 for i in range(w * h):
                     if left[i] != m: continue
-                    l = leftAfter(kinds[i], m)
+                    l = leftAfter(0 if ci == 2 else kinds[i], m)   # class 2 flies: the ground costs nothing
                     if l <= 0: continue
                     c, r = i % w, i // w
                     for nc, nr in ((c + 1, r), (c, r + 1), (c - 1, r), (c, r - 1)):

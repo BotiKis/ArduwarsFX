@@ -107,7 +107,7 @@ static void aiScoreTile(uint8_t c, uint8_t r) {
   if (e != 255 ? !hidden(e) : (c != u.c || r != u.r) && unitAt(selSide, c, r) != 255) return;
   // get closer to the goal along a real route (enemy units: straight), prefer cover
   uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(u.kind(), work.ai.goalB, c, r);
-  uint8_t cover = coverAt(c, r);
+  uint8_t cover = uint8_t(u.kind() - FirstPlane) < FirstShip - FirstPlane ? 0 : coverAt(c, r);   // planes get no cover
   int16_t score = 4 * closeness;
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
   // building that is not the AI's, not on it (in 1.1 a tank parked on the HQ and blocked the infantry),
