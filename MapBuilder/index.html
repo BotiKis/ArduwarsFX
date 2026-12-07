@@ -1026,7 +1026,12 @@ function pieceHits(px, py) {   // [sort key, index] of the pieces whose picture 
 }
 function objectAt(e) {
   const [px, py] = canvasPoint(e), hits = [];
-  for (const [key, i] of pieceHits(px, py)) { const [c, r] = pieceCell(cur.scenery[i]); hits.push([key, c, r, i]); }
+  const [pc, pr] = cellAt(e);
+  for (const [key, i] of pieceHits(px, py)) {
+    const [c, r] = pieceCell(cur.scenery[i]);
+    if (BIG[cur.scenery[i][0]] && !(pc <= c && pc >= c - 1 && pr <= r && pr >= r - 1)) continue;   // the mountain range: only its own 4 tiles pick it, the tiles behind its peak stay selectable
+    hits.push([key, c, r, i]);
+  }
   for (const u of cur.units) {
     const [k, , c, r] = u, [ucol, uflip] = unitSrc(u);
     const [x, y] = isoPos(cur, c, r), ux = Math.floor(px - x - 12), uy = Math.floor(py - y - 10);
@@ -1605,9 +1610,9 @@ function goalOf(m) {
   if (text.length > 21) problems.push(`The goal line has ${text.length} letters, the game fits 21.`);
   return { line, text, problems };
 }
-function checks() {
+function checks() {   // story maps (01-first-light) never show their name in the game, so no 11 letter check for them
   const m = cur, out = [], g = rows(m), { tiles } = tileIds(m);
-  if (m.name.length > 11) out.push(`The map name has ${m.name.length} letters, the game fits 11. Use File, Rename.`);
+  if (m.name.length > 11 && !/^\d\d-/.test(m.name)) out.push(`The map name has ${m.name.length} letters, the game fits 11. Use File, Rename.`);
   if (m.buildings.length > 48) out.push(`${m.buildings.length} buildings. The game holds 48.`);
   for (const o of [1, 2]) { const n = m.units.filter(u => u[1] === o && !u[5]).length; if (n > 24) out.push(`${SIDE[o]} has ${n} start units. The game holds 24 per side.`); }
   for (const o of [1, 2]) if (m.buildings.filter(b => b[0] === 'HQ' && b[1] === o).length > 1) out.push(`${SIDE[o]} has two HQs.`);
@@ -1752,7 +1757,7 @@ function inspect() {
   let head = '';
   if (!tp && n === 1 && tilesN <= 1) { const o = it.b[0] || it.u[0]; head = o ? `${nice(o[0])}, ${SIDE[o[1]]}, column ${o[2]}, row ${o[3]}` : pieceName(cur.scenery[it.s[0]][0]) + ', scenery piece'; }
   else if (tilesN || n > 1) head = [tilesN && `${tilesN} tile${tilesN > 1 ? 's' : ''}`, nb && `${nb} building${nb > 1 ? 's' : ''}`, nu && `${nu} unit${nu > 1 ? 's' : ''}`, ns && `${ns} scenery piece${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ') + ' selected';
-  const many = ent.length > 1 && !tp;
+  const many = (ent.length > 1 || ent.length === 1 && !po.size && ps) && !tp;   // a selected tile always lists what is on it, also one unit alone, so the list can pick it
   const allText = [!po.size && ps && `${ps.size} tile${ps.size > 1 ? 's' : ''}`, all.b.length && `${all.b.length} building${all.b.length > 1 ? 's' : ''}`, all.u.length && `${all.u.length} unit${all.u.length > 1 ? 's' : ''}`, all.s.length && `${all.s.length} scenery piece${all.s.length > 1 ? 's' : ''}`].filter(Boolean).join(', ');
   insSections(ent, allText, many, open);
   if (many) head = '';   // the list says it
@@ -1828,7 +1833,7 @@ function insSections(ent, allText, many, open) {
   const head = document.createElement('div'); head.className = 'lhead';
   head.innerHTML = '<span class="label"></span><small></small>';
   head.firstChild.textContent = insPool && !insPool.osel.size || (!insPool && sel && !osel.size) ? 'On this tile' : 'Selected';
-  head.lastChild.textContent = ent.length + ' things'; list.append(head);
+  head.lastChild.textContent = ent.length + (ent.length > 1 ? ' things' : ' thing'); list.append(head);
   const add = (k, kind, title, detail, color) => {
     const on = open === k, it = document.createElement('div'); it.className = 'item' + (on ? ' open' : '') + (k === 'all' ? ' all' : '');
     const row = document.createElement('div'); row.className = 'sec';
