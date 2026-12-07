@@ -69,14 +69,26 @@ input[type=number] { width: 78px; font-family: var(--mono); font-variant-numeric
 .props .inspector { flex: 1 0 auto; display: grid; gap: 12px; align-content: start; }
 .props .foot { flex: none; display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 .owners button:disabled { opacity: .4; cursor: default; }
-/* several objects selected: one collapsible section each, the options sit inside the open one */
+/* several objects selected: a titled list, one bordered row each with its own trash, the options sit in the open row */
 #insList { display: grid; gap: 6px; }
-.sec { display: flex; gap: 6px; align-items: center; width: 100%; padding: 5px 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; color: var(--fg); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.sec:hover, .sec.open { border-color: var(--accent); }
-.sec .chev { flex: none; width: 10px; color: var(--muted); font-size: 10px; }
-.sec .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); }
+.lhead { display: flex; justify-content: space-between; align-items: baseline; }
+.lhead small { color: var(--muted); font-size: 12px; }
+.item { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--raised); }
+.item.open { border-color: var(--accent); }
+.item.all { border-style: dashed; background: none; }
+.sec { display: flex; align-items: center; }
+.item.open .sec { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.sec .main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: none; border: 0; border-left: 3px solid var(--c, transparent); color: var(--fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.sec .main:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.sec svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.sec .t { display: grid; min-width: 0; line-height: 1.3; }
+.sec .t b { font-weight: 600; }
+.sec .t small { color: var(--muted); font-size: 11px; }
+.sec .trash { flex: none; display: grid; place-items: center; padding: 8px; background: none; border: 0; color: var(--muted); cursor: pointer; }
+.sec .trash:hover { color: var(--p2); }
+.item.open .sec .trash { color: var(--p2); }
 #insCtl { display: grid; gap: 12px; }
-#insCtl.in-sec { padding: 6px 0 6px 8px; margin-left: 4px; border-left: 2px solid var(--accent); }
+#insCtl.in-sec { padding: 10px; border-top: 1px solid var(--line); background: var(--panel); }
 .maprow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .maprow:last-child { border-bottom: 0; }
 .maprow .n { font-family: var(--mono); }
@@ -924,7 +936,7 @@ function clearGround(c, r, cats) {
   return CLEARABLE.includes(ch) && ch !== null && setCell(c, r, ch === 'b' ? '~' : '.');
 }
 function eraseSel() {   // removes the selection: the selected objects (Lasso, Move), or everything on top of the ground of the selected tiles. True when something went
-  const it = selAll(), any = it.b.length + it.u.length + it.s.length > 0;
+  const it = selItems(), any = it.b.length + it.u.length + it.s.length > 0;
   const cells = !osel.size && sel ? cellsOf(sel).filter(([c, r]) => CLEARABLE.includes(at(rows(cur), c, r))) : [];
   if (!any && !cells.length) return false;
   snapshot();
@@ -1304,12 +1316,8 @@ function drawAnts() {
     for (const [col, off] of [['#000', 0], ['#fff', 3]]) { x.strokeStyle = col; x.lineDashOffset = -antStep - off; x.beginPath(); x.ellipse(ax, ay, 14, 7, 0, 0, 7); x.stroke(); }
     x.setLineDash([]);
   }
-  const fo = insOpen && insOpen !== 'all' ? selItems() : null, foc = fo && [...fo.b, ...fo.u].map(o => tileMid(o[2], o[3])).concat(fo.s.map(i => anchorOf(cur, cur.scenery[i])))[0];
-  if (foc) {   // the object of the open inspector section: a solid ring
-    x.lineWidth = 2.5; x.strokeStyle = '#f0c23a'; x.beginPath(); x.ellipse(foc[0], foc[1], 18, 9, 0, 0, 7); x.stroke();
-  }
   if (osel.size) {   // the selected objects (Lasso, Move): a dashed ring on the ground under each
-    const it = selAll();
+    const it = selItems();
     x.lineWidth = 1.5; x.setLineDash([3, 3]);
     for (const [col, off] of [['#000', 0], ['#fff', 3]]) {
       x.strokeStyle = col; x.lineDashOffset = -antStep - off;
@@ -1413,32 +1421,26 @@ function selectUp() {
 }
 function clearSel() { sel = null; osel = new Set(); selPiece = null; antsOff(); syncFields(); }
 // What is selected: the objects of Lasso or Move ({b buildings, u units, s scenery indices}), or the objects standing on the selected tiles
-// What the inspector edits: the one object of the open section, else everything selected
-let insOpen = 'all', insKeys = '', insDomSig = '';   // the open section: 'all', an object's key (objKey, 's:index') or null (all closed)
-function selItems() {
-  const a = selAll();
-  if (!insOpen || insOpen === 'all') return a;
-  const out = { b: a.b.filter(o => objKey('b', o[2], o[3]) === insOpen), u: a.u.filter(o => objKey('u', o[2], o[3]) === insOpen), s: a.s.filter(i => 's:' + i === insOpen) };
-  return out.b.length + out.u.length + out.s.length ? out : a;
-}
-// every selected object as [key, name, owner]
+// Sub-selection: a section of the inspector's list narrows the selection to that one object (an object selection like Move makes), insPool remembers the selection it came from
+let insPool = null, insDomSig = '';   // {sel, osel} of the selection before the narrowing, or null
+// every selected object as [key, name, detail, owner, kind]
 function selEntries(a) {
-  const nm = o => `${nice(o[0])}, ${SIDE[o[1]]}, column ${o[2]}, row ${o[3]}`;
-  return [...a.b.map(o => [objKey('b', o[2], o[3]), nm(o), o[1]]), ...a.u.map(o => [objKey('u', o[2], o[3]), nm(o), o[1]]), ...a.s.map(i => ['s:' + i, pieceName(cur.scenery[i][0]) + ', scenery piece', 0])];
+  const side = o => `${SIDE[o[1]][0].toUpperCase() + SIDE[o[1]].slice(1)} · column ${o[2]}, row ${o[3]}`;
+  return [...a.b.map(o => [objKey('b', o[2], o[3]), nice(o[0]), side(o), o[1], 'b']), ...a.u.map(o => [objKey('u', o[2], o[3]), nice(o[0]), side(o), o[1], 'u']), ...a.s.map(i => ['s:' + i, pieceName(cur.scenery[i][0]), 'Scenery piece', 0, 's'])];
 }
-function selAll() {
+function selItems(s = sel, o = osel) {
   const out = { b: [], u: [], s: [] };
   if (!cur) return out;
-  if (osel.size) {
-    for (const k of osel) {
+  if (o.size) {
+    for (const k of o) {
       const [t, a] = k.split(':');
       if (t === 's') { if (cur.scenery[+a]) out.s.push(+a); continue; }
       const [c, r] = a.split(',').map(Number), o = (t === 'b' ? cur.buildings : cur.units).find(o => o[2] === c && o[3] === r);
       if (o) out[t].push(o);
     }
-  } else if (sel) {
-    out.b = cur.buildings.filter(o => sel.has(key(o[2], o[3]))); out.u = cur.units.filter(o => sel.has(key(o[2], o[3])));
-    cur.scenery.forEach((p, i) => { const [c, r] = pieceCell(p); if (sel.has(key(c, r))) out.s.push(i); });
+  } else if (s) {
+    out.b = cur.buildings.filter(o => s.has(key(o[2], o[3]))); out.u = cur.units.filter(o => s.has(key(o[2], o[3])));
+    cur.scenery.forEach((p, i) => { const [c, r] = pieceCell(p); if (s.has(key(c, r))) out.s.push(i); });
   }
   return out;
 }
@@ -1740,20 +1742,19 @@ function syncFields() {
   document.querySelector('[data-cmd="redo"]').disabled = !redoStack.length;
 }
 function inspect() {
-  const all = selAll(), ent = selEntries(all), keys = ent.map(e => e[0]).join('|');
-  if (keys !== insKeys) { insKeys = keys; insOpen = 'all'; }   // a new selection opens on All selected
-  if (ent.length < 2 || (insOpen && insOpen !== 'all' && !ent.some(e => e[0] === insOpen))) insOpen = 'all';
-  const focused = ent.length > 1 && insOpen && insOpen !== 'all';   // one object's section is open
+  if (insPool && (sel || osel.size !== 1 || !selEntries(selItems(insPool.sel, insPool.osel)).some(e => e[0] === [...osel][0]))) insPool = null;   // the selection moved on
+  const ps = insPool ? insPool.sel : sel, po = insPool ? insPool.osel : osel;   // the list shows what was selected before a section narrowed it
+  const all = selItems(ps, po), ent = selEntries(all), open = insPool ? [...osel][0] : 'all';
   const it = selItems(), nb = it.b.length, nu = it.u.length, ns = it.s.length, n = nb + nu + ns;
-  const tilesN = !osel.size && sel && !focused ? sel.size : 0;
+  const tilesN = !osel.size && sel ? sel.size : 0;
   const tp = !n && !tilesN && ['building', 'unit', 'scenery'].includes(tool.kind) ? tool.kind : '';   // nothing selected, a placing tool: its options
   const show = (id, on) => { $(id).hidden = !on; };
   let head = '';
   if (!tp && n === 1 && tilesN <= 1) { const o = it.b[0] || it.u[0]; head = o ? `${nice(o[0])}, ${SIDE[o[1]]}, column ${o[2]}, row ${o[3]}` : pieceName(cur.scenery[it.s[0]][0]) + ', scenery piece'; }
   else if (tilesN || n > 1) head = [tilesN && `${tilesN} tile${tilesN > 1 ? 's' : ''}`, nb && `${nb} building${nb > 1 ? 's' : ''}`, nu && `${nu} unit${nu > 1 ? 's' : ''}`, ns && `${ns} scenery piece${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ') + ' selected';
   const many = ent.length > 1 && !tp;
-  const allText = [!osel.size && sel && `${sel.size} tile${sel.size > 1 ? 's' : ''}`, all.b.length && `${all.b.length} building${all.b.length > 1 ? 's' : ''}`, all.u.length && `${all.u.length} unit${all.u.length > 1 ? 's' : ''}`, all.s.length && `${all.s.length} scenery piece${all.s.length > 1 ? 's' : ''}`].filter(Boolean).join(', ');
-  insSections(ent, allText, many);
+  const allText = [!po.size && ps && `${ps.size} tile${ps.size > 1 ? 's' : ''}`, all.b.length && `${all.b.length} building${all.b.length > 1 ? 's' : ''}`, all.u.length && `${all.u.length} unit${all.u.length > 1 ? 's' : ''}`, all.s.length && `${all.s.length} scenery piece${all.s.length > 1 ? 's' : ''}`].filter(Boolean).join(', ');
+  insSections(ent, allText, many, open);
   if (many) head = '';   // the list says it
   show('insHead', !!head || !!tp); $('insLabel').textContent = tp ? 'Tool options' : 'Selection'; $('insName').textContent = tp ? 'Kept for the next ones you place.' : head;
   show('insBrushRow', tool.kind === 'brush');
@@ -1812,31 +1813,47 @@ function inspect() {
   else if (tp === 'scenery') hint = 'Click places a piece, drag to fine tune. Hold Shift to do the opposite of this setting.';
   else if (ns === 1 && n === 1) hint = 'Arrow keys nudge it 1 pixel (Shift 8). Delete removes it.';
   show('insHint', !!hint); $('insHint').textContent = hint;
-  const ctl = $('insCtl'); ctl.hidden = (many && !insOpen) || [...ctl.children].every(c => c.hidden);
+  const ctl = $('insCtl'); ctl.hidden = [...ctl.children].every(c => c.hidden);
 }
-// several objects selected: "All selected" and one section per object, the options sit inside the open one. Rebuilt only when it changes (moving the options drops the focus)
-function insSections(ent, allText, many) {
-  const list = $('insList'), ctl = $('insCtl'), sig = many ? [insOpen, allText, ...ent.map(e => e[0] + e[1])].join('|') : '';
+// several objects selected: a titled list, a row each, the options sit inside the open row. Rebuilt only when it changes (moving the options drops the focus)
+const ICONS = { all: '<rect x="2" y="5" width="9" height="9" rx="1.5"/><path d="M5 2h9v9"/>', u: '<circle cx="8" cy="5" r="3"/><path d="M2.5 14c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5z"/>', b: '<path d="M2 14V7l6-4.5L14 7v7zM6.5 14v-4h3v4"/>', s: '<path d="M8 1.5l5 8.5H3zM8 10v4.5"/>', trash: '<path d="M2.5 4h11M6 4V2h4v2M4 4l.8 10h6.4L12 4M6.5 7v4M9.5 7v4"/>' };
+const svg = k => `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONS[k]}</svg>`;
+function insSections(ent, allText, many, open) {
+  const list = $('insList'), ctl = $('insCtl'), sig = many ? [open, allText, ...ent.map(e => e.join('~'))].join('|') : '';
   if (sig === insDomSig) return;
   insDomSig = sig;
   $('insHead').after(ctl); ctl.classList.remove('in-sec');   // park the options while the list is rebuilt
   list.textContent = ''; list.hidden = !many;
   if (!many) return;
-  const add = (k, text, color) => {
-    const b = document.createElement('button'), open = insOpen === k;
-    b.type = 'button'; b.className = 'sec' + (open ? ' open' : ''); b.dataset.k = k; b.setAttribute('aria-expanded', open);
-    const chev = document.createElement('span'); chev.className = 'chev'; chev.textContent = open ? '\u25BE' : '\u25B8'; b.append(chev);
-    if (color) { const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', color); b.append(d); }
-    const t = document.createElement('span'); t.textContent = text; b.append(t);
-    list.append(b);
-    if (open) { list.append(ctl); ctl.classList.add('in-sec'); }
+  const head = document.createElement('div'); head.className = 'lhead';
+  head.innerHTML = '<span class="label"></span><small></small>';
+  head.firstChild.textContent = insPool && !insPool.osel.size || (!insPool && sel && !osel.size) ? 'On this tile' : 'Selected';
+  head.lastChild.textContent = ent.length + ' things'; list.append(head);
+  const add = (k, kind, title, detail, color) => {
+    const on = open === k, it = document.createElement('div'); it.className = 'item' + (on ? ' open' : '') + (k === 'all' ? ' all' : '');
+    const row = document.createElement('div'); row.className = 'sec';
+    const m = document.createElement('button'); m.type = 'button'; m.className = 'main'; m.dataset.k = k; m.setAttribute('aria-pressed', on);
+    if (color) m.style.setProperty('--c', color);
+    m.innerHTML = svg(kind) + '<span class="t"><b></b><small></small></span>';
+    m.querySelector('b').textContent = title; m.querySelector('small').textContent = detail;
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'trash'; t.dataset.k = k; t.title = k === 'all' ? 'Delete everything in the list' : 'Delete this one'; t.setAttribute('aria-label', t.title); t.innerHTML = svg('trash');
+    row.append(m, t); it.append(row); list.append(it);
+    if (on) { it.append(ctl); ctl.classList.add('in-sec'); }
   };
-  add('all', 'All selected: ' + allText);
-  for (const [k, text, o] of ent) add(k, text, o === 1 ? 'var(--p1)' : o === 2 ? 'var(--p2)' : 'var(--muted)');
+  add('all', 'all', 'Everything', allText, '');
+  for (const [k, title, detail, o, kind] of ent) add(k, kind, title, detail, o === 1 ? 'var(--p1)' : o === 2 ? 'var(--p2)' : 'var(--line)');
 }
-$('insList').addEventListener('click', e => {
-  const b = e.target.closest('.sec'); if (!b) return;
-  insOpen = insOpen === b.dataset.k ? null : b.dataset.k; syncFields(); drawAnts();
+$('insList').addEventListener('click', e => {   // a row makes that one object the selection, Everything gives the first selection back, the trash deletes
+  const b = e.target.closest('.main, .trash'); if (!b) return;
+  const k = b.dataset.k, del = b.classList.contains('trash');
+  const back = () => { sel = insPool.sel; osel = new Set(insPool.osel); insPool = null; selPiece = null; };
+  const pick = () => { if (!insPool) insPool = { sel, osel: new Set(osel) }; osel = new Set([k]); sel = null; selPiece = k[0] === 's' ? +k.slice(2) : null; };
+  if (del) {
+    if (k === 'all') { if (insPool) back(); eraseSel(); }
+    else { const pool = insPool || { sel, osel: new Set(osel) }; insPool = pool; pick(); eraseSel(); insPool = null; if (!pool.osel.size) { sel = pool.sel; osel = new Set(); } }   // a tile's list stays, minus the deleted one
+  } else if (k === 'all') { if (!insPool) return; back(); }
+  else pick();
+  antsOn(); syncFields();
 });
 $('insTop').addEventListener('change', e => {
   const v = e.target.checked ? 1 : 0, picked = selItems().s.map(i => cur.scenery[i]);
