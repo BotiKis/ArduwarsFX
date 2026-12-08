@@ -42,6 +42,7 @@
 #   A story map may also have an object layer "Goal" (the escort goal tile): tools/story.py reads it.
 #   A bridge piece is no building: it stands on a sea or shore tile, makes it a road and is stamped into the picture.
 #   Slots 99 and 100 are the same on a plains or road tile: a single land tile between two bridges, with pillars.
+#   A player2 unit with the bool property hold (true) holds its position: the AI never moves it, it attacks what comes in reach (AI.h aiMove).
 #   Slots 101-109 are bridge pieces over water for corners, T junctions and the crossing: the normal road tiles raised (bridgeland.py).
 #   Map properties onePlayer and twoPlayer (bool, default true): the lists the map shows in. goal: the win condition, a
 #   GOAL line of story.txt without the word GOAL (goalLine), default HQ.
@@ -605,7 +606,9 @@ def startSetup(tmx, w, h, tiles, blds):
         if day and obj.get('name') == 'ESCORT': fail('the ESCORT unit cannot be a reinforcement')
         up = tiles[r * w + c] == MountainTile or (c, r) in high
         # AWUnit, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind 4, health 4
-        raw = bytes([c, r | up << 5 | face << 6, kind | FullHealth << 4])
+        hold = owner == 2 and obj.find("./properties/property[@name='hold'][@value='true']") is not None   # hold position: the AI never moves it
+        # (player 2's seen bit is free, a held unit has it set)
+        raw = bytes([c | hold << 7, r | up << 5 | face << 6, kind | FullHealth << 4])
         if day: late.append(bytes([day, owner - 1]) + raw)
         elif obj.get('name') == 'ESCORT': units[owner - 1].insert(0, raw)   # the escorted unit is player 1's first (Turn.h)
         else: units[owner - 1].append(raw)
@@ -645,6 +648,9 @@ def testSetup():
         assert late[:3] == bytes([1, 3, 1]) and late[4] & 32   # on the mountain tile
         late = setup('<object gid="60" type="player1" x="24" y="0"><properties><property name="day" value="2"/></properties></object>')[2]
         assert late[:3] == bytes([1, 2, 0])   # a player 1 reinforcement: day 2, side 0
+        held = setup('<object gid="60" type="player2" x="24" y="0"><properties><property name="hold" type="bool" value="true"/></properties></object>'
+                     '<object gid="60" type="player1" x="48" y="0"><properties><property name="hold" type="bool" value="true"/></properties></object>')
+        assert held[1][1][0] == 1 | 128 and held[1][0][0] == 2   # player 2's unit holds (its seen bit), player 1's flag is ignored
         try: setup('<object name="ESCORT" gid="60" type="player1" x="0" y="0"><properties><property name="day" value="2"/></properties></object>'); assert False
         except SystemExit: pass
         try: setup('<object gid="60" type="player1" x="0" y="0"/>' * 2); assert False

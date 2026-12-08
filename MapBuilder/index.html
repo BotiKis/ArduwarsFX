@@ -301,6 +301,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
           <label class="check"><input type="checkbox" id="insReinf"> Reinforcement</label>
           <label class="field" id="insDayRow" hidden><span class="label">Arrives on day</span><input id="insDay" type="number" min="2" max="255"></label>
         </div>
+        <label class="check" id="insHoldRow" hidden><input type="checkbox" id="insHold"> Hold position</label>
         <label class="field" id="insSpriteRow" hidden><span class="label">Name</span><input id="insSpriteName" maxlength="40" spellcheck="false"></label>
         <label class="check" id="insTopRow" hidden><input type="checkbox" id="insTop"> Paint on top</label>
         </div>
@@ -661,8 +662,8 @@ function toTmx(m) {
   const textures = TEXTURES.flatMap(k => [...texPatches(m, k)].flatMap(([s, cells]) => { const [dx, dy] = s.split(',').map(Number); return texList(m, g, k, cells, s).map(([c, r, n]) => [24 * c + 24 + dx, 24 * r + 24 + dy, n]); }));   // the painted tiles and their faded ring
   const others = (m.scenery || []).filter(p => !CUSTOM(p[0]) && !BIG[p[0]] && !TEX(p[0])).map(([k, x, y]) => [x, y, k === DIRT ? dirtSlot(m, g, dirt, ...pieceCell([k, x, y])) : PIECE_SLOT[k]]);
   const scenery = [...others, ...textures].map(([x, y, n]) => `  <object id="${id++}" gid="${n + 1}" x="${num(x)}" y="${num(y)}" width="48" height="64"/>`);   // gid = slot of tiles.png + 1
-  const units = [...m.units].sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0)).map(([k, own, c, r, escort, day, face]) => {   // the escort unit goes first
-    const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
+  const units = [...m.units].sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0)).map(([k, own, c, r, escort, day, face, hold]) => {   // the escort unit goes first
+    const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', hold && own === 2 ? '<property name="hold" type="bool" value="true"/>' : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
     return `  <object id="${id++}"${escort ? ' name="ESCORT"' : ''} gid="${60 + 4 * UNITS.indexOf(k)}" type="${OWNER[own]}" x="${24 * c + 18}" y="${24 * r + 18}" width="24" height="24"` +
       (props.length ? `>\n   <properties>\n${props.map(p => '    ' + p).join('\n')}\n   </properties>\n  </object>` : '/>');
   });
@@ -744,8 +745,8 @@ function fromTmx(text, name) {
       if (isUnits) {
         const k = Math.floor((+o.getAttribute('gid') - uf) / 4);
         const esc = o.getAttribute('name') === 'ESCORT' ? 1 : 0, day = +(o.querySelector('property[name="day"]')?.getAttribute('value') || 0);
-        const fp = o.querySelector('property[name="facing"]'), face = fp ? +fp.getAttribute('value') : -1;
-        if (UNITS[k]) m.units.push([UNITS[k], own || 1, Math.floor(x / 24), Math.floor(y / 24), ...(day || face >= 0 ? [esc, day, face] : esc ? [1] : [])]);
+        const fp = o.querySelector('property[name="facing"]'), face = fp ? +fp.getAttribute('value') : -1, hold = o.querySelector('property[name="hold"]')?.getAttribute('value') === 'true' ? 1 : 0;
+        if (UNITS[k]) m.units.push([UNITS[k], own || 1, Math.floor(x / 24), Math.floor(y / 24), ...(hold ? [esc, day, face, 1] : day || face >= 0 ? [esc, day, face] : esc ? [1] : [])]);
         return;
       }
       const k = +o.getAttribute('gid') - bf, c = Math.floor((x - 12) / 24), r = Math.floor((y - 12) / 24);
@@ -837,9 +838,15 @@ function drawIso() {
   const stand = draw => { draw(ictx); if (lay) { lctx.globalCompositeOperation = 'destination-out'; draw(lctx); lctx.globalCompositeOperation = 'source-over'; } };
   const goalRing = (x, y) => { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.moveTo(x + 24, y + 15); ictx.lineTo(x + 48, y + 27); ictx.lineTo(x + 24, y + 39); ictx.lineTo(x, y + 27); ictx.closePath(); ictx.stroke(); };
   function drawStart(u) {   // a start unit with its marks
-    const [k, own, c, r, esc, day] = u, [x, y] = isoPos(m, c, r), [ucol, uflip] = unitSrc(u);
+    const [k, own, c, r, esc, day, , hold] = u, [x, y] = isoPos(m, c, r), [ucol, uflip] = unitSrc(u);
       if (esc) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.ellipse(x + 24, y + 30, 14, 7, 0, 0, 7); ictx.stroke(); }
       drawUnit(ictx, UNITS.indexOf(k), uflip, x + 12, y + 10, 24, ucol, own); unitFlag(ictx, x + 10, y + 12, own === 1 ? p1 : p2);
+      if (hold && own === 2) {   // hold position: a red HOLD tag at the unit's top left
+        ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText('HOLD').width) + 4;
+        ictx.fillStyle = '#000'; ictx.fillRect(x + 3 - w, y + 7, w + 2, 11);
+        ictx.fillStyle = p2; ictx.fillRect(x + 4 - w, y + 8, w, 9);
+        ictx.fillStyle = '#fff'; ictx.textBaseline = 'alphabetic'; ictx.fillText('HOLD', x + 6 - w, y + 15);
+      }
       if (day) {   // a reinforcement: its day in a red tag at the unit's top right
         const t = 'D' + day; ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText(t).width) + 4;
         ictx.fillStyle = '#000'; ictx.fillRect(x + 31, y + 7, w + 2, 11);
@@ -1575,6 +1582,7 @@ function hover(c, r, e) {
   const sc = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return pc === c && pr === r; });
   for (const p of sc) lines.push([`${pieceName(p[0])}, scenery piece (no function)`, 'b']);
   if (u && u[5]) lines.push([`Arrives on day ${u[5]} (red tag)`]);
+  if (u && u[7] && u[1] === 2) lines.push(['Holds its position (HOLD tag)']);
   if (u && u[4]) lines.push(['The escort unit (yellow ring)']);
   $('readout').textContent = `column ${c}, row ${r} · ${NAMES[ch]}`;
   if (!tips) { tip.hidden = true; return; }
@@ -1798,6 +1806,10 @@ function inspect() {
     show('insDayRow', have > 0);
     if (document.activeElement !== $('insDay')) $('insDay').value = ru ? (ru.find(u => u[5]) || [])[5] || 2 : toolReinf || 2;
   }
+  // hold position: selected Player 2 units only
+  const hu = ru && ru.every(u => u[1] === 2) ? ru : null, hn = hu ? hu.filter(u => u[7]).length : 0;
+  show('insHoldRow', !!hu);
+  if (hu) { $('insHold').checked = hn === hu.length; $('insHold').indeterminate = hn > 0 && hn < hu.length; }
   // Paint on top: custom sprites, the selected ones, else the next ones placed (and the one just placed)
   const tops = it.s.map(i => cur.scenery[i]).filter(p => CUSTOM(p[0])), topTool = tp === 'scenery' && CUSTOM(tool.v);
   show('insTopRow', tops.length > 0 || topTool);
@@ -1820,6 +1832,7 @@ function inspect() {
   else if (topTool) hint = 'Click places it, also on the black around the map. Drag to fine tune. Upload a file with the same name to replace the picture.';
   else if (tp === 'scenery') hint = 'Click places a piece, drag to fine tune. Hold Shift to do the opposite of this setting.';
   else if (ns === 1 && n === 1) hint = 'Arrow keys nudge it 1 pixel (Shift 8). Delete removes it.';
+  if (hu) hint += ' Hold position: the AI never moves this unit. It attacks what comes into its reach. Only in 1 PLAYER matches.';
   show('insHint', !!hint); $('insHint').textContent = hint;
   const ctl = $('insCtl'); ctl.hidden = [...ctl.children].every(c => c.hidden);
 }
@@ -1902,6 +1915,10 @@ $('insReinf').addEventListener('change', e => {
   const us = reinfUnits(), day = dayOf($('insDay').value);
   if (us) { snapshot(); us.forEach(u => { if (e.target.checked) { u[4] = 0; u[5] = day; } else u[5] = 0; }); changed(); }
   else { toolReinf = e.target.checked ? day : 0; syncFields(); }
+});
+$('insHold').addEventListener('change', e => {
+  const us = reinfUnits(); if (!us) return;
+  snapshot(); us.forEach(u => { u[7] = e.target.checked ? 1 : 0; }); changed();
 });
 $('insDay').addEventListener('change', e => {
   const us = reinfUnits(), day = dayOf(e.target.value); e.target.value = day;

@@ -164,6 +164,12 @@ static void aiShow(uint8_t c, uint8_t r) {
   }
 }
 
+// Only the tile the unit stands on can be chosen: a held or ambushed unit attacks from where it stands.
+static void aiStay() {
+  memset(rangeBits, 0, sizeof(rangeBits));
+  setBit(rangeBits, uint8_t(selected().r - rangeR) * RangeSize + uint8_t(selected().c - rangeC));
+}
+
 // One unit's move: plan in pieces, walk (hidden in the player's fog), then attack, capture or fortify.
 static void aiMove() {
   AWUnit &u = selected();
@@ -173,6 +179,7 @@ static void aiMove() {
   aiPause();
   aiGoal();
   aiPause();
+  if (u.seen) aiStay();   // hold position: the map sets player 2's seen bit (only player 1's units use it), see tools/mapconv.py
   aiScore();
   uint8_t target = work.ai.target;
   tracePath(work.ai.bestC, work.ai.bestR);
@@ -196,9 +203,7 @@ static void aiMove() {
   // Ambushed: the plan is off. It attacks from where it stands (reach 1 only, it has moved), no capture.
   if (ambushed) {
     dialog(TX(LOCA_ambush));
-    memset(rangeBits, 0, sizeof(rangeBits));
-    uint16_t i = uint8_t(u.r - rangeR) * RangeSize + uint8_t(u.c - rangeC);
-    setBit(rangeBits, i);
+    aiStay();
     aiScore();
     target = work.ai.target;
     aiPause();

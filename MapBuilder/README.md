@@ -27,6 +27,7 @@ Put the `.tmx` into `Assets/MapData` and run `./run.sh build`. The guide has all
 - Map settings: under "Playable in" tick Singleplayer, Multiplayer or both (both off hides the map) and give the map a Category (your own word, the game ignores it). Every map has a win condition. In 1 PLAYER and 2 PLAYER it is Player 1's goal.
 - Escort: set the win condition in the map settings, select one tile with Tile select and tick Goal tile. Any scenery can stand on it, the game shows only the picture.
 - Custom Scenery: add your own picture with + (any size, see-through around it). It turns into 4 grays and is kept inside the map file. Place it anywhere, also on the black around the map. Flat ground never covers it. Forests, hills, mountains, bridges, buildings and scenery in front of it do. "Paint on top" draws it over all ground, buildings and scenery, units stay above it. A file with the same name replaces the picture. Rename it in the inspector, delete it there or with the X on its button (its placed copies go too). Looks only.
+- Hold position: select a Player 2 unit and tick "Hold position" in the inspector. The AI never moves it, it attacks what comes into its reach and guards its tile. A red HOLD tag shows it. Only in 1 PLAYER matches.
 - Mountain range: a big mountain, 2 by 2 tiles, in Scenery. Place it anywhere on land, like a ruin. Looks only: the tiles under it keep their own rules, so paint mountains under it.
 
 ## Files
