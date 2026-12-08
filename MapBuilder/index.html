@@ -388,7 +388,7 @@ const GROUPS = [['terrainTools', '. ~'], ['landTools', '= f ^ M']];   // Grass (
 // Scenery pieces (slots 54-58 and 91-98 of tiles.png): free objects placed at any pixel, no rules. [name, hint]. Stored as [kind, x, y] in the .tmx object space of buildings.
 const SCENERY = [['Barn', 'A barn. Click to place it anywhere on land, drag to move it. Looks only'], ['Ruin 1', 'A ruin. Click to place it anywhere on land, drag to move it. Looks only'],
   ['Ruin 2', 'A ruin. Click to place it anywhere on land, drag to move it. Looks only'], ['Ruin 3', 'A ruin. Click to place it anywhere on land, drag to move it. Looks only'],
-  ['Buoy', 'A buoy. Click to place it anywhere on open sea, not next to land. Looks only'],
+  ['Buoy', 'A buoy. Click to place it anywhere on the sea, also on a coast tile. Looks only'],
   // trees (5-10) have no button of their own: the Trees brush scatters them. Fields are pieces too (they do not join up, snap to the tile middle lines them up)
   ['Tree 1', 'A tree'], ['Tree 2', 'A tree'], ['Tree 3', 'A small tree'], ['Tree 4', 'A big tree'], ['Two trees 1', 'Two trees'], ['Two trees 2', 'Two trees'],
   ['Field', 'A farm field, furrows along the columns. Click to place it, drag to move it. Looks only. Fields next to each other line up when they snap to the tile'],
@@ -467,14 +467,14 @@ const pieceXY = (m, p) => { const [w, h] = sizeOf(m, p); return [pyRound(p[1] - 
 const anchorOf = (m, p) => [p[1] - p[2] + 24 * m.h, (p[1] + p[2]) / 2 + 28 - (BIG[p[0]] ? 16 : 0)];   // where it stands on the ground, canvas coordinates: the middle of its tile's diamond
 const pieceCell = p => [Math.floor((p[1] - 12) / 24), Math.floor((p[2] - 12) / 24)];   // its tile: the one its centre stands on
 const pieceDiag = (m, p) => Math.min(Math.max(pyRound((p[1] + p[2]) / 24 - 2), 0), m.w + m.h - 2);   // drawn after the buildings of this diagonal
-function pieceOk(m, p, g, tiles) {   // barns and ruins stand on land, a buoy on open sea (a plain sea tile)
+function pieceOk(m, p, g, tiles) {   // barns and ruins stand on land, a buoy on the sea (a plain sea or a coast tile)
   if (CUSTOM(p[0])) return true;   // a custom sprite goes anywhere, also on the black around the map
   const [c, r] = pieceCell(p);
   if (c < 0 || r < 0 || c >= m.w || r >= m.h) return false;
   if (BIG[p[0]]) return c > 0 && r > 0 && [g[r][c], g[r][c - 1], g[r - 1][c], g[r - 1][c - 1]].every(ch => !WET(ch));   // all 4 tiles under it are land
   if (p[0] === DIRT) return FLATGROUND(g[r][c]) && onGrid(p);
   if (TEX(p[0])) return !onGrid(p) || FLATGROUND(g[r][c]) || flatRoad(g, c, r);   // off the grid the game cuts it to the ground
-  return p[0] === BUOY ? g[r][c] === '~' && tiles[r * m.w + c] === 0 : !WET(g[r][c]);
+  return p[0] === BUOY ? g[r][c] === '~' && tiles[r * m.w + c] < 15 : !WET(g[r][c]);
 }
 // Ground textures lie on patch grids: the map's own tiles, or a grid moved off the tile middles, the same way for a whole patch (free placement).
 const shiftOf = p => { const [c, r] = pieceCell(p); return [p[1] - 24 * c - 24, p[2] - 24 * r - 24]; };
@@ -529,6 +529,8 @@ function dirtSlot(m, g, dirt, c, r) {   // joins dirt roads and the paved road, 
   for (const [i, j, bit] of nb) if (at(g, i, j) === null && (n & { 8: 2, 2: 8, 4: 1, 1: 4 }[bit])) n |= bit;
   return DIRT_FIRST - 1 + (n || 15);
 }
+// road ends: the paved road tile that leads into a dirt road is worn away toward it. Slots 460-524 by the road's open sides n and the sides d with dirt behind them (tools/mapconv.py RoadEnds)
+const ROAD_ENDS = {}; { let i = 460; for (let n = 1; n < 16; n++) for (let d = 1; d < 16; d++) if (!(d & ~n)) ROAD_ENDS[n * 16 + d] = i++; }
 const groundIndex = (c, r, k) => cur.scenery.findIndex(p => p[0] === k && pieceCell(p).join(',') === c + ',' + r);
 const dirtIndex = (c, r) => groundIndex(c, r, DIRT);
 const nice = s => s === 'HQ' ? 'HQ' : s === 'SPECOPS' ? 'Spec ops' : s === 'BIGTANK' ? 'Big tank' : s[0] + s.slice(1).toLowerCase();
@@ -597,7 +599,8 @@ function tileIds(m) {
       // off the map: only where the road goes straight through to the edge
       const opp = { 8: 2, 2: 8, 4: 1, 1: 4 };
       for (const [i, j, bit] of nb) if (!inMap(i, j) && (n & opp[bit])) n |= bit;
-      out.push(20 + (n || 15));
+      let d = 0; for (const [i, j, bit] of nb) if ((n & bit) && dirt.has(i + ',' + j)) d |= bit;   // the sides that lead into a dirt road
+      out.push(d ? ROAD_ENDS[n * 16 + d] : 20 + (n || 15));
     } else out.push(DECOR[ch] ?? { '.': 15, g: 20, t: 16, f: 17, '^': 18, M: 19 }[ch] ?? 15);
   }
   for (const [k, [a, id]] of Object.entries(m.keep || {})) {
@@ -715,7 +718,7 @@ function fromTmx(text, name) {
   const ids = doc.querySelector('layer data').textContent.split(',').map(s => +s.trim() - tf);
   const g = Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, c) => {
     const t = ids[r * w + c];
-    return t < 15 || (t >= 59 && t <= 90) ? '~' : Object.keys(DECOR).find(k => DECOR[k] === t) || (t === 16 ? 't' : t === 17 ? 'f' : t === 18 ? '^' : t === 19 ? 'M' : t === 20 ? 'g' : (t >= 21 && t <= 39) ? '=' : '.');
+    return t < 15 || (t >= 59 && t <= 90) ? '~' : Object.keys(DECOR).find(k => DECOR[k] === t) || (t === 16 ? 't' : t === 17 ? 'f' : t === 18 ? '^' : t === 19 ? 'M' : t === 20 ? 'g' : (t >= 21 && t <= 39) || (t >= 460 && t <= 524) ? '=' : '.');
   }));
   const m = blankMap(name, w, h);
   m.money = [1000, 1000];   // a file without the settings plays with 1,000 (tools/mapconv.py)
@@ -758,7 +761,7 @@ function fromTmx(text, name) {
   m.scenery = m.scenery.filter(p => { if (!TEX(p[0])) return true; const [c, r] = pieceCell(p); return FLATGROUND(at(land, c, r)) || flatRoad(land, c, r); });
   const now = tileIds(m).tiles, kg = rows(m), dirt = dirtCells(m);
   ids.forEach((t, i) => {
-    if (t === now[i] || !(t >= 0 && t < 40 || t >= 50 && t <= 53 || t >= 59 && t <= 90)) return;
+    if (t === now[i] || !(t >= 0 && t < 40 || t >= 50 && t <= 53 || t >= 59 && t <= 90) || (t >= 21 && t <= 35 && now[i] >= 460)) return;   // a plain road next to a dirt road gets its road end
     (m.keep ||= {})[(i % w) + ',' + Math.floor(i / w)] = [around(kg, dirt, i % w, Math.floor(i / w)), t];
   });
   return m;
@@ -1064,7 +1067,7 @@ const snapTile = ([x, y]) => [24 * Math.floor((x - 12) / 24) + 24, 24 * Math.flo
 const atPointer = (k, [x, y]) => BIG[k] ? [x + 16, y + 16] : [x, y];   // the piece position that puts the picture under the pointer
 const snapPiece = (k, p) => BIG[k] ? p.map(v => 24 * Math.round((v - 52) / 24) + 52) : snapTile(p);
 function pieceFits(k, x, y) { const p = [k, x, y]; return pieceOk(cur, p, rows(cur), tileIds(cur).tiles); }
-const wrongGround = k => k === BUOY ? 'A buoy goes on open sea, not next to land.' : `A ${SCENERY[k][0].toLowerCase()} goes on land inside the map.`;
+const wrongGround = k => k === BUOY ? 'A buoy goes on the sea, not on land or a river.' : `A ${SCENERY[k][0].toLowerCase()} goes on land inside the map.`;
 // ---- Trees brush: each stamp scatters trees on land inside a circle, not closer than a few pixels to a tree already there. Option takes the trees in the circle away. ----
 const quant = ([x, y]) => { const u = Math.round(x - y), v = 2 * Math.round((x + y) / 2); return [(u + v) / 2, (v - u) / 2]; };   // whole picture pixels, like groundAt gives
 // The tufts sit off the middle of their slot, so a piece whose base is on the map can still be drawn past its edge.
@@ -1621,7 +1624,7 @@ function checks() {   // story maps (01-first-light) never show their name in th
   const onDeck = m.buildings.filter(b => landBridge(g, b[2], b[3])).length;
   if (onDeck) out.push(`${onDeck} building${onDeck > 1 ? 's stand' : ' stands'} on a bridge. The build stops: a road between two bridges is a bridge too, move ${onDeck > 1 ? 'them' : 'it'} off it.`);
   const badPieces = m.scenery.filter(p => !pieceOk(m, p, g, tiles)).length;
-  if (badPieces) out.push(`${badPieces} scenery piece${badPieces > 1 ? 's stand' : ' stands'} on the wrong ground (orange cross). The build stops: barns and ruins stand on land, a dirt road and ground textures on plains, grass or fields, a buoy on open sea, not next to land.`);
+  if (badPieces) out.push(`${badPieces} scenery piece${badPieces > 1 ? 's stand' : ' stands'} on the wrong ground (orange cross). The build stops: barns and ruins stand on land, a dirt road and ground textures on plains, grass or fields, a buoy on the sea.`);
   const bad = m.units.filter(([k, , c, r]) => SHIP.has(UNITS.indexOf(k)) !== (g[r][c] === '~'));
   if (bad.length) out.push(`${bad.length} start unit${bad.length > 1 ? 's stand' : ' stands'} on the wrong ground (ships on water, the rest on land).`);
   if (m.money.some(v => v % 100)) out.push('Money counts in hundreds. The game drops the rest.');
