@@ -301,6 +301,13 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
           <label class="check"><input type="checkbox" id="insReinf"> Reinforcement</label>
           <label class="field" id="insDayRow" hidden><span class="label">Arrives on day</span><input id="insDay" type="number" min="2" max="255"></label>
         </div>
+        <div class="group" id="insEdgeRow" hidden><span class="label">Road at the map edge</span>
+          <div class="seg" id="edgeSeg">
+            <button type="button" data-edge="-1" title="Leads off the map where it runs straight into the edge">Auto</button>
+            <button type="button" data-edge="1" title="Always leads off the map">Open</button>
+            <button type="button" data-edge="0" title="Ends at the edge">Closed</button>
+          </div>
+        </div>
         <label class="check" id="insHoldRow" hidden><input type="checkbox" id="insHold"> Hold position</label>
         <label class="field" id="insSpriteRow" hidden><span class="label">Name</span><input id="insSpriteName" maxlength="40" spellcheck="false"></label>
         <label class="check" id="insTopRow" hidden><input type="checkbox" id="insTop"> Paint on top</label>
@@ -372,7 +379,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
 <div class="tip" id="tip" hidden></div>
 <div class="veil" id="veil" hidden><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
 <input type="file" id="fileIn" accept=".tmx" hidden>
-<input type="file" id="spriteIn" accept="image/png,image/gif,image/webp" hidden>
+<input type="file" id="spriteIn" accept="image/png,image/gif,image/webp" multiple hidden>
 
 <script src="vendor/jszip.min.js"></script>
 <script>
@@ -598,8 +605,9 @@ function tileIds(m) {
       let n = 0;
       for (const [i, j, bit] of nb) if (road(i, j)) n |= bit;
       // off the map: only where the road goes straight through to the edge
-      const opp = { 8: 2, 2: 8, 4: 1, 1: 4 };
-      for (const [i, j, bit] of nb) if (!inMap(i, j) && (n & opp[bit])) n |= bit;
+      // the Edge row of the inspector (m.edge, per tile) overrides it: 1 leads off the map, 0 does not
+      const opp = { 8: 2, 2: 8, 4: 1, 1: 4 }, ov = m.edge?.[c + ',' + r];
+      for (const [i, j, bit] of nb) if (!inMap(i, j)) { if (ov === 1 || (ov !== 0 && (n & opp[bit]))) n |= bit; else n &= ~bit; }
       let d = 0; for (const [i, j, bit] of nb) if ((n & bit) && dirt.has(i + ',' + j)) d |= bit;   // the sides that lead into a dirt road
       out.push(d ? ROAD_ENDS[n * 16 + d] : 20 + (n || 15));
     } else out.push(DECOR[ch] ?? { '.': 15, g: 20, t: 16, f: 17, '^': 18, M: 19 }[ch] ?? 15);
@@ -678,7 +686,7 @@ function toTmx(m) {
   <property name="money2" type="int" value="${m.money[1]}"/>
   <property name="goal" value="${goalOf(m).line.slice(5)}"/>
   <property name="onePlayer" type="bool" value="${m.onePlayer !== false}"/>
-  <property name="twoPlayer" type="bool" value="${m.twoPlayer !== false}"/>${m.category ? `\n  <property name="category" value="${xml(m.category)}"/>` : ''}${used.map(k => `\n  <property name="sprite:${k}" value="${pictures[k]}"/>`).join('')}
+  <property name="twoPlayer" type="bool" value="${m.twoPlayer !== false}"/>${Object.keys(m.edge || {}).length ? `\n  <property name="roadEdge" value="${Object.entries(m.edge).map(([k, v]) => k + ',' + v).join(';')}"/>` : ''}${m.category ? `\n  <property name="category" value="${xml(m.category)}"/>` : ''}${used.map(k => `\n  <property name="sprite:${k}" value="${pictures[k]}"/>`).join('')}
  </properties>
  <tileset firstgid="1" source="../tiles.tsx"/>
  <tileset firstgid="60" source="../units.tsx"/>
@@ -728,6 +736,7 @@ function fromTmx(text, name) {
     if (p.getAttribute('name') === 'money2') m.money[1] = +p.getAttribute('value');
     if (p.getAttribute('name') === 'goal') m.goal = parseGoal(p.getAttribute('value') || 'HQ');
     if (['onePlayer', 'twoPlayer'].includes(p.getAttribute('name'))) m[p.getAttribute('name')] = p.getAttribute('value') !== 'false';
+    if (p.getAttribute('name') === 'roadEdge') for (const e of (p.getAttribute('value') || '').split(';')) { const [c, r, v] = e.split(',').map(Number); if (c >= 0 && r >= 0 && c < w && r < h && (v === 0 || v === 1)) (m.edge ||= {})[c + ',' + r] = v; }
     if (p.getAttribute('name') === 'category') m.category = p.getAttribute('value') || '';
     if ((p.getAttribute('name') || '').startsWith('sprite:') && spriteOk(p.getAttribute('value') || '')) (m.sprites ||= {})[spriteName(p.getAttribute('name').slice(7))] = p.getAttribute('value');
   });
@@ -1696,9 +1705,9 @@ markTool();
 let toolTop = 0, spriteSig = null;
 const sameName = (name, but) => Object.keys(cur.sprites || {}).find(n => n !== but && n.toLowerCase() === name.toLowerCase());
 $('spriteAdd').addEventListener('click', () => $('spriteIn').click());
-async function addSprite(file) {
-  let img; try { img = await createImageBitmap(file); } catch (e) { return toast('This file is not a picture.', true); }
-  if (img.width > SPRITE_MAX[0] || img.height > SPRITE_MAX[1]) return toast(`The picture is ${img.width}x${img.height}. At most ${SPRITE_MAX.join('x')}.`, true);
+async function spriteFrom(file) {   // one picture to a 4 gray sprite, or { err }
+  let img; try { img = await createImageBitmap(file); } catch (e) { return { err: 'is not a picture' }; }
+  if (img.width > SPRITE_MAX[0] || img.height > SPRITE_MAX[1]) return { err: `is ${img.width}x${img.height}, at most ${SPRITE_MAX.join('x')}` };
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), a = d.data; let holes = false;
@@ -1707,13 +1716,28 @@ async function addSprite(file) {
     a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = there ? 255 : 0; holes ||= !there;
   }
   x.putImageData(d, 0, 0);
-  const b64 = c.toDataURL('image/png').split(',')[1], base = bigName(spriteName(file.name.replace(/\.[^.]+$/, ''))), had = sameName(base), name = had || base;   // a file with a sprite's name replaces its picture
-  await spritePicture(b64).ready;
-  snapshot(); cur.sprites = { ...cur.sprites, [name]: b64 }; tool = { kind: 'scenery', v: name }; changed(); markTool();
-  const done = had ? `Replaced the picture of ${name}.` : `Added ${name}.`;
-  toast(holes ? `${done} Click on the map to place it.` : `${done} It has no see-through pixels, so it covers a full rectangle.`, !holes);
+  const b64 = c.toDataURL('image/png').split(',')[1]; await spritePicture(b64).ready;
+  return { b64, holes };
 }
-$('spriteIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addSprite(f); });
+async function addSprites(files) {   // many files, one undo step
+  const made = [], bad = [];
+  for (const f of files) {
+    const r = await spriteFrom(f);
+    if (r.err) { bad.push(`${f.name} ${r.err}`); continue; }
+    made.push({ ...r, base: bigName(spriteName(f.name.replace(/\.[^.]+$/, ''))) });
+  }
+  if (!made.length) return toast(bad.join('. ') + '.', true);
+  snapshot(); let added = 0, replaced = 0, name, holes;
+  for (const m of made) {   // a file with a sprite's name replaces its picture
+    const had = sameName(m.base); name = had || m.base; holes = m.holes;
+    cur.sprites = { ...cur.sprites, [name]: m.b64 }; had ? replaced++ : added++;
+  }
+  tool = { kind: 'scenery', v: name }; changed(); markTool();
+  const done = made.length === 1 ? (replaced ? `Replaced the picture of ${name}.` : `Added ${name}.`) : [added && `Added ${added} sprites`, replaced && `replaced ${replaced}`].filter(Boolean).join(', ') + '.';
+  const tail = bad.length ? ` Skipped: ${bad.join('. ')}.` : made.length === 1 ? (holes ? ' Click on the map to place it.' : ' It has no see-through pixels, so it covers a full rectangle.') : ' Pick one and click on the map to place it.';
+  toast(done + tail, bad.length > 0 || (made.length === 1 && !holes));
+}
+$('spriteIn').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addSprites(fs); });
 function syncSprites() {   // one button for each of this map's sprites, with an X on hover
   const names = Object.keys(cur.sprites || {}), sig = names.map(n => n + ':' + cur.sprites[n]).join();
   if (sig === spriteSig) return; spriteSig = sig;
@@ -1806,6 +1830,11 @@ function inspect() {
     show('insDayRow', have > 0);
     if (document.activeElement !== $('insDay')) $('insDay').value = ru ? (ru.find(u => u[5]) || [])[5] || 2 : toolReinf || 2;
   }
+  // road at the map edge: road tiles on the edge among the selected tiles
+  const eg = tilesN ? [...sel].map(k => k.split(',').map(Number)).filter(([c, r]) => at(rows(cur), c, r) === '=' && (c === 0 || r === 0 || c === cur.w - 1 || r === cur.h - 1)) : [];
+  show('insEdgeRow', eg.length > 0);
+  const ev = new Set(eg.map(([c, r]) => cur.edge?.[c + ',' + r] ?? -1));
+  document.querySelectorAll('#edgeSeg button').forEach(b => b.classList.toggle('on', ev.size === 1 && +b.dataset.edge === [...ev][0]));
   // hold position: selected Player 2 units only
   const hu = ru && ru.every(u => u[1] === 2) ? ru : null, hn = hu ? hu.filter(u => u[7]).length : 0;
   show('insHoldRow', !!hu);
@@ -1916,6 +1945,12 @@ $('insReinf').addEventListener('change', e => {
   if (us) { snapshot(); us.forEach(u => { if (e.target.checked) { u[4] = 0; u[5] = day; } else u[5] = 0; }); changed(); }
   else { toolReinf = e.target.checked ? day : 0; syncFields(); }
 });
+document.querySelectorAll('#edgeSeg button').forEach(b => b.addEventListener('click', () => {
+  const v = +b.dataset.edge, g = rows(cur);
+  const ks = [...sel || []].filter(k => { const [c, r] = k.split(',').map(Number); return at(g, c, r) === '=' && (c === 0 || r === 0 || c === cur.w - 1 || r === cur.h - 1); });
+  if (!ks.length) return;
+  snapshot(); cur.edge ||= {}; ks.forEach(k => { if (v < 0) delete cur.edge[k]; else cur.edge[k] = v; }); if (!Object.keys(cur.edge).length) delete cur.edge; changed();
+}));
 $('insHold').addEventListener('change', e => {
   const us = reinfUnits(); if (!us) return;
   snapshot(); us.forEach(u => { u[7] = e.target.checked ? 1 : 0; }); changed();
@@ -1954,6 +1989,7 @@ function resize(w, h) {
   cur.units = cur.units.filter(u => u[2] < w && u[3] < h);
   if (cur.goal.tile && !(cur.goal.tile[0] < w && cur.goal.tile[1] < h)) cur.goal = { ...cur.goal, tile: null };
   cur.scenery = cur.scenery.filter(p => { const [c, r] = pieceCell(p); return CUSTOM(p[0]) || (c < w && r < h); }); selPiece = null; sel = null; osel = new Set();
+  if (cur.edge) cur.edge = Object.fromEntries(Object.entries(cur.edge).filter(([k]) => { const [c, r] = k.split(',').map(Number); return c < w && r < h; }));
   changed();
 }
 // ---- Map settings dialog (Edit, Map settings) ----
@@ -2049,6 +2085,7 @@ function rotate(cw) {
   cur.grid = ng.map(row => row.join('')).join('\n'); cur.w = H; cur.h = W;
   const move = o => { const [nc, nr] = to(o[2], o[3]); return [o[0], o[1], nc, nr, ...o.slice(4)]; };
   cur.buildings = cur.buildings.map(move);
+  if (cur.edge) cur.edge = Object.fromEntries(Object.entries(cur.edge).map(([k, v]) => [to(...k.split(',').map(Number)).join(), v]));
   if (cur.goal.tile) cur.goal = { ...cur.goal, tile: to(...cur.goal.tile) };
   cur.units = cur.units.map(u => { const n = move(u), f = faceOf(u); if (f >= 0) n[6] = (f + (cw ? 1 : 3)) % 4; return n; });   // the grid turns, so does the way a unit looks
   cur.scenery = cur.scenery.map(p => { const o = BIG[p[0]] ? 56 : 24; return cw ? [p[0], 24 * H - p[2] + o, p[1], ...p.slice(3)] : [p[0], p[2], 24 * W - p[1] + o, ...p.slice(3)]; }); selPiece = null;
