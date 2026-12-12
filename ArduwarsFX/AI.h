@@ -250,20 +250,25 @@ static void aiPlay() {
   // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3). Ships need a player shipyard, a seen player ship, or a seen unit they can hit instead (the "can hit a unit it saw" test is dropped for them while the player has a shipyard).
   // On ISLANDS it filled up on land units that could never leave its island.
   uint8_t hq = enemyHQ(selSide);
-  for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
+  // Saving: with 8 or more units it buys nothing until it has 220, enough for any unit. Then the shipyards buy
+  // first, the airports next, the workshops last, shipyards and airports their most expensive unit. top: the
+  // building kind of this round, 0 (under 8 units) is one round over all shops in map order.
+  uint8_t top = match.unitCount[selSide] < 8 ? 0 : 4;
+  if (!top || match.money[selSide] >= 220)
+  do for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
-    if (!mine(b) || !isShop(bldKind) || unitOn(bldC, bldR)) continue;
+    if (!mine(b) || (top ? bldKind != top : !isShop(bldKind)) || unitOn(bldC, bldR)) continue;
     uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
     for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
       if (price > match.money[selSide]) continue;
       if (k >= FirstShip ? !(navy || pgm_read_word(&attackTable[k]) & sighted) : !(pgm_read_word(&attackTable[k]) & worth) || (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
-      if (choice == 255 || (infantry >= 3 && price > choicePrice)) { choice = k; choicePrice = price; }
+      if (choice == 255 || ((infantry >= 3 || top > 2) && price > choicePrice)) { choice = k; choicePrice = price; }
     }
     if (choice == 255) continue;
     addUnit(selSide, choice, bldC, bldR);
     infantry += choice < 3;
     aiPause();
-  }
+  } while (top > 2 && top--);
   endTurn();   // new units show from the next turn on: a draw list rebuild here would make a layer late
 }
