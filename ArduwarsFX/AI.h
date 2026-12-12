@@ -55,7 +55,8 @@ static uint8_t aiValue(AWUnit &e) {
 }
 
 // The goal: the closest of the enemy units it knows, the enemy HQ, and for infantry the buildings it can
-// capture. Buildings, and enemy units standing on one, by route. Other enemy units by straight distance.
+// capture. Buildings, and enemy units standing on one, by route. Other enemy units by straight distance, for land
+// units only within 2 turns: farther ones count less than any building.
 // Infantry skip a building another unit of its own stands on. An enemy on one of its buildings within 2 turns gets 128 more. The escorted unit is always the goal. With no goal it scouts: straight toward the enemy HQ (every second unit: the map center).
 static void aiGoal() {
   AWUnit &u = selected();
@@ -72,6 +73,8 @@ static void aiGoal() {
       r = e.r;
       b = buildingAt(c, r);
       closeness = FarAway - distance(u, e);
+      // a land unit hunts by straight distance only nearby: farther off, any building beats it (soldiers waited at the shore of a bay)
+      if (b == 255 && u.kind() < FirstPlane && closeness <= FarAway - twoTurns) closeness >>= 2;
     } else {
       // the enemy HQ, or for infantry a building to take
       b = i - enemies;
