@@ -19,6 +19,9 @@
 #   object layer named "Scenery" (gid = slot + 1), placed anywhere, not on the grid, on any land tile (the buoy on
 #   sea). Same x and y as a building (a piece centred on tile (c, r) is at 24c+24, 24r+24, any fraction in between
 #   moves it). They are stamped into the map picture, change no rules and have no top. No count limit.
+#   Slots 460-524 are the road end tiles (sources/dirt-roads/roadends.py): the paved road tile of each way it can open
+#   (n: NE 8, SE 4, SW 2, NW 1) and lead into a dirt road (D, the sides of n with dirt behind them), the asphalt worn away
+#   toward those sides. Tile layer ids like any road tile, a road for the rules. The Map Builder picks them.
 #   Slots 116-130 are the dirt road tracks, scenery pieces that lie on their own
 #   tile: only the track, see-through, slot 115 + the sides it leads to (NE 8, SE 4, SW 2, NW 1). On a tile middle, on
 #   plains, grass or fields. Stamped right after their tile's ground, under buildings and every other piece.
@@ -71,8 +74,9 @@ HQ2 = len(BuildingKinds)   # building picture of player 2's HQ, after the kinds
 YardMirror = HQ2 + 1       # the shipyard mirrored, for coasts with the water on the left (its own top)
 TerrainTiles = 40   # tiles.tsx: terrain first, then the building pictures:
 SheetHQ2, SheetLab, SheetBridge = 5, 6, 7   # counted after the terrain (player 2's HQ stayed at 5 for the old maps)
-ExtraSlots = list(range(50, 54)) + list(range(59, 91))   # decoration tiles (50-53) and the river tiles (59-90) as tile layer ids, terrain ids 40 and up inside the baker
-ExtraKinds = [1, 0, 0, 0] + [4] * 32   # their terrain kinds: 50 two trees forest, 51 and 52 fields, 53 grass 2 plains, rivers and mouths shore
+RoadEnds = range(460, 525)   # the road end tiles: a paved road tile worn away toward the dirt road it leads into (sources/dirt-roads/roadends.py)
+ExtraSlots = list(range(50, 54)) + list(range(59, 91)) + list(RoadEnds)   # decoration tiles (50-53), the river tiles (59-90) and the road ends as tile layer ids, terrain ids 40 and up inside the baker
+ExtraKinds = [1, 0, 0, 0] + [4] * 32 + [5] * len(RoadEnds)   # their terrain kinds: 50 two trees forest, 51 and 52 fields, 53 grass 2 plains, rivers and mouths shore, road ends road
 ExtraId = {s: TerrainTiles + i for i, s in enumerate(ExtraSlots)}
 RiverIds = range(ExtraId[59], ExtraId[90] + 1)   # glints on their water too
 # scenery pieces by slot of tiles.png (gid = slot + 1): the buoy goes on sea, the others on land
@@ -85,7 +89,7 @@ GroundSlots = (*DirtSlots, *TextureSlots)   # dirt road tracks and ground textur
 SceneryNames.update({s: 'dirt road' for s in DirtSlots})
 SceneryNames.update({s: ('cracked earth', 'paving stones', 'marsh', 'ploughed soil', 'ploughed soil 2')[(s - TextureSlots[0]) // 64] for s in TextureSlots})
 SceneryBuoy = 58
-FlatRoads = range(21, 36)   # road tiles without the ramps: a ground texture may lie on them (the Map Builder's Keep off roads unticked)
+FlatRoads = (*range(21, 36), *(ExtraId[s] for s in RoadEnds))   # road tiles without the ramps (the road ends too): a ground texture may lie on them (the Map Builder's Keep off roads unticked)
 FlatSlots = (97, 98, 131, 132, 133, 134)   # low wide pieces (farm fields, tall grass): stamped over the terrain of the next diagonal too, see bake()
 NewHQSlots = (455, 456)   # the second HQ pictures (user, 2026-12-03): player 1, player 2. Either makes an HQ, the picture follows the owner
 NewHQ1, NewHQ2 = 14, 15   # their picture numbers: the last two tops, after the terrain tops (the game holds 16 tops, 0-15)
@@ -265,7 +269,7 @@ def loadMap(tmx, terrain, buildings):
     gids = [int(v) for v in data.text.replace('\n', '').split(',')]
     tiles = [g - firstgid['tiles.tsx'] for g in gids]
     tiles = [ExtraId.get(t, t) for t in tiles]   # decoration slots 50-53 are terrain ids 40-43, river slots 59-90 are 44-75
-    if len(tiles) != w * h or not all(0 <= t < TerrainTiles + len(ExtraSlots) for t in tiles): fail('every tile of the tile layer must be terrain (tiles 0-39, the decoration tiles 50-53 or the river tiles 59-90)')
+    if len(tiles) != w * h or not all(0 <= t < TerrainTiles + len(ExtraSlots) for t in tiles): fail('every tile of the tile layer must be terrain (tiles 0-39, the decoration tiles 50-53, the river tiles 59-90 or the road ends 460-524)')
     blds, decks = [], []
     # the object layers "units" (a story map's start units) and "Goal" (its escort goal tile): tools/story.py reads them
     for obj in (o for g in root.findall('objectgroup') if g.get('name') not in ('units', 'Scenery', 'Goal', 'Custom') for o in g.findall('object')):
@@ -814,6 +818,8 @@ def test():
     assert terrainKind(0) == 3 and terrainKind(15) == 0 and terrainKind(17) == 1 and terrainKind(30) == 5
     assert terrainKind(18) == 6 and terrainKind(19) == 2
     assert [terrainKind(TerrainTiles + i) for i in range(len(ExtraKinds))] == ExtraKinds and list(ExtraSlots)[0] == 50
+    # a road end is a road (terrain kind 5, a ground texture may lie on it) and its picture is in the baker's list
+    assert all(terrainKind(ExtraId[s]) == 5 and ExtraId[s] in FlatRoads for s in RoadEnds) and len(ExtraSlots) == len(ExtraKinds)
     # a piece at the map's far corner (its x + y past the last diagonal) is still stamped
     ground = Image.new('RGBA', (48, 48)); dot = Image.new('RGBA', (48, 64)); dot.putpixel((24, 63), (255, 0, 0, 255))
     for ox, oy in ((24, 24), (24 * 2 + 20, 24 * 2 + 20), (-6, -6)):
