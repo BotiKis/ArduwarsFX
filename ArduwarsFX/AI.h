@@ -3,8 +3,8 @@
 //
 // The AI is simple and greedy. Every unit looks at all tiles it can reach this turn and takes the one with
 // the best score: attacking for the most damage, capturing (the enemy HQ most of all), or getting closer to
-// its goal along a real route, with cover as a small plus. Then it buys at every free workshop, airport and
-// shipyard it owns: units that can fight on land, or that can hit an enemy unit it saw.
+// its goal along a real route, with cover as a small plus. Then it buys at every free shipyard, airport and
+// workshop it owns: units that can fight on land, or that can hit an enemy unit it saw.
 //
 // It plays fair: it only knows the enemy units its own units and buildings see (AWUnit::seen, aiLook).
 // When it sees none near, it marches on the enemy HQ. It defends its buildings: an enemy unit on one is its
@@ -40,7 +40,7 @@ static __attribute__((noinline)) uint8_t routeAt(uint8_t kind, uint8_t b, uint8_
 }
 
 // A story mission with an escort: the escorted unit is player 1's first.
-static bool isEscort(const AWUnit &e) { return match.goal[0] == GoalEscort && &e == &unitOf(0, 0); }
+static __attribute__((noinline)) bool isEscort(const AWUnit &e) { return match.goal[0] == GoalEscort && &e == match.units[0]; }
 
 // What attacking enemy e is worth to the selected unit (0: it can not hit it): the damage, plus the target's
 // missing health times 4 (a 2 HP unit +32, so the AI keeps hitting the hurt unit, also before a unit on one of
@@ -58,7 +58,8 @@ static uint8_t aiValue(AWUnit &e) {
 // capture. Buildings, and enemy units standing on one, by route. Other enemy units by straight distance, for land
 // units only within 2 turns: farther ones count less than any building.
 // Infantry skip a building another unit of its own stands on. An enemy on one of its buildings within 2 turns gets 128 more. The escorted unit is always the goal. With no goal it scouts: straight toward the enemy HQ (every second unit: the map center).
-static void aiGoal() {
+// Its own function (noinline), like aiScoreTile: copied into their callers they cost 80 bytes more.
+static __attribute__((noinline)) void aiGoal() {
   AWUnit &u = selected();
   uint8_t twoTurns = 2 * (pgm_read_byte(&unitMove[u.kind()]) + 1), best = 0, enemies = enemyCount();
   work.ai.goalC = u.c;
@@ -102,7 +103,7 @@ static void aiGoal() {
 
 
 // Scores one tile the unit can reach.
-static void aiScoreTile(uint8_t c, uint8_t r) {
+static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   AWUnit &u = selected();
   uint8_t reach = unitReach(u.kind());
   // a unit it knows about stands there (a hidden enemy's tile looks free)
@@ -228,9 +229,14 @@ static void aiMove() {
   if (!pathLength) refreshMap();
 }
 
-// The AI's turn: its units one by one, then it buys at every free shop it owns: the cheapest unit while it
-// has fewer than 3 infantry, else the most expensive one that can hit a Soldier (it can fight on land) or an
-// enemy unit it saw this turn. Then it ends the turn.
+// The AI's turn: its units one by one, then it buys, then it ends the turn.
+// Buying: the shipyards first, the airports next, the workshops last, each free shop one unit. Shipyards and
+// airports take their most expensive unit. Workshops take the cheapest (a Soldier) while foot units are fewer
+// than 3 or under half the army, else the most expensive. A unit must be able to hit a Soldier (it can fight
+// on land) or something the AI saw this turn. Ships only count what it saw: a player shipyard counts as a seen ship.
+// No land unit that has no route to the enemy HQ (but foot units while it has fewer than 3): on ISLANDS it
+// filled up on units that could never leave its island.
+// Saving: with 8 or more units and less than 220 (enough for any unit) a coin decides each turn: buy nothing, or buy as usual.
 static void aiPlay() {
   selSide = match.side;
   for (selUnit = 0; selUnit < match.unitCount[selSide] && !winner;)
@@ -240,38 +246,34 @@ static void aiPlay() {
       selUnit = 0;   // a unit may be gone: the last one took its place
     }
   if (winner) return;
-  uint8_t infantry = 0;
-  uint16_t worth = KindBit;   // one bit per kind, as in attackTable: the Soldier, and every kind it saw
-  uint16_t sighted = 0;   // one bit per kind the AI saw
-  bool navy = false;   // ships are worth buying once the player has a shipyard or the AI saw a player ship, or one of them can hit a unit it saw
-  for (uint8_t b = 0; b < buildingCount; b++) { readBuilding(b); navy |= bldKind == 4 && ownerOf(b) == (selSide ^ 1) + 1; }
-  for (uint8_t i = 0; i < enemyCount(); i++)
-    if (enemy(i).seen) { sighted |= KindBit >> enemy(i).kind(); navy |= enemy(i).kind() >= FirstShip; }
-  worth |= sighted;
+  // sighted: what it saw, as the low byte of attackTable (kinds 8 to 15): a land unit 0xC0, a plane 0x3C, a ship 3.
+  // Every kind's low byte tells these three apart the same way as the whole table does.
+  uint8_t infantry = 0, sighted = 0, units = match.unitCount[selSide], i;
+  uint16_t *money = &match.money[selSide];
+  for (i = buildingCount; i--;) { readBuilding(i); if (bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide)) sighted = 3; }
+  for (i = 0; i < enemyCount(); i++)
+    if (enemy(i).seen) { uint8_t k = enemy(i).kind(); sighted |= k < FirstPlane ? 0xC0 : k < FirstShip ? 0x3C : 3; }
   AWUnit *own = &unitOf(selSide, 0);
-  for (uint8_t i = match.unitCount[selSide]; i; i--, own++) infantry += own->kind() < 3;
-  // New in Arduwars FX: it buys no unit that has no route to the enemy HQ (but infantry while it has fewer than 3). Ships need a player shipyard, a seen player ship, or a seen unit they can hit instead (the "can hit a unit it saw" test is dropped for them while the player has a shipyard).
-  // On ISLANDS it filled up on land units that could never leave its island.
+  for (i = units; i; i--, own++) infantry += own->kind() < 3;
   uint8_t hq = enemyHQ(selSide);
-  // Saving: with 8 or more units it buys nothing until it has 220, enough for any unit. Then the shipyards buy
-  // first, the airports next, the workshops last, shipyards and airports their most expensive unit. top: the
-  // building kind of this round, 0 (under 8 units) is one round over all shops in map order.
-  uint8_t top = match.unitCount[selSide] < 8 ? 0 : 4;
-  if (!top || match.money[selSide] >= 220)
-  do for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
+  if (units < 8 || *money >= 220 || nextRandom() & 0x80)
+  for (uint8_t top = 4; top > 1; top--)   // the building kind of this round: shipyards, airports, workshops
+  for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
-    if (!mine(b) || (top ? bldKind != top : !isShop(bldKind)) || unitOn(bldC, bldR)) continue;
-    uint8_t choice = 255, choicePrice = 0, first = shopFirst(bldKind);
-    for (uint8_t k = first; k < first + shopCount(bldKind); k++) {
+    if (!mine(b) || bldKind != top || unitOn(bldC, bldR)) continue;
+    uint8_t choice = 255, choicePrice = 0, k = shopFirst(top), end = shopFirst(top + 1);
+    for (; k < end; k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
-      if (price > match.money[selSide]) continue;
-      if (k >= FirstShip ? !(navy || pgm_read_word(&attackTable[k]) & sighted) : !(pgm_read_word(&attackTable[k]) & worth) || (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
-      if (choice == 255 || ((infantry >= 3 || top > 2) && price > choicePrice)) { choice = k; choicePrice = price; }
+      if (price > *money) continue;
+      const uint8_t *can = (const uint8_t *)&attackTable[k];   // low byte: what it saw, high byte: Soldiers
+      if (!(pgm_read_byte(can) & sighted)) { if (top == 4 || !pgm_read_byte(can + 1)) continue; }
+      if (top < 4 && (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
+      if (choice == 255 || (top > 2 || infantry >= 3 && infantry >= units / 2) && price > choicePrice) { choice = k; choicePrice = price; }
     }
     if (choice == 255) continue;
     addUnit(selSide, choice, bldC, bldR);
-    infantry += choice < 3;
+    if (choice < 3) infantry++;
     aiPause();
-  } while (top > 2 && top--);
+  }
   endTurn();   // new units show from the next turn on: a draw list rebuild here would make a layer late
 }
