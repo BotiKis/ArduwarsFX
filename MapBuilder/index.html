@@ -309,6 +309,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
           </div>
         </div>
         <label class="check" id="insHoldRow" hidden><input type="checkbox" id="insHold"> Hold position</label>
+        <label class="field" id="insHoldDayRow" hidden><span class="label">Until day</span><input id="insHoldDay" type="number" min="2" max="255" placeholder="for good"></label>
         <label class="field" id="insSpriteRow" hidden><span class="label">Name</span><input id="insSpriteName" maxlength="40" spellcheck="false"></label>
         <label class="check" id="insTopRow" hidden><input type="checkbox" id="insTop"> Paint on top</label>
         </div>
@@ -671,7 +672,7 @@ function toTmx(m) {
   const others = (m.scenery || []).filter(p => !CUSTOM(p[0]) && !BIG[p[0]] && !TEX(p[0])).map(([k, x, y]) => [x, y, k === DIRT ? dirtSlot(m, g, dirt, ...pieceCell([k, x, y])) : PIECE_SLOT[k]]);
   const scenery = [...others, ...textures].map(([x, y, n]) => `  <object id="${id++}" gid="${n + 1}" x="${num(x)}" y="${num(y)}" width="48" height="64"/>`);   // gid = slot of tiles.png + 1
   const units = [...m.units].sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0)).map(([k, own, c, r, escort, day, face, hold]) => {   // the escort unit goes first
-    const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', hold && own === 2 ? '<property name="hold" type="bool" value="true"/>' : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
+    const props = [day ? `<property name="day" type="int" value="${day}"/>` : '', hold && own === 2 ? (hold > 1 ? `<property name="hold" type="int" value="${hold}"/>` : '<property name="hold" type="bool" value="true"/>') : '', Number.isInteger(face) && face >= 0 && face <= 3 ? `<property name="facing" type="int" value="${face}"/>` : ''].filter(Boolean);   // a reinforcement: its day. A turned unit: its facing
     return `  <object id="${id++}"${escort ? ' name="ESCORT"' : ''} gid="${60 + 4 * UNITS.indexOf(k)}" type="${OWNER[own]}" x="${24 * c + 18}" y="${24 * r + 18}" width="24" height="24"` +
       (props.length ? `>\n   <properties>\n${props.map(p => '    ' + p).join('\n')}\n   </properties>\n  </object>` : '/>');
   });
@@ -754,8 +755,8 @@ function fromTmx(text, name) {
       if (isUnits) {
         const k = Math.floor((+o.getAttribute('gid') - uf) / 4);
         const esc = o.getAttribute('name') === 'ESCORT' ? 1 : 0, day = +(o.querySelector('property[name="day"]')?.getAttribute('value') || 0);
-        const fp = o.querySelector('property[name="facing"]'), face = fp ? +fp.getAttribute('value') : -1, hold = o.querySelector('property[name="hold"]')?.getAttribute('value') === 'true' ? 1 : 0;
-        if (UNITS[k]) m.units.push([UNITS[k], own || 1, Math.floor(x / 24), Math.floor(y / 24), ...(hold ? [esc, day, face, 1] : day || face >= 0 ? [esc, day, face] : esc ? [1] : [])]);
+        const fp = o.querySelector('property[name="facing"]'), face = fp ? +fp.getAttribute('value') : -1, hv = o.querySelector('property[name="hold"]')?.getAttribute('value'), hold = hv === 'true' ? 1 : +hv > 1 ? +hv : 0;
+        if (UNITS[k]) m.units.push([UNITS[k], own || 1, Math.floor(x / 24), Math.floor(y / 24), ...(hold ? [esc, day, face, hold] : day || face >= 0 ? [esc, day, face] : esc ? [1] : [])]);
         return;
       }
       const k = +o.getAttribute('gid') - bf, c = Math.floor((x - 12) / 24), r = Math.floor((y - 12) / 24);
@@ -851,10 +852,10 @@ function drawIso() {
       if (esc) { ictx.strokeStyle = goal; ictx.lineWidth = 2; ictx.beginPath(); ictx.ellipse(x + 24, y + 30, 14, 7, 0, 0, 7); ictx.stroke(); }
       drawUnit(ictx, UNITS.indexOf(k), uflip, x + 12, y + 10, 24, ucol, own); unitFlag(ictx, x + 10, y + 12, own === 1 ? p1 : p2);
       if (hold && own === 2) {   // hold position: a red HOLD tag at the unit's top left
-        ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText('HOLD').width) + 4;
+        const t = hold > 1 ? 'HOLD ' + hold : 'HOLD'; ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText(t).width) + 4;
         ictx.fillStyle = '#000'; ictx.fillRect(x + 3 - w, y + 7, w + 2, 11);
         ictx.fillStyle = p2; ictx.fillRect(x + 4 - w, y + 8, w, 9);
-        ictx.fillStyle = '#fff'; ictx.textBaseline = 'alphabetic'; ictx.fillText('HOLD', x + 6 - w, y + 15);
+        ictx.fillStyle = '#fff'; ictx.textBaseline = 'alphabetic'; ictx.fillText(t, x + 6 - w, y + 15);
       }
       if (day) {   // a reinforcement: its day in a red tag at the unit's top right
         const t = 'D' + day; ictx.font = '8px Silkscreen, monospace'; const w = Math.ceil(ictx.measureText(t).width) + 4;
@@ -1591,7 +1592,7 @@ function hover(c, r, e) {
   const sc = cur.scenery.filter(p => { const [pc, pr] = pieceCell(p); return pc === c && pr === r; });
   for (const p of sc) lines.push([`${pieceName(p[0])}, scenery piece (no function)`, 'b']);
   if (u && u[5]) lines.push([`Arrives on day ${u[5]} (red tag)`]);
-  if (u && u[7] && u[1] === 2) lines.push(['Holds its position (HOLD tag)']);
+  if (u && u[7] && u[1] === 2) lines.push([`Holds its position${u[7] > 1 ? ' until day ' + u[7] : ''} (HOLD tag)`]);
   if (u && u[4]) lines.push(['The escort unit (yellow ring)']);
   $('readout').textContent = `column ${c}, row ${r} · ${NAMES[ch]}`;
   if (!tips) { tip.hidden = true; return; }
@@ -1640,6 +1641,7 @@ function checks() {   // story maps (01-first-light) never show their name in th
   if (badYards) out.push(`${badYards} shipyard${badYards > 1 ? 's are' : ' is'} not on the coast. The build stops: move ${badYards > 1 ? 'them' : 'it'} onto a water tile with land on one side.`);
   const onDeck = m.buildings.filter(b => landBridge(g, b[2], b[3])).length;
   if (onDeck) out.push(`${onDeck} building${onDeck > 1 ? 's stand' : ' stands'} on a bridge. The build stops: a road between two bridges is a bridge too, move ${onDeck > 1 ? 'them' : 'it'} off it.`);
+  if (m.units.some(u => u[1] === 2 && u[7] > 1 && u[7] <= u[5])) out.push('A reinforcement holds until a day before it arrives. The build stops: set a later day.');
   const badPieces = m.scenery.filter(p => !pieceOk(m, p, g, tiles)).length;
   if (badPieces) out.push(`${badPieces} scenery piece${badPieces > 1 ? 's stand' : ' stands'} on the wrong ground (orange cross). The build stops: barns and ruins stand on land, a dirt road and ground textures on plains, grass or fields, a buoy on the sea.`);
   const bad = m.units.filter(([k, , c, r]) => SHIP.has(UNITS.indexOf(k)) !== (g[r][c] === '~'));
@@ -1839,6 +1841,8 @@ function inspect() {
   const hu = ru && ru.every(u => u[1] === 2) ? ru : null, hn = hu ? hu.filter(u => u[7]).length : 0;
   show('insHoldRow', !!hu);
   if (hu) { $('insHold').checked = hn === hu.length; $('insHold').indeterminate = hn > 0 && hn < hu.length; }
+  show('insHoldDayRow', hn > 0);
+  if (hn && document.activeElement !== $('insHoldDay')) $('insHoldDay').value = (hu.find(u => u[7] > 1) || [])[7] || '';
   // Paint on top: custom sprites, the selected ones, else the next ones placed (and the one just placed)
   const tops = it.s.map(i => cur.scenery[i]).filter(p => CUSTOM(p[0])), topTool = tp === 'scenery' && CUSTOM(tool.v);
   show('insTopRow', tops.length > 0 || topTool);
@@ -1861,7 +1865,7 @@ function inspect() {
   else if (topTool) hint = 'Click places it, also on the black around the map. Drag to fine tune. Upload a file with the same name to replace the picture.';
   else if (tp === 'scenery') hint = 'Click places a piece, drag to fine tune. Hold Shift to do the opposite of this setting.';
   else if (ns === 1 && n === 1) hint = 'Arrow keys nudge it 1 pixel (Shift 8). Delete removes it.';
-  if (hu) hint += ' Hold position: the AI never moves this unit. It attacks what comes into its reach. Only in 1 PLAYER matches.';
+  if (hu) hint += ' Hold position: the AI does not move this unit before the day you set (empty: never). It attacks what comes into its reach. Only in 1 PLAYER matches.';
   show('insHint', !!hint); $('insHint').textContent = hint;
   const ctl = $('insCtl'); ctl.hidden = [...ctl.children].every(c => c.hidden);
 }
@@ -1953,7 +1957,12 @@ document.querySelectorAll('#edgeSeg button').forEach(b => b.addEventListener('cl
 }));
 $('insHold').addEventListener('change', e => {
   const us = reinfUnits(); if (!us) return;
-  snapshot(); us.forEach(u => { u[7] = e.target.checked ? 1 : 0; }); changed();
+  snapshot(); us.forEach(u => { u[7] = e.target.checked ? u[7] || 1 : 0; }); changed();
+});
+$('insHoldDay').addEventListener('change', e => {
+  const us = reinfUnits(); if (!us) return;
+  const day = e.target.value ? dayOf(e.target.value) : 1; e.target.value = day > 1 ? day : '';
+  snapshot(); us.forEach(u => { if (u[7]) u[7] = day; }); changed();
 });
 $('insDay').addEventListener('change', e => {
   const us = reinfUnits(), day = dayOf(e.target.value); e.target.value = day;

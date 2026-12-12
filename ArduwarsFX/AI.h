@@ -183,7 +183,7 @@ static void aiMove() {
   aiPause();
   aiGoal();
   aiPause();
-  if (u.seen) aiStay();   // hold position: the map sets player 2's seen bit (only player 1's units use it), see tools/mapconv.py
+  if (u.seen) aiStay();   // hold position: the map sets player 2's seen bit (only player 1's units use it), reinforce() clears it on the release day, see tools/mapconv.py
   aiScore();
   uint8_t target = work.ai.target;
   tracePath(work.ai.bestC, work.ai.bestR);

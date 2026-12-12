@@ -45,7 +45,8 @@
 #   A story map may also have an object layer "Goal" (the escort goal tile): tools/story.py reads it.
 #   A bridge piece is no building: it stands on a sea or shore tile, makes it a road and is stamped into the picture.
 #   Slots 99 and 100 are the same on a plains or road tile: a single land tile between two bridges, with pillars.
-#   A player2 unit with the bool property hold (true) holds its position: the AI never moves it, it attacks what comes in reach (AI.h aiMove).
+#   A player2 unit with the property hold holds its position: the AI never moves it, it attacks what comes in reach (AI.h aiMove).
+#   hold is the bool true (for good) or an int day (2-255, after a reinforcement's own day): from that day it moves as any unit.
 #   Slots 101-109 are bridge pieces over water for corners, T junctions and the crossing: the normal road tiles raised (bridgeland.py).
 #   Map properties onePlayer and twoPlayer (bool, default true): the lists the map shows in. goal: the win condition, a
 #   GOAL line of story.txt without the word GOAL (goalLine), default HQ.
@@ -583,7 +584,8 @@ def facing(c, r, hc, hr):
 
 def startSetup(tmx, w, h, tiles, blds):
     # a map's own settings: money (2 x uint16 low byte first, in hundreds), each side's start units as AWUnit bytes
-    # (Match.h), the reinforcements (a count, then per unit its day, its side 0 or 1 and the AWUnit: Turn.h reinforce)
+    # (Match.h), the reinforcements (a count, then per unit its day, its side 0 or 1 and the AWUnit: Turn.h reinforce).
+    # A record with side 2 ends a unit's hold on that day.
     name = os.path.basename(tmx)
     def fail(msg): sys.exit(f'{name}: {msg}')
     root = ET.parse(tmx).getroot()
@@ -610,14 +612,19 @@ def startSetup(tmx, w, h, tiles, blds):
         if day and obj.get('name') == 'ESCORT': fail('the ESCORT unit cannot be a reinforcement')
         up = tiles[r * w + c] == MountainTile or (c, r) in high
         # AWUnit, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind 4, health 4
-        hold = owner == 2 and obj.find("./properties/property[@name='hold'][@value='true']") is not None   # hold position: the AI never moves it
+        hp = obj.find("./properties/property[@name='hold']")
+        hold = hp.get('value', '') if hp is not None and owner == 2 else ''   # hold position: 'true' for good, or the day it ends
+        until = int(hold) if hold.isdigit() else 0
+        if hold.isdigit() and not max(2, day + 1) <= until <= 255: fail(f'unit {obj.get("id")} holds until day {hold}, it is day 2 to 255, after the day it arrives')
+        held = hold == 'true' or until > 0
         # (player 2's seen bit is free, a held unit has it set)
-        raw = bytes([c | hold << 7, r | up << 5 | face << 6, kind | FullHealth << 4])
+        raw = bytes([c | held << 7, r | up << 5 | face << 6, kind | FullHealth << 4])
         if day: late.append(bytes([day, owner - 1]) + raw)
         elif obj.get('name') == 'ESCORT': units[owner - 1].insert(0, raw)   # the escorted unit is player 1's first (Turn.h)
         else: units[owner - 1].append(raw)
+        if until: late.append(bytes([until, 2]) + raw)
     if any(len(u) > MaxUnits for u in units): fail(f'more than {MaxUnits} units on a side')
-    if len(late) > 255: fail('more than 255 reinforcements')
+    if len(late) > 255: fail('more than 255 reinforcements and timed holds')
     return bytes([money[0], 0, money[1], 0]), [b''.join(u) for u in units], bytes([len(late)]) + b''.join(late)
 
 def startData(w, h, grid, blds, starts={}, setup=(bytes([10, 0, 10, 0]), [b'', b''])):
@@ -655,6 +662,15 @@ def testSetup():
         held = setup('<object gid="60" type="player2" x="24" y="0"><properties><property name="hold" type="bool" value="true"/></properties></object>'
                      '<object gid="60" type="player1" x="48" y="0"><properties><property name="hold" type="bool" value="true"/></properties></object>')
         assert held[1][1][0] == 1 | 128 and held[1][0][0] == 2   # player 2's unit holds (its seen bit), player 1's flag is ignored
+        assert held[2] == bytes([0])   # for good: no release
+        hold6 = '<object gid="60" type="player2" x="24" y="0"><properties><property name="hold" type="int" value="6"/>{}</properties></object>'
+        _, units, late = setup(hold6.format(''))
+        assert units[1][0] == 1 | 128 and late == bytes([1, 6, 2]) + units[1]   # holds, released on day 6
+        late = setup(hold6.format('<property name="day" type="int" value="3"/>'))[2]
+        assert late[:3] == bytes([2, 3, 1]) and late[6:8] == bytes([6, 2]) and late[3] & 128   # arrives day 3 holding, moves from day 6
+        for bad in (hold6.replace('"6"', '"1"'), hold6.format('<property name="day" type="int" value="6"/>')):
+            try: setup(bad.replace('{}', '')); assert False
+            except SystemExit: pass
         try: setup('<object name="ESCORT" gid="60" type="player1" x="0" y="0"><properties><property name="day" value="2"/></properties></object>'); assert False
         except SystemExit: pass
         try: setup('<object gid="60" type="player1" x="0" y="0"/>' * 2); assert False
@@ -720,7 +736,7 @@ def main(mapsDir, fxDir):
            '// (start owner + 4 * capture points), match.goal and match.goalLine (the goal line\'s text number, low byte first,',
            '// 0 none). Then one byte per tile row by row (top',
            '// frame + 1 in the high 4 bits, 0 for none, terrain kind in the low 4 bits) and the reinforcements (a count, then',
-           '// per unit its day, its side 0 or 1 and the AWUnit).',
+           '// per unit its day, its side 0 or 1 and the AWUnit, side 2: the day a held unit stops holding).',
            '// mapNFirst: per diagonal c+r the index of its first building (width + height - 1 bytes).',
            '// mapNBuildings: 7 bytes per building, back to front: column, row, kind + 16 * picture (its top in mapTops.h),',
            '// picture x and y on the map picture (int16). The block table holds one uint16 per 32x32 block, low byte first',
