@@ -56,7 +56,7 @@ static uint8_t aiValue(AWUnit &e) {
 
 // The goal: the closest of the enemy units it knows, the enemy HQ, and for infantry the buildings it can
 // capture. Buildings, and enemy units standing on one, by route. Other enemy units by straight distance, for land
-// units only within 2 turns: farther ones count less than any building.
+// units only within 2 turns: farther ones count less than any building. A workshop it can take counts 12 steps closer.
 // Infantry skip a building another unit of its own stands on. An enemy on one of its buildings within 2 turns gets 128 more. The escorted unit is always the goal. With no goal it scouts: straight toward the enemy HQ (every second unit: the map center).
 // Its own function (noinline), like aiScoreTile: copied into their callers they cost 80 bytes more.
 static __attribute__((noinline)) void aiGoal() {
@@ -88,6 +88,7 @@ static __attribute__((noinline)) void aiGoal() {
     }
     if (b != 255) {
       closeness = routeAt(u.kind(), b, u.c, u.r);
+      if (i >= enemies && bldKind == 2 && closeness) closeness += 12;   // a workshop to take counts 12 steps (4 soldier turns) closer
       if (i < enemies && mine(b) && closeness > FarAway - twoTurns) closeness += 128;
     }
     if (i < enemies && closeness && isEscort(enemy(i))) closeness = 255;   // the escort first, if it knows a way
