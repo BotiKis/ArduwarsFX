@@ -184,8 +184,13 @@ static void aiMove() {
   aiPause();
   aiGoal();
   aiPause();
-  if (u.seen) aiStay();   // hold position: the map sets player 2's seen bit (only player 1's units use it), reinforce() clears it on the release day, see tools/mapconv.py
   aiScore();
+  // Hold position: the map sets player 2's seen bit (only player 1's units use it). The unit stops holding for good
+  // once its plan attacks, else it stays on its tile. reinforce() clears the bit on a release day, see tools/mapconv.py.
+  if (u.seen) {
+    if (work.ai.target == 255) { aiStay(); aiScore(); }
+    else u.seen = 0;
+  }
   uint8_t target = work.ai.target;
   tracePath(work.ai.bestC, work.ai.bestR);
   aiPause();

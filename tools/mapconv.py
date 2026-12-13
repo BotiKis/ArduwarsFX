@@ -45,8 +45,9 @@
 #   A story map may also have an object layer "Goal" (the escort goal tile): tools/story.py reads it.
 #   A bridge piece is no building: it stands on a sea or shore tile, makes it a road and is stamped into the picture.
 #   Slots 99 and 100 are the same on a plains or road tile: a single land tile between two bridges, with pillars.
-#   A player2 unit with the property hold holds its position: the AI never moves it, it attacks what comes in reach (AI.h aiMove).
-#   hold is the bool true (for good) or an int day (2-255, after a reinforcement's own day): from that day it moves as any unit.
+#   A player2 unit with the property hold holds its position: the AI keeps it on its tile until it can walk up and attack in
+#   one turn, from then on it moves as any unit (AI.h aiMove).
+#   hold is the bool true or an int day (2-255, after a reinforcement's own day): from that day it moves at the latest.
 #   Slots 101-109 are bridge pieces over water for corners, T junctions and the crossing: the normal road tiles raised (bridgeland.py).
 #   Map properties onePlayer and twoPlayer (bool, default true): the lists the map shows in. goal: the win condition, a
 #   GOAL line of story.txt without the word GOAL (goalLine), default HQ.

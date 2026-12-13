@@ -1865,7 +1865,7 @@ function inspect() {
   else if (topTool) hint = 'Click places it, also on the black around the map. Drag to fine tune. Upload a file with the same name to replace the picture.';
   else if (tp === 'scenery') hint = 'Click places a piece, drag to fine tune. Hold Shift to do the opposite of this setting.';
   else if (ns === 1 && n === 1) hint = 'Arrow keys nudge it 1 pixel (Shift 8). Delete removes it.';
-  if (hu) hint += ' Hold position: the AI does not move this unit before the day you set (empty: never). It attacks what comes into its reach. Only in 1 PLAYER matches.';
+  if (hu) hint += ' Hold position: the AI keeps this unit on its tile until it can attack, or until the day you set (empty: no day). Only in 1 PLAYER matches.';
   show('insHint', !!hint); $('insHint').textContent = hint;
   const ctl = $('insCtl'); ctl.hidden = [...ctl.children].every(c => c.hidden);
 }
