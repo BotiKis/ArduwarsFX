@@ -405,6 +405,31 @@ static void reinforce() {
 }
 
 static void aiLook();
+static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, uint8_t frame);
+
+// Map 15, SHORT CIRCUIT: every 4th day as player 1's turn starts, Pip hacks Orm. B stops the needle: every Orm unit
+// loses 3 health in the black zone, 1 in the white one, none dies. hackCard holds all the screens
+// (sources/story-art/laptop/card.py): 0 intro, 1-64 the needle's run, 65 miss, 66 hit, 67 perfect hit.
+// Inlined into startTurn: a call costs about 16 bytes more.
+static __attribute__((always_inline)) inline void shortCircuit() {
+  if (match.mission != 15 || match.day & 3) return;
+  uint8_t frame = 0;
+  while (true) {
+    if (uint8_t(frame - 1) < 64) frame = 1 + (pictureCount & 63);   // the needle runs
+    drawScene();
+    drawFX(0, 14, 128, 40, hackCard, frame);   // taller draws too slowly: late layers
+    if (!sendLayer() || !confirmed()) continue;
+    if (!frame) frame = 1;   // the intro: start
+    else if (frame > 64) return;   // the result: back to the map
+    else {
+      uint8_t v = (frame - 1) & 31, dmg = uint8_t(v - 15) < 2 ? 3 : uint8_t(v - 12) < 8;   // v: the needle, there and back
+      frame = 65 + (dmg > 1 ? 2 : dmg);
+      AWUnit *u = match.units[1];
+      for (uint8_t i = MaxUnits; i; i--, u++)   // the free slots too: no harm, less code
+        if (u->health > dmg) u->health -= dmg;
+    }
+  }
+}
 
 // On black: the PLAYER box (YOUR TURN or ENEMY TURN in 1 PLAYER), upkeep, the fog of the shown side,
 // for the AI the enemy units it sees, then the shown side's view wipes in.
@@ -424,6 +449,8 @@ static void startTurn() {
   if (!match.side) reinforce();   // as the day starts, before YOUR TURN
   if (onMap) {
     cursorShown = true;
+    refreshMap();   // the top bar shows the new day under the card
+    shortCircuit();
     fogSweepStart();
     refreshMap();   // the units stand ready again, the top bar shows the new day and money
   }

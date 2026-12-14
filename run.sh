@@ -53,7 +53,7 @@ done
 "$PY" tools/graysprite.py $OUT/units/battleUnits_48x48.png $GAME/fxdata/battleUnits.txt >/dev/null
 "$PY" tools/graysprite.py $ART/battle/battleBacks_64x64.png $GAME/fxdata/battleBacks.txt >/dev/null   # opaque: no mask
 "$PY" tools/graysprite.py --blink $ART/map/cursor_48x24.png $GAME/fxdata/cursor.txt >/dev/null   # the cursor and its blink
-for S in map/marks_16x16 map/sandbags_24x8 battle/battleFx_32x32 story/storyFlag_32x32 story/victoryBadge_32x32 story/continentFog_48x48; do
+for S in map/hackCard_128x40 map/marks_16x16 map/sandbags_24x8 battle/battleFx_32x32 story/storyFlag_32x32 story/victoryBadge_32x32 story/continentFog_48x48; do
   N=${S#*/}
   "$PY" tools/graysprite.py $ART/$S.png $GAME/fxdata/${N%_*}.txt >/dev/null
 done
