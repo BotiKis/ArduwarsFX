@@ -573,7 +573,8 @@ static void destroyUnit(uint8_t side, uint8_t i) {
   uint8_t c = u.c, r = u.r;
   removeUnit(side, i);
   for (uint8_t k; (k = cargoAt(side, c, r, 0)) != 255;) removeUnit(side, k);
-  if (!match.unitCount[side]) winner = 2 - side;   // the last unit is gone: the other side wins
+  // the last unit is gone: the other side wins. Not in an escort mission: only the escort's arrival wins there.
+  if (!match.unitCount[side] && match.goal[0] != GoalEscort) winner = 2 - side;
   refog(c, r);   // its sight is gone, or it no longer blocks the view
   refreshMap();
 }
@@ -674,7 +675,7 @@ static void capture(uint8_t b) {
   readBuilding(b);
   bd.owner = selSide + 1;
   bd.capture = fullCapture(bldKind);
-  if (!bldKind || onGoal(GoalTake)) { winner = selSide + 1; return; }
+  if ((!bldKind && (selSide || match.goal[0] != GoalEscort)) || onGoal(GoalTake)) { winner = selSide + 1; return; }
   refogUnit(u);
   if (aiTurn) { aiLook(); return; }
   updateMapView();

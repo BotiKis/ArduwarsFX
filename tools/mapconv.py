@@ -17,7 +17,7 @@
 #   Scenery pieces (slots 54-58, 91-98 and 110-115, SceneryNames), transparent, drawn alone: barn, three ruins, buoy, four lone trees (a mirrored and a
 #   smaller and a bigger one), two tree groups, two farm fields, six grass tufts (the user's art). They are objects in an
 #   object layer named "Scenery" (gid = slot + 1), placed anywhere, not on the grid, on any land tile (the buoy on
-#   sea). Same x and y as a building (a piece centred on tile (c, r) is at 24c+24, 24r+24, any fraction in between
+#   sea or a coast tile). Same x and y as a building (a piece centred on tile (c, r) is at 24c+24, 24r+24, any fraction in between
 #   moves it). They are stamped into the map picture, change no rules and have no top. No count limit.
 #   Slots 460-524 are the road end tiles (sources/dirt-roads/roadends.py): the paved road tile of each way it can open
 #   (n: NE 8, SE 4, SW 2, NW 1) and lead into a dirt road (D, the sides of n with dirt behind them), the asphalt worn away
@@ -42,12 +42,12 @@
 #   layer "units" with start units from units.tsx (Class player1 or player2). A unit with the int property facing (0 front-right,
 #   1 front-left, 2 back-left, 3 back-right) starts that way, without it it faces the enemy HQ. A player2 unit with the int
 #   property day (2-255), on either side, is a reinforcement: it arrives when that day starts. A unit named ESCORT goes first (Turn.h).
-#   A story map may also have an object layer "Goal" (the escort goal tile): tools/story.py reads it.
-#   A bridge piece is no building: it stands on a sea or shore tile, makes it a road and is stamped into the picture.
-#   Slots 99 and 100 are the same on a plains or road tile: a single land tile between two bridges, with pillars.
 #   A player2 unit with the property hold holds its position: the AI keeps it on its tile until it can walk up and attack in
 #   one turn, from then on it moves as any unit (AI.h aiMove).
 #   hold is the bool true or an int day (2-255, after a reinforcement's own day): from that day it moves at the latest.
+#   A story map may also have an object layer "Goal" (the escort goal tile): tools/story.py reads it.
+#   A bridge piece is no building: it stands on a sea or shore tile, makes it a road and is stamped into the picture.
+#   Slots 99 and 100 are the same on a plains or road tile: a single land tile between two bridges, with pillars.
 #   Slots 101-109 are bridge pieces over water for corners, T junctions and the crossing: the normal road tiles raised (bridgeland.py).
 #   Map properties onePlayer and twoPlayer (bool, default true): the lists the map shows in. goal: the win condition, a
 #   GOAL line of story.txt without the word GOAL (goalLine), default HQ.
@@ -348,7 +348,7 @@ def loadScenery(tmx, w, h, tiles, decks=()):
                 continue
             kind = terrainKind(tiles[r * w + c])
             sea = kind == 3
-            if (slot == SceneryBuoy) != sea: sys.exit(f'{name}: scenery object {obj.get("id")} ({SceneryNames[slot]}) at {c},{r} must stand on {"sea" if slot == SceneryBuoy else "land"}')
+            if (tiles[r * w + c] >= 15 if slot == SceneryBuoy else sea): sys.exit(f'{name}: scenery object {obj.get("id")} ({SceneryNames[slot]}) at {c},{r} must stand on {"sea" if slot == SceneryBuoy else "land"}')
             if slot in DirtSlots and ((ox, oy) != (24 * c + 24, 24 * r + 24) or kind != 0): sys.exit(f'{name}: {SceneryNames[slot]} {obj.get("id")} at {c},{r} must stand on the middle of a plains, grass or field tile')
             out.append((slot, *sceneryPlace(ox, oy, h), ox + oy))
     return sorted(out, key=lambda p: p[3]), shifted
@@ -612,12 +612,12 @@ def startSetup(tmx, w, h, tiles, blds):
         if day and not 2 <= day <= 255: fail(f'unit {obj.get("id")} has day {day}, a reinforcement comes on day 2 to 255')
         if day and obj.get('name') == 'ESCORT': fail('the ESCORT unit cannot be a reinforcement')
         up = tiles[r * w + c] == MountainTile or (c, r) in high
-        # AWUnit, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind 4, health 4
         hp = obj.find("./properties/property[@name='hold']")
         hold = hp.get('value', '') if hp is not None and owner == 2 else ''   # hold position: 'true' for good, or the day it ends
         until = int(hold) if hold.isdigit() else 0
         if hold.isdigit() and not max(2, day + 1) <= until <= 255: fail(f'unit {obj.get("id")} holds until day {hold}, it is day 2 to 255, after the day it arrives')
         held = hold == 'true' or until > 0
+        # AWUnit, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind 4, health 4
         # (player 2's seen bit is free, a held unit has it set)
         raw = bytes([c | held << 7, r | up << 5 | face << 6, kind | FullHealth << 4])
         if day: late.append(bytes([day, owner - 1]) + raw)

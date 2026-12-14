@@ -295,19 +295,19 @@
   </object>
   <object id="223" gid="64" type="player2" x="66" y="138" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="2"/>
+    <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
   <object id="224" gid="64" type="player2" x="114" y="138" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="2"/>
+    <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
   <object id="225" gid="116" type="player2" x="42" y="18" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="4"/>
+    <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>

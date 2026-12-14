@@ -392,6 +392,7 @@
   <object id="310" gid="60" type="player2" x="18" y="186" width="24" height="24">
    <properties>
     <property name="day" type="int" value="3"/>
+    <property name="hold" type="int" value="4"/>
     <property name="facing" type="int" value="3"/>
    </properties>
   </object>
@@ -414,13 +415,13 @@
   </object>
   <object id="314" gid="60" type="player2" x="138" y="18" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="2"/>
+    <property name="hold" type="int" value="2"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
   <object id="315" gid="60" type="player2" x="162" y="18" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="2"/>
+    <property name="hold" type="int" value="2"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>

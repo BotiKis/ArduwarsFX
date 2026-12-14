@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="12" height="12" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="215">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="12" height="12" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="216">
  <properties>
   <property name="money1" type="int" value="3000"/>
   <property name="money2" type="int" value="1000"/>
@@ -226,18 +226,18 @@
   <object id="194" gid="139" x="120" y="24" width="48" height="64"/>
   <object id="195" gid="167" x="120" y="48" width="48" height="64"/>
   <object id="196" gid="199" x="144" y="48" width="48" height="64"/>
-  <object id="197" gid="138" x="24" y="72" width="48" height="64"/>
-  <object id="198" gid="142" x="24" y="120" width="48" height="64"/>
-  <object id="199" gid="171" x="48" y="72" width="48" height="64"/>
-  <object id="200" gid="199" x="48" y="96" width="48" height="64"/>
-  <object id="201" gid="183" x="48" y="120" width="48" height="64"/>
-  <object id="202" gid="199" x="48" y="144" width="48" height="64"/>
-  <object id="203" gid="167" x="72" y="144" width="48" height="64"/>
-  <object id="204" gid="151" x="72" y="168" width="48" height="64"/>
-  <object id="205" gid="177" x="96" y="168" width="48" height="64"/>
-  <object id="206" gid="164" x="72" y="192" width="48" height="64"/>
-  <object id="207" gid="167" x="168" y="48" width="48" height="64"/>
-  <object id="208" gid="193" x="192" y="48" width="48" height="64"/>
+  <object id="197" gid="167" x="168" y="48" width="48" height="64"/>
+  <object id="198" gid="193" x="192" y="48" width="48" height="64"/>
+  <object id="199" gid="138" x="24" y="72" width="48" height="64"/>
+  <object id="200" gid="142" x="24" y="120" width="48" height="64"/>
+  <object id="201" gid="171" x="48" y="72" width="48" height="64"/>
+  <object id="202" gid="199" x="48" y="96" width="48" height="64"/>
+  <object id="203" gid="183" x="48" y="120" width="48" height="64"/>
+  <object id="204" gid="199" x="48" y="144" width="48" height="64"/>
+  <object id="205" gid="167" x="72" y="144" width="48" height="64"/>
+  <object id="206" gid="151" x="72" y="168" width="48" height="64"/>
+  <object id="207" gid="177" x="96" y="168" width="48" height="64"/>
+  <object id="208" gid="164" x="72" y="192" width="48" height="64"/>
  </objectgroup>
  <objectgroup id="3" name="units">
   <object id="209" gid="60" type="player1" x="90" y="234" width="24" height="24">
@@ -247,13 +247,13 @@
   </object>
   <object id="210" gid="60" type="player2" x="234" y="90" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="5"/>
+    <property name="hold" type="int" value="2"/>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
   <object id="211" gid="72" type="player2" x="258" y="42" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="5"/>
+    <property name="hold" type="int" value="4"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
@@ -262,15 +262,20 @@
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
+  <object id="213" gid="60" type="player2" x="258" y="66" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="213" x="52" y="52">
+  <object id="214" x="52" y="52">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="214" x="52" y="76">
+  <object id="215" x="52" y="76">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>

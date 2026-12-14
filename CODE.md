@@ -46,6 +46,42 @@ The thinking must be short, or the picture flickers. So the computer player thin
 The screen only knows black and white. The game switches very fast between two pictures, one dimmer.
 Your eye sees four shades.
 
+## How the map is drawn
+
+**Before the game.** [tools/mapconv.py](tools/mapconv.py) paints each map as one big picture: ground, roads,
+buildings and sea. It cuts the picture into squares of 32 by 32 pixels. Equal squares are stored only once.
+It paints the sea 16 times, each with different sun glints.
+
+**Where a tile goes.** The map is a field of diamonds, each 48 pixels wide and 24 high. Tile (column c, row r)
+sits at x = (c - r) * 24 and y = (c + r) * 12 on the map picture. The camera is the part of the picture you
+see. The D-pad moves it 2 pixels each picture, 4 while you hold A. The cursor is the tile under the middle
+of the screen.
+
+**One layer.** Each layer is drawn in these steps, back to front:
+
+```
+ 1 map squares     up to 15 squares from the FX chip    MapView.h  drawMap()
+ 2 fog             half of the pixels of a hidden tile  Rules.h    drawTiles()
+ 3 move range      gray checker and a moving outline    Rules.h    drawTiles()
+ 4 the draw list   units, flags, cursor, arrow,         MapView.h  drawMap()
+                   tops of trees, mountains, buildings
+ 5 health numbers and capture bars
+ 6 top bar                                              Turn.h     drawTopBar()
+```
+
+**The draw list.** Units, flags and the cursor move, so they are not in the map picture. The game keeps a list
+of them. Each item has a key: how far back its tile is (the number c + r). Items with a small key are drawn first.
+Trees, mountains and buildings are tall. A unit right behind one must be partly hidden by it. So the list also
+holds the top of the tall tile: a piece of its picture, drawn again over the unit.
+
+**Make the list rarely.** Making the list takes time. The game makes it ahead, for the screen plus 32 pixels
+around it. It makes it again only when the camera leaves that area or a unit changes. The cursor's part of the
+list is made again when the cursor moves to another tile.
+
+**Small things.** Every 10 pictures the sea takes the next of its 16 painted versions. Each unit has 4 facings
+with 8 idle steps on the FX chip, and takes a new step every 8 pictures. A plane is drawn 14 pixels higher, with
+a shadow on its tile. The fog is one bit per tile, for the player whose turn it is.
+
 ## The code files
 
 | File | Its job |
@@ -82,16 +118,16 @@ The game has no classes of its own. It keeps its data in simple groups, called s
 ## How we made it fit
 
 The Arduboy is tiny. It has 29,696 bytes for the program and 2,560 bytes of working memory (RAM).
-The game uses 29,680 and 2,276. Here are the 10 biggest tricks.
+The game uses 29,388 and 2,293. Here are the 10 biggest tricks.
 A number shows how many bytes a trick saved when we measured it.
 
-1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 5 MB.
+1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 6 MB.
    Moving only the music there saved 353 bytes.
 2. **Strict compiler settings.** The compiler turns code into machine steps. 24 settings in
-   [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 2,894 bytes.
+   [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 3,050 bytes.
    Only code that runs all the time is built to be fast. Building the code that lists what to draw
    on the map small instead saved about 680 bytes.
-3. **USB is switched off.** The game does not talk to your computer. Saves 2,766 bytes and 140 bytes of RAM.
+3. **USB is switched off.** The game does not talk to your computer. Saves 2,774 bytes and 140 bytes of RAM.
    To upload a new game, hold DOWN while you switch on.
 4. **Your computer does the homework.** The build paints each map in advance and finds the routes the
    computer player follows. The Arduboy only looks them up. Preparing the start of a map this way saved 250 bytes.
