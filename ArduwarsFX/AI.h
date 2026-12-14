@@ -242,6 +242,7 @@ static void aiMove() {
 // on land) or something the AI saw this turn. Ships only count what it saw: a player shipyard counts as a seen ship.
 // No land unit that has no route to the enemy HQ (but foot units while it has fewer than 3): on ISLANDS it
 // filled up on units that could never leave its island.
+// With 5 or more ships it buys no ship (it filled its army with them). Counted once a turn: several shipyards can go past 5.
 // Saving: with 8 or more units and less than 220 (enough for any unit) a coin decides each turn: buy nothing, or buy as usual.
 static void aiPlay() {
   selSide = match.side;
@@ -254,16 +255,16 @@ static void aiPlay() {
   if (winner) return;
   // sighted: what it saw, as the low byte of attackTable (kinds 8 to 15): a land unit 0xC0, a plane 0x3C, a ship 3.
   // Every kind's low byte tells these three apart the same way as the whole table does.
-  uint8_t infantry = 0, sighted = 0, units = match.unitCount[selSide], i;
+  uint8_t ships = 0, infantry = 0, sighted = 0, units = match.unitCount[selSide], i;
   uint16_t *money = &match.money[selSide];
   for (i = buildingCount; i--;) { readBuilding(i); if (bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide)) sighted = 3; }
   for (i = 0; i < enemyCount(); i++)
     if (enemy(i).seen) { uint8_t k = enemy(i).kind(); sighted |= k < FirstPlane ? 0xC0 : k < FirstShip ? 0x3C : 3; }
   AWUnit *own = &unitOf(selSide, 0);
-  for (i = units; i; i--, own++) infantry += own->kind() < 3;
+  for (i = units; i; i--, own++) { infantry += own->kind() < 3; ships += own->kind() >= FirstShip; }
   uint8_t hq = enemyHQ(selSide);
   if (units < 8 || *money >= 220 || nextRandom() & 0x80)
-  for (uint8_t top = 4; top > 1; top--)   // the building kind of this round: shipyards, airports, workshops
+  for (uint8_t top = ships < 5 ? 4 : 3; top > 1; top--)   // the building kind of this round: shipyards, airports, workshops
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
     if (!mine(b) || bldKind != top || unitOn(bldC, bldR)) continue;
