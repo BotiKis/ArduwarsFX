@@ -56,7 +56,8 @@ static uint8_t aiValue(AWUnit &e) {
 
 // The goal: the closest of the enemy units it knows, the enemy HQ, and for infantry the buildings it can
 // capture. Buildings, and enemy units standing on one, by route. Other enemy units by straight distance, for land
-// units only within 2 turns: farther ones count less than any building. A workshop it can take counts 12 steps closer.
+// units and ships only within 2 turns: farther ones count less than any building. Ships also go for a shipyard that is
+// not theirs, by route: in a straight line they ran into dead ends on the coast. A workshop it can take counts 12 steps closer.
 // Infantry skip a building another unit of its own stands on. An enemy on one of its buildings within 2 turns gets 128 more. The escorted unit is always the goal. With no goal it scouts: straight toward the enemy HQ (every second unit: the map center).
 // Its own function (noinline), like aiScoreTile: copied into their callers they cost 80 bytes more.
 static __attribute__((noinline)) void aiGoal() {
@@ -74,15 +75,15 @@ static __attribute__((noinline)) void aiGoal() {
       r = e.r;
       b = buildingAt(c, r);
       closeness = FarAway - distance(u, e);
-      // a land unit hunts by straight distance only nearby: farther off, any building beats it (soldiers waited at the shore of a bay)
-      if (b == 255 && u.kind() < FirstPlane && closeness <= FarAway - twoTurns) closeness >>= 2;
+      // a land unit or ship hunts by straight distance only nearby: farther off, any building beats it (soldiers waited at the shore of a bay)
+      if (b == 255 && uint8_t(u.kind() - FirstPlane) >= FirstShip - FirstPlane && closeness <= FarAway - twoTurns) closeness >>= 2;
     } else {
-      // the enemy HQ, or for infantry a building to take
+      // the enemy HQ, for infantry a building to take, for ships a shipyard
       b = i - enemies;
       readBuilding(b);
       c = bldC;
       r = bldR;
-      if (mine(b) || (bldKind && u.kind() >= 3)) continue;
+      if (mine(b) || (bldKind && u.kind() >= 3 && (bldKind != 4 || u.kind() < FirstShip))) continue;
       uint8_t on = unitAt(selSide, c, r);
       if (u.kind() < 3 && on != 255 && on != selUnit) continue;   // another unit of its own is already taking it
     }
