@@ -45,7 +45,7 @@ static __attribute__((noinline)) void drawStory() {
     if (d < best) { best = d; pick = m; }
     if (won) {   // the won flag waves (6 steps, each mission its own), its pole's foot on the spot
       uint8_t f = (story.wave >> 3) + m;
-      if (f >= 6) f -= 6;
+      while (f >= 6) f -= 6;   // up to 20 with 16 missions
       drawFX(x - 7, y - 25, 32, 32, storyFlag, f);
     }
     else {
