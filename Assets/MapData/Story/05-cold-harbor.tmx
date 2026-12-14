@@ -3,7 +3,7 @@
  <properties>
   <property name="money1" type="int" value="3000"/>
   <property name="money2" type="int" value="1000"/>
-  <property name="goal" value="DAYS 8"/>
+  <property name="goal" value="DAYS 14"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
  </properties>
