@@ -40,20 +40,16 @@ int16_t originX;
 int16_t camX, camY;       // map picture pixel at the top left of the screen
 uint8_t cursorC, cursorR;   // the tile under the screen center
 bool cursorOn;              // false when the screen center is off the map
-bool mapChanged;          // set when units or owners change: the draw list is made again
 uint8_t pictureCount;     // counts pictures, for the marching outline of the range
-bool cursorShown = true;  // false while a walk or a box shows
 uint8_t viewer;           // the side whose view the screen shows: whose turn it is, the human's in 1 PLAYER
-bool aiTurn;              // the AI plays the side whose turn it is
 
 // The selected unit on its walk: drawn at a pixel position instead of its tile, in the cursor's part
 // of the draw list.
-bool walking;
 uint8_t walkC, walkR;                       // the tile it walks into
 int16_t walkX, walkY;                       // its picture on the map picture
 
 // In Turn.h: the letters, for the health number, and the top bar over the map.
-extern uint8_t printX, printY;
+extern uint8_t printY;
 static void printChar(char c);
 static void drawTopBar();
 static void prepareTopBar();
@@ -61,7 +57,7 @@ static void drawBadge(int16_t x, int16_t y, uint8_t health);
 constexpr uint8_t CenterY = (HEIGHT + 7) / 2;   // middle of the map below the top bar
 
 // In Rules.h: the selected unit, and the move range and the movement arrow, drawn under the units.
-extern uint8_t selSide, selUnit;
+extern uint8_t selUnit;
 // Unit i of a side, and the selected unit. Shared calls: the lookup is long on this chip.
 static __attribute__((noinline)) AWUnit &unitOf(uint8_t side, uint8_t i) { return match.units[side][i]; }
 static AWUnit &selected() { return unitOf(selSide, selUnit); }
@@ -70,7 +66,6 @@ static AWUnit &enemy(uint8_t i) { return unitOf(selSide ^ 1, i); }
 // The owner of building i: 0 nobody, 1 player 1, 2 player 2.
 static __attribute__((noinline)) uint8_t ownerOf(uint8_t i) { return match.buildings[i].owner; }
 static __attribute__((noinline)) uint8_t enemyCount() { return match.unitCount[selSide ^ 1]; }
-extern bool rangeOn, arrowOn;
 static void drawTiles(uint8_t plane, uint8_t phase, bool fog);
 static __attribute__((noinline)) void drawArrow(uint8_t plane);
 

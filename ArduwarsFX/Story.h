@@ -106,6 +106,7 @@ static void storyCamera(uint8_t m, bool now) {
 
 // A scene from storyText (see tools/story.py) over the continent as it stands.
 static void playScene(AWText at) {
+  AW_NEAR(story);
   scene = AWScene::Story;
   story.wave = story.seaStep = 0;   // the flags and the sea stand still in a scene
   story.faces[0] = story.faces[1] = 255;
@@ -142,6 +143,7 @@ skip:
 
 // The continent until START on an open mission (returns it) or QUIT (returns -1).
 static int8_t storyMap() {
+  AW_NEAR(story);
   scene = AWScene::Story;
   story.speaker = 255;
   uint8_t count = fxPeek(storyMissions);

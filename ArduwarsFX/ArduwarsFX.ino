@@ -67,6 +67,8 @@ static void __attribute__((noinline)) progress(bool save) {
 
 void setup() {
   arduboy.boot();
+  GPIOR0 = GPIOR1 = GPIOR2 = 0;   // the hot variables (Match.h)
+  cursorShown = true;
   FX::begin(FX_DATA_PAGE, FX_SAVE_PAGE);   // the save area: the match block, then the progress block
   progress(false);   // the won missions
   arduboy.audio.begin();   // the sound switch, kept in EEPROM

@@ -131,11 +131,9 @@ constexpr uint16_t RangeTiles = RangeSize * RangeSize;
 uint8_t rangeBits[(RangeTiles + 7) / 8];
 uint8_t rangeFrom[(RangeTiles + 3) / 4];
 int8_t rangeC, rangeR;        // grid tile of window tile (0, 0)
-bool rangeOn;                 // draw the range
-uint8_t selSide, selUnit;     // the selected unit
+uint8_t selUnit;              // the selected unit (its side: selSide, Match.h)
 uint8_t startC, startR;       // where it stood
 bool startFortified;          // fortified when selected: a walk takes the sandbags, Cancel gives them back
-bool unloading;               // the selected unit gets out of a carrier: one tile, then it waits
 
 // Grid directions: c+1, r+1, c-1, r-1. On screen: down right, down left, up left, up right.
 const int8_t dirC[4] PROGMEM = { 1, 0, -1, 0 };
@@ -144,7 +142,6 @@ const int8_t dirR[4] PROGMEM = { 0, 1, 0, -1 };
 // The path from the selected unit to the cursor: grid directions, step by step.
 constexpr uint8_t MaxPath = 9;
 uint8_t pathDir[MaxPath], pathLength;
-bool arrowOn;                 // draw the arrow
 
 static bool inRange(uint8_t c, uint8_t r) {
   uint8_t wc = c - rangeC, wr = r - rangeR;
@@ -581,6 +578,7 @@ static void computeFog() {
 // open the fog waits. In the AI's turn the human's fog stays as it was: startTurn works it out again on black.
 
 static void fogStep(uint8_t tiles) {
+  AW_NEAR(work);
   while (work.fog.jobs && tiles) {
     int8_t dc = work.fog.next - FogRadius, dr = work.fog.row - FogRadius;
     uint8_t c = work.fog.c[0] + dc, r = work.fog.r[0] + dr;

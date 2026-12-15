@@ -32,14 +32,13 @@ static void drawStory();
 
 // ---- Text and boxes ----
 
-uint8_t printX, printY;
+uint8_t printY;
 // A text is a 16-bit number in the code: its place in loca.txt's block on the FX chip, TX(LOCA_name).
 // 0 is no text. 24-bit addresses cost 264 bytes more. The block starts with the map texts (mapText, tools/mapconv.py), loca.txt follows.
 typedef uint16_t AWText;
 constexpr uint24_t TextBase = mapText - 1;
 #define TX(a) AWText((a) - TextBase)
 static __attribute__((noinline)) void seekText(AWText t) { FX::seekData(TextBase + t); }
-bool textWhite;           // the title screens print white on black
 
 // One Tinyfont letter at printX, printY in black (white with textWhite), then printX moves on. Two letters share 4 bytes,
 // one byte per column: the even letter in the low 4 bits, the odd one in the high 4 bits.
@@ -474,6 +473,7 @@ static void startTurn() {
 }
 
 static void endTurn() {
+  AW_NEAR(match);
   if (match.side && match.day == 255) { winner = 3; return; }   // after 255 days: a draw
   // The units that acted stand ready again, so the other player sees them as usual. Units inside a carrier
   // stay done: they do not count as ready.

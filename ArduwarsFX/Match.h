@@ -2,6 +2,38 @@
 // The state of a running match, in one compact block. The save game stores this block as it is (FX::saveGameState).
 // Everything that never changes during a match (terrain, building places and kinds) stays on the FX chip.
 
+// The CPU's 3 spare registers (GPIOR0 to 2: nothing in the board package or the libraries uses them) hold the
+// variables the game touches most. A switch in GPIOR0 is set, cleared or tested in 2 bytes instead of 6 to 8,
+// a byte in GPIOR1 or 2 is read or written in 2 bytes instead of 4. Together about 300 bytes of program memory.
+// setup() gives them their start values. The names are macros: use them for nothing else.
+struct AWFlags {
+  uint8_t textWhite : 1;     // the title screens print white on black
+  uint8_t arrowOn : 1;       // draw the arrow
+  uint8_t mapChanged : 1;    // set when units or owners change: the draw list is made again
+  uint8_t cursorShown : 1;   // false while a walk or a box shows
+  uint8_t aiTurn : 1;        // the AI plays the side whose turn it is
+  uint8_t rangeOn : 1;       // draw the range
+  uint8_t walking : 1;
+  uint8_t unloading : 1;     // the selected unit gets out of a carrier: one tile, then it waits
+};
+#define awFlags (*(volatile AWFlags *)&GPIOR0)
+#define textWhite awFlags.textWhite
+#define arrowOn awFlags.arrowOn
+#define mapChanged awFlags.mapChanged
+#define cursorShown awFlags.cursorShown
+#define aiTurn awFlags.aiTurn
+#define rangeOn awFlags.rangeOn
+#define walking awFlags.walking
+#define unloading awFlags.unloading
+#define selSide (*(uint8_t *)&GPIOR1)   // the selected unit's side
+#define printX (*(uint8_t *)&GPIOR2)    // where the next letter goes
+
+// AW_NEAR(block), as the first line of a function that touches many fields of a global block: the function
+// reaches them through one pointer, 2 bytes per field instead of 4. The empty asm hides the address from the
+// compiler, which would undo it. It pays only in some functions (others get bigger): measure before adding one.
+template<class T> static inline __attribute__((always_inline)) T *awHide(T *p) { __asm__ __volatile__("" : "=b"(p) : "0"(p)); return p; }
+#define AW_NEAR(block) auto &block = *awHide(&::block)
+
 constexpr uint8_t MaxUnits = 24;      // per side
 constexpr uint8_t MaxBuildings = 48;  // per map, all owners
 constexpr uint8_t MaxMapSize = 32;    // width and height

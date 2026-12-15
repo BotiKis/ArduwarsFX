@@ -17,6 +17,7 @@ constexpr uint8_t PinupW = 56;        // Assets/Sprites/pinup_56x64.png
 // The list's state (`list`) shares its bytes with the top bar's letters, see Turn.h.
 
 static void drawMenu() {
+  AW_NEAR(list);
   uint8_t plane = arduboy.currentPlane();
   SpritesU::drawBasic(0, 0, WIDTH, HEIGHT, menuBack + 4, plane, SpritesU::MODE_OVERWRITEFX);   // no mask
   drawFX(48, 1, 80, 16, headings, list.heading);
@@ -90,6 +91,7 @@ static __attribute__((noinline)) void creditsCard() {
 
 // `count` texts from `first` on as a list on the menu screen. Returns the chosen line on B, -1 on A.
 static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) {
+  AW_NEAR(list);
   scene = AWScene::Menu;
   list.first = first;
   list.count = count;
