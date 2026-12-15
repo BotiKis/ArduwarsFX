@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="24" height="15" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="653">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="24" height="15" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="655">
  <properties>
   <property name="money1" type="int" value="0"/>
   <property name="money2" type="int" value="0"/>
@@ -41,7 +41,7 @@
   <object id="4" gid="42" type="player2" x="552" y="96" width="48" height="64"/>
   <object id="5" gid="456" type="player1" x="48" y="48" width="48" height="64"/>
   <object id="6" gid="43" type="" x="48" y="96" width="48" height="64"/>
-  <object id="7" gid="43" type="" x="216" y="120" width="48" height="64"/>
+  <object id="7" gid="43" type="player2" x="216" y="120" width="48" height="64"/>
   <object id="8" gid="42" type="" x="24" y="24" width="48" height="64"/>
   <object id="9" gid="42" type="" x="24" y="96" width="48" height="64"/>
   <object id="10" gid="42" type="" x="264" y="120" width="48" height="64"/>
@@ -728,147 +728,165 @@
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="627" gid="60" type="player2" x="474" y="42" width="24" height="24">
+  <object id="626" gid="60" type="player2" x="474" y="42" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="3"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="628" gid="60" type="player2" x="474" y="90" width="24" height="24">
+  <object id="627" gid="60" type="player2" x="474" y="90" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="3"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="629" gid="96" type="player2" x="426" y="234" width="24" height="24">
+  <object id="628" gid="96" type="player2" x="426" y="234" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
-  <object id="630" gid="80" type="player2" x="306" y="66" width="24" height="24">
+  <object id="629" gid="80" type="player2" x="306" y="66" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="6"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="631" gid="80" type="player2" x="306" y="90" width="24" height="24">
+  <object id="630" gid="80" type="player2" x="306" y="90" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="6"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="632" gid="72" type="player1" x="162" y="234" width="24" height="24">
+  <object id="631" gid="72" type="player1" x="162" y="234" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="3"/>
    </properties>
   </object>
-  <object id="633" gid="60" type="player1" x="138" y="186" width="24" height="24">
+  <object id="632" gid="60" type="player1" x="138" y="186" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="3"/>
    </properties>
   </object>
-  <object id="634" gid="60" type="player1" x="186" y="186" width="24" height="24">
+  <object id="633" gid="60" type="player1" x="186" y="186" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="3"/>
    </properties>
   </object>
-  <object id="635" gid="72" type="player2" x="354" y="18" width="24" height="24">
+  <object id="634" gid="72" type="player2" x="354" y="18" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="12"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="636" gid="72" type="player2" x="330" y="42" width="24" height="24">
+  <object id="635" gid="72" type="player2" x="330" y="42" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="12"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="637" gid="116" type="player2" x="474" y="306" width="24" height="24">
+  <object id="636" gid="116" type="player2" x="474" y="306" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="638" gid="116" type="player2" x="498" y="306" width="24" height="24">
+  <object id="637" gid="116" type="player2" x="498" y="306" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="645" gid="80" type="player2" x="498" y="42" width="24" height="24">
+  <object id="638" gid="80" type="player2" x="498" y="42" width="24" height="24">
    <properties>
     <property name="day" type="int" value="8"/>
    </properties>
   </object>
-  <object id="646" gid="80" type="player2" x="498" y="66" width="24" height="24">
+  <object id="639" gid="80" type="player2" x="498" y="66" width="24" height="24">
    <properties>
     <property name="day" type="int" value="8"/>
    </properties>
   </object>
-  <object id="647" gid="60" type="player2" x="426" y="42" width="24" height="24">
+  <object id="640" gid="60" type="player2" x="426" y="42" width="24" height="24">
    <properties>
     <property name="day" type="int" value="8"/>
    </properties>
   </object>
-  <object id="648" gid="84" type="player2" x="546" y="42" width="24" height="24">
+  <object id="641" gid="84" type="player2" x="546" y="42" width="24" height="24">
    <properties>
     <property name="day" type="int" value="13"/>
    </properties>
   </object>
-  <object id="649" gid="80" type="player2" x="474" y="66" width="24" height="24">
+  <object id="642" gid="80" type="player2" x="474" y="66" width="24" height="24">
    <properties>
     <property name="day" type="int" value="13"/>
    </properties>
   </object>
-  <object id="650" gid="60" type="player2" x="402" y="42" width="24" height="24">
+  <object id="643" gid="60" type="player2" x="402" y="42" width="24" height="24">
    <properties>
     <property name="day" type="int" value="13"/>
    </properties>
   </object>
-  <object id="651" gid="68" type="player2" x="162" y="18" width="24" height="24">
+  <object id="644" gid="68" type="player2" x="114" y="18" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="18"/>
+   </properties>
+  </object>
+  <object id="645" gid="68" type="player2" x="210" y="18" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="18"/>
+   </properties>
+  </object>
+  <object id="646" gid="72" type="player2" x="210" y="42" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="18"/>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="647" gid="116" type="player2" x="570" y="354" width="24" height="24">
    <properties>
     <property name="day" type="int" value="16"/>
+    <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="652" gid="68" type="player2" x="210" y="18" width="24" height="24">
+  <object id="648" gid="116" type="player2" x="570" y="330" width="24" height="24">
    <properties>
     <property name="day" type="int" value="16"/>
+    <property name="facing" type="int" value="2"/>
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="639" x="364" y="196">
+  <object id="649" x="364" y="196">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="640" x="580" y="52">
+  <object id="650" x="580" y="52">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="641" x="32.5" y="155.5">
+  <object id="651" x="32.5" y="155.5">
    <properties>
     <property name="sprite" value="custom-mountains-low-spread"/>
    </properties>
    <point/>
   </object>
-  <object id="642" x="566.5" y="183.5">
+  <object id="652" x="566.5" y="183.5">
    <properties>
     <property name="sprite" value="custom-mountains-ridge"/>
    </properties>
    <point/>
   </object>
-  <object id="643" x="349" y="163">
+  <object id="653" x="349" y="163">
    <properties>
     <property name="sprite" value="custom-mountains-twin-peak"/>
    </properties>
    <point/>
   </object>
-  <object id="644" x="254.5" y="181.5">
+  <object id="654" x="254.5" y="181.5">
    <properties>
     <property name="sprite" value="custom-mountains-twin-peak"/>
    </properties>
