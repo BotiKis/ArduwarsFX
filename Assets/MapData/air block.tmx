@@ -6,6 +6,7 @@
   <property name="goal" value="HQ"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
+  <property name="category" value="Coast War"/>
  </properties>
  <tileset firstgid="1" source="tiles.tsx"/>
  <tileset firstgid="1000" source="units.tsx"/>
