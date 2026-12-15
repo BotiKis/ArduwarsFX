@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="16" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="1072">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="16" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="1073">
  <properties>
   <property name="money1" type="int" value="5000"/>
   <property name="money2" type="int" value="3000"/>
@@ -1111,13 +1111,13 @@
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1061" gid="96" type="player2" x="18" y="66" width="24" height="24">
+  <object id="1061" gid="88" type="player2" x="18" y="66" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="1062" gid="96" type="player2" x="66" y="18" width="24" height="24">
+  <object id="1062" gid="88" type="player2" x="66" y="18" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
@@ -1149,6 +1149,11 @@
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="1072" gid="80" type="player1" x="378" y="330" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
    </properties>
   </object>
  </objectgroup>
