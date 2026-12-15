@@ -1,0 +1,432 @@
+/* Made by tools/order.py (./run.sh order): the toolchain's avr5 linker script with the functions in an order that keeps calls short. */
+/* Script for -n: mix text and data on same page */
+/* Copyright (C) 2014-2015 Free Software Foundation, Inc.
+   Copying and distribution of this script, with or without modification,
+   are permitted in any medium without royalty provided the copyright
+   notice and this notice are preserved.  */
+OUTPUT_FORMAT("elf32-avr","elf32-avr","elf32-avr")
+OUTPUT_ARCH(avr:5)
+__TEXT_REGION_LENGTH__ = DEFINED(__TEXT_REGION_LENGTH__) ? __TEXT_REGION_LENGTH__ : 128K;
+__DATA_REGION_LENGTH__ = DEFINED(__DATA_REGION_LENGTH__) ? __DATA_REGION_LENGTH__ : 0xffa0;
+__EEPROM_REGION_LENGTH__ = DEFINED(__EEPROM_REGION_LENGTH__) ? __EEPROM_REGION_LENGTH__ : 64K;
+__FUSE_REGION_LENGTH__ = DEFINED(__FUSE_REGION_LENGTH__) ? __FUSE_REGION_LENGTH__ : 1K;
+__LOCK_REGION_LENGTH__ = DEFINED(__LOCK_REGION_LENGTH__) ? __LOCK_REGION_LENGTH__ : 1K;
+__SIGNATURE_REGION_LENGTH__ = DEFINED(__SIGNATURE_REGION_LENGTH__) ? __SIGNATURE_REGION_LENGTH__ : 1K;
+__USER_SIGNATURE_REGION_LENGTH__ = DEFINED(__USER_SIGNATURE_REGION_LENGTH__) ? __USER_SIGNATURE_REGION_LENGTH__ : 1K;
+__DATA_REGION_ORIGIN__ = DEFINED(__DATA_REGION_ORIGIN__) ? __DATA_REGION_ORIGIN__ : 0x800060;
+MEMORY
+{
+  text   (rx)   : ORIGIN = 0, LENGTH = __TEXT_REGION_LENGTH__
+  data   (rw!x) : ORIGIN = __DATA_REGION_ORIGIN__, LENGTH = __DATA_REGION_LENGTH__
+  eeprom (rw!x) : ORIGIN = 0x810000, LENGTH = __EEPROM_REGION_LENGTH__
+  fuse      (rw!x) : ORIGIN = 0x820000, LENGTH = __FUSE_REGION_LENGTH__
+  lock      (rw!x) : ORIGIN = 0x830000, LENGTH = __LOCK_REGION_LENGTH__
+  signature (rw!x) : ORIGIN = 0x840000, LENGTH = __SIGNATURE_REGION_LENGTH__
+  user_signatures (rw!x) : ORIGIN = 0x850000, LENGTH = __USER_SIGNATURE_REGION_LENGTH__
+}
+SECTIONS
+{
+  /* Read-only sections, merged into text segment: */
+  .hash          : { *(.hash)		}
+  .dynsym        : { *(.dynsym)		}
+  .dynstr        : { *(.dynstr)		}
+  .gnu.version   : { *(.gnu.version)	}
+  .gnu.version_d   : { *(.gnu.version_d)	}
+  .gnu.version_r   : { *(.gnu.version_r)	}
+  .rel.init      : { *(.rel.init)		}
+  .rela.init     : { *(.rela.init)	}
+  .rel.text      :
+    {
+      *(.rel.text)
+      *(.rel.text.*)
+      *(.rel.gnu.linkonce.t*)
+    }
+  .rela.text     :
+    {
+      *(.rela.text)
+      *(.rela.text.*)
+      *(.rela.gnu.linkonce.t*)
+    }
+  .rel.fini      : { *(.rel.fini)		}
+  .rela.fini     : { *(.rela.fini)	}
+  .rel.rodata    :
+    {
+      *(.rel.rodata)
+      *(.rel.rodata.*)
+      *(.rel.gnu.linkonce.r*)
+    }
+  .rela.rodata   :
+    {
+      *(.rela.rodata)
+      *(.rela.rodata.*)
+      *(.rela.gnu.linkonce.r*)
+    }
+  .rel.data      :
+    {
+      *(.rel.data)
+      *(.rel.data.*)
+      *(.rel.gnu.linkonce.d*)
+    }
+  .rela.data     :
+    {
+      *(.rela.data)
+      *(.rela.data.*)
+      *(.rela.gnu.linkonce.d*)
+    }
+  .rel.ctors     : { *(.rel.ctors)	}
+  .rela.ctors    : { *(.rela.ctors)	}
+  .rel.dtors     : { *(.rel.dtors)	}
+  .rela.dtors    : { *(.rela.dtors)	}
+  .rel.got       : { *(.rel.got)		}
+  .rela.got      : { *(.rela.got)		}
+  .rel.bss       : { *(.rel.bss)		}
+  .rela.bss      : { *(.rela.bss)		}
+  .rel.plt       : { *(.rel.plt)		}
+  .rela.plt      : { *(.rela.plt)		}
+  /* Internal text space or external memory.  */
+  .text   :
+  {
+    *(.vectors)
+    KEEP(*(.vectors))
+    /* For data that needs to reside in the lower 64k of progmem.  */
+     *(.progmem.gcc*)
+    /* PR 13812: Placing the trampolines here gives a better chance
+       that they will be in range of the code that uses them.  */
+    . = ALIGN(2);
+     __trampolines_start = . ;
+    /* The jump trampolines for the 16-bit limited relocs will reside here.  */
+    *(.trampolines)
+     *(.trampolines*)
+     __trampolines_end = . ;
+    /* avr-libc expects these data to reside in lower 64K. */
+     *libprintf_flt.a:*(.progmem.data)
+     *libc.a:*(.progmem.data)
+     *(.progmem*)
+    . = ALIGN(2);
+    /* For future tablejump instruction arrays for 3 byte pc devices.
+       We don't relax jump/call instructions within these sections.  */
+    *(.jumptables)
+     *(.jumptables*)
+    /* For code that needs to reside in the lower 128k progmem.  */
+    *(.lowtext)
+     *(.lowtext*)
+     __ctors_start = . ;
+     *(.ctors)
+     __ctors_end = . ;
+     __dtors_start = . ;
+     *(.dtors)
+     __dtors_end = . ;
+    KEEP(SORT(*)(.ctors))
+    KEEP(SORT(*)(.dtors))
+    /* From this point on, we don't bother about wether the insns are
+       below or above the 16 bits boundary.  */
+    *(.init0)  /* Start here after reset.  */
+    KEEP (*(.init0))
+    *(.init1)
+    KEEP (*(.init1))
+    *(.init2)  /* Clear __zero_reg__, set up stack pointer.  */
+    KEEP (*(.init2))
+    *(.init3)
+    KEEP (*(.init3))
+    *(.init4)  /* Initialize data and BSS.  */
+    KEEP (*(.init4))
+    *(.init5)
+    KEEP (*(.init5))
+    *(.init6)  /* C++ constructors.  */
+    KEEP (*(.init6))
+    *(.init7)
+    KEEP (*(.init7))
+    *(.init8)
+    KEEP (*(.init8))
+    *(.init9)  /* Call main().  */
+    KEEP (*(.init9))
+    *(.text._ZL9drawBlockhh)
+    *(.text._ZN8SpritesU9drawBasicEiihhu6uint24jh)
+    *(.text._ZL10drawSquareiihu6uint24j)
+    *(.text._ZL10drawTopBarv)
+    *(.text._ZL5shadeaahhh)
+    *(.text._ZL6canPayh)
+    *(.text._ZL10drawBattlev)
+    *(.text._ZL8drawMenuv)
+    *(.text._ZL9printCharc)
+    *(.text._ZL6drawFXiihhu6uint24h)
+    *(.text._ZL7drawMapv)
+    *(.text._ZL8setPitchhh)
+    *(.text._ZN8SpritesU11fillRect_i8Eaahhh)
+    *(.text._ZL9drawStoryv)
+    *(.text._ZL10textLengthj)
+    *(.text._ZL7printAthhj)
+    *(.text._ZL11printNumberhhj)
+    *(.text._ZL9drawScenev)
+    *(.text._ZL7drawBoxhhhhjh.constprop.17)
+    *(.text._ZL13prepareBlocksv)
+    *(.text._ZL10floodRangev)
+    *(.text.avr-libc)
+    *(.text._ZN2FX9writeByteEh)
+    *(.text._ZN8SpritesU8fillRectEiihhh)
+    *(.text._ZL6backedv)
+    *(.text._ZL10drawPixelsu6uint24iah)
+    *(.text._ZN12Arduboy2Core9delayByteEh.constprop.0)
+    *(.text._ZN12Arduboy2Core11SPItransferEh)
+    *(.text._ZL5glideRaa)
+    *(.text._ZL12seekBuildingh)
+    *(.text._ZL10startVoicehjjh)
+    *(.text._ZL7showBoxjPKjhh)
+    *(.text._ZL9playScenej)
+    *(.text._ZL7inRangehh)
+    *(.text.micros)
+    *(.text._ZN2FX11seekCommandEhu6uint24)
+    *(.text._ZL8progressb)
+    *(.text._ZL5bitAtPKhj)
+    *(.text._ZN2FX16readPendingUInt8Ev)
+    *(.text._ZL11missionTexthh)
+    *(.text._ZL6leanedaPKah)
+    *(.text._Z6fxPeeku6uint24)
+    *(.text._ZN10abg_detail15ArduboyG_CommonI12Arduboy2BaseL8ABG_Mode0ELm0EE5paintEPhjjh)
+    *(.text._ZL8seekTextj)
+    *(.text._ZN2FX21readPendingLastUInt16Ev)
+    *(.text._ZL11missionBytehh)
+    *(.text._ZN10abg_detail15send_cmds_prog_EPKhh)
+    *(.text._ZN2FX13waitWhileBusyEv)
+    *(.text._ZN2FX11writeEnableEv)
+    *(.text._ZN13Arduboy2Audio2onEv)
+    *(.text._Z9playThemeh)
+    *(.text._ZL10stepChoiceah)
+    *(.text._ZN2FX13loadGameStateEPhj)
+    *(.text._ZN2FX7readEndEv)
+    *(.text._ZL11fxReadBytesPhh)
+    *(.text._ZL11storyCamerahb)
+    *(.text._ZN13Arduboy2Audio3offEv)
+    *(.text._ZN2FX12writeCommandEh)
+    *(.text._ZN2FX17readPendingUInt16Ev)
+    *(.text._ZL6dialogj)
+    *(.text._ZN2FX13saveGameStateEPKhj)
+    *(.text._ZN2FX8seekDataEu6uint24)
+    *(.text._ZL4menuhjha)
+    *(.text._ZL7aiScorev)
+    *(.text._ZL6aiShowhh)
+    *(.text._ZL9sendLayerv)
+    *(.text._ZL9confirmedv)
+    *(.text._ZL7aiPausev)
+    *(.text._Z9playSoundh)
+    *(.text._ZL8fxRead16v.lto_priv.24)
+    *(.text._ZN2FX8seekSaveEu6uint24)
+    *(.text._ZN12Arduboy2Base11justPressedEh)
+    *(.text._ZL10buildingAthh)
+    *(.text.startup.main)
+    *(.text._ZL9startTurnv)
+    *(.text._ZL4wipeb)
+    *(.text._ZL11cutAtAmbushv)
+    *(.text._ZL9refogUnitR6AWUnit)
+    *(.text._ZL7enemyHQh)
+    *(.text._ZL8labCheckv)
+    *(.text._ZL6unitOnhh)
+    *(.text._ZL9tracePathhh)
+    *(.text._ZL6unitAthhh)
+    *(.text._ZL7routeAthhhh)
+    *(.text._ZL7endTurnv)
+    *(.text._ZL6aiStayv)
+    *(.text._ZL6aiLookv)
+    *(.text._ZL13fogSweepStartv)
+    *(.text._ZL4disthhhh)
+    *(.text._ZL7ownerOfh)
+    *(.text._ZL4mineh)
+    *(.text._ZL12readBuildingh)
+    *(.text._ZL8canBoardh)
+    *(.text._ZL6unitOfhh)
+    *(.text._ZL4hurtR6AWUnith)
+    *(.text._ZL7fogSteph)
+    *(.text._ZL7canStophh)
+    *(.text._ZL10readyUnitsh)
+    *(.text._ZL7addUnithhhh)
+    *(.text._ZL11destroyUnithh)
+    *(.text._ZL5refoghh)
+    *(.text._ZL8fogSweeph)
+    *(.text._ZL7cargoAthhhh)
+    *(.text._ZL4faceR6AWUnithh)
+    *(.text._ZL6setBitPhj)
+    *(.text._ZL10refreshMapv)
+    *(.text._ZL6seenByhaa)
+    *(.text._ZL6insidehh)
+    *(.text._ZL4healR6AWUnith)
+    *(.text._ZL8distanceRK6AWUnitS1_)
+    *(.text._ZL6aiGoalv)
+    *(.text._ZL6setFoghhb)
+    *(.text._ZL10removeUnithh)
+    *(.text._ZL5fighth)
+    *(.text._ZL5enemyh)
+    *(.text._ZL14battlePicturesh)
+    *(.text._ZL11aiScoreTilehh)
+    *(.text._ZL8gridByteu6uint24hh)
+    *(.text._ZL8unitStathh)
+    *(.text._ZL10setFighterhhRK6AWUnit)
+    *(.text._ZL8selectedv)
+    *(.text._ZL7setHighR6AWUnit)
+    *(.text._ZL8clearBitPhj)
+    *(.text._ZL10rollDamageh)
+    *(.text._ZL10enemyCountv)
+    *(.text._ZL8isTargeth)
+    *(.text._ZL9moveCargohh)
+    *(.text.libgcc.prologue)
+    *(.text._ZL8unitMenub)
+    *(.text._ZL9terrainAthh)
+    *(.text._ZL6hiddenh)
+    *(.text._ZL8isEscortRK6AWUnit)
+    *(.text._ZL10battleShothh)
+    *(.text._ZL8centerOnhh)
+    *(.text.libgcc.div)
+    *(.text._ZL10copyNumberPcj)
+    *(.text._ZL8walkPathv)
+    *(.text._ZL6damageRK6AWUnitS1_)
+    *(.text._ZL10nextTargetha)
+    *(.text._ZL7coverAthh)
+    *(.text._ZL9drawArrowh)
+    *(.text._ZL10addTileTophh)
+    *(.text._ZL6onGoalh)
+    *(.text._ZL6liftAthh)
+    *(.text._ZL13prepareCursorv)
+    *(.text._ZL7captureh)
+    *(.text._ZL9addFrontshh)
+    *(.text.__vector_17)
+    *(.text._ZL5tileYhh)
+    *(.text._ZL11addDrawItemh5AWPichii)
+    *(.text._ZL5isFogaa)
+    *(.text._ZL7clampToii)
+    *(.text._ZL6inListii)
+    *(.text._ZL7figuresh)
+    *(.text._ZL7glideTohh)
+    *(.text.__vector_22)
+    *(.text._ZL12centerOnUnitR6AWUnit)
+    *(.text._ZL8addFronthh)
+    *(.text._ZL5tileXhh)
+    *(.text._ZL13updateMapViewv)
+    *(.text._ZL6addToph5AWPichii.constprop.21)
+    *(.text._ZL8behindIshhb.constprop.22)
+    *(.text._ZL9drawTileshhb)
+    *(.text._ZL8copyTextPcj)
+    *(.text.__vector_23)
+    *(.text.__vector_32)
+    *(.text)
+    . = ALIGN(2);
+     *(.text.*)
+    . = ALIGN(2);
+    *(.fini9)  /* _exit() starts here.  */
+    KEEP (*(.fini9))
+    *(.fini8)
+    KEEP (*(.fini8))
+    *(.fini7)
+    KEEP (*(.fini7))
+    *(.fini6)  /* C++ destructors.  */
+    KEEP (*(.fini6))
+    *(.fini5)
+    KEEP (*(.fini5))
+    *(.fini4)
+    KEEP (*(.fini4))
+    *(.fini3)
+    KEEP (*(.fini3))
+    *(.fini2)
+    KEEP (*(.fini2))
+    *(.fini1)
+    KEEP (*(.fini1))
+    *(.fini0)  /* Infinite loop after program termination.  */
+    KEEP (*(.fini0))
+     _etext = . ;
+  }  > text
+  .data          :
+  {
+     PROVIDE (__data_start = .) ;
+    *(.data)
+     *(.data*)
+    *(.gnu.linkonce.d*)
+    *(.rodata)  /* We need to include .rodata here if gcc is used */
+     *(.rodata*) /* with -fdata-sections.  */
+    *(.gnu.linkonce.r*)
+    . = ALIGN(2);
+     _edata = . ;
+     PROVIDE (__data_end = .) ;
+  }  > data AT> text
+  .bss  ADDR(.data) + SIZEOF (.data)   : AT (ADDR (.bss))
+  {
+     PROVIDE (__bss_start = .) ;
+    *(.bss)
+     *(.bss*)
+    *(COMMON)
+     PROVIDE (__bss_end = .) ;
+  }  > data
+   __data_load_start = LOADADDR(.data);
+   __data_load_end = __data_load_start + SIZEOF(.data);
+  /* Global data not cleared after reset.  */
+  .noinit  ADDR(.bss) + SIZEOF (.bss)  :  AT (ADDR (.noinit))
+  {
+     PROVIDE (__noinit_start = .) ;
+    *(.noinit*)
+     PROVIDE (__noinit_end = .) ;
+     _end = . ;
+     PROVIDE (__heap_start = .) ;
+  }  > data
+  .eeprom  :
+  {
+    /* See .data above...  */
+    KEEP(*(.eeprom*))
+     __eeprom_end = . ;
+  }  > eeprom
+  .fuse  :
+  {
+    KEEP(*(.fuse))
+    KEEP(*(.lfuse))
+    KEEP(*(.hfuse))
+    KEEP(*(.efuse))
+  }  > fuse
+  .lock  :
+  {
+    KEEP(*(.lock*))
+  }  > lock
+  .signature  :
+  {
+    KEEP(*(.signature*))
+  }  > signature
+  .user_signatures  :
+  {
+    KEEP(*(.user_signatures*))
+  }  > user_signatures
+  /* Stabs debugging sections.  */
+  .stab 0 : { *(.stab) }
+  .stabstr 0 : { *(.stabstr) }
+  .stab.excl 0 : { *(.stab.excl) }
+  .stab.exclstr 0 : { *(.stab.exclstr) }
+  .stab.index 0 : { *(.stab.index) }
+  .stab.indexstr 0 : { *(.stab.indexstr) }
+  .comment 0 : { *(.comment) }
+  .note.gnu.build-id : { *(.note.gnu.build-id) }
+  /* DWARF debug sections.
+     Symbols in the DWARF debugging sections are relative to the beginning
+     of the section so we begin them at 0.  */
+  /* DWARF 1 */
+  .debug          0 : { *(.debug) }
+  .line           0 : { *(.line) }
+  /* GNU DWARF 1 extensions */
+  .debug_srcinfo  0 : { *(.debug_srcinfo) }
+  .debug_sfnames  0 : { *(.debug_sfnames) }
+  /* DWARF 1.1 and DWARF 2 */
+  .debug_aranges  0 : { *(.debug_aranges) }
+  .debug_pubnames 0 : { *(.debug_pubnames) }
+  /* DWARF 2 */
+  .debug_info     0 : { *(.debug_info .gnu.linkonce.wi.*) }
+  .debug_abbrev   0 : { *(.debug_abbrev) }
+  .debug_line     0 : { *(.debug_line .debug_line.* .debug_line_end ) }
+  .debug_frame    0 : { *(.debug_frame) }
+  .debug_str      0 : { *(.debug_str) }
+  .debug_loc      0 : { *(.debug_loc) }
+  .debug_macinfo  0 : { *(.debug_macinfo) }
+  /* SGI/MIPS DWARF 2 extensions */
+  .debug_weaknames 0 : { *(.debug_weaknames) }
+  .debug_funcnames 0 : { *(.debug_funcnames) }
+  .debug_typenames 0 : { *(.debug_typenames) }
+  .debug_varnames  0 : { *(.debug_varnames) }
+  /* DWARF 3 */
+  .debug_pubtypes 0 : { *(.debug_pubtypes) }
+  .debug_ranges   0 : { *(.debug_ranges) }
+  /* DWARF Extension.  */
+  .debug_macro    0 : { *(.debug_macro) }
+}
+

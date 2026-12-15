@@ -2,6 +2,7 @@
 # Build Arduwars FX and open it in the Ardens emulator. Runs on macOS and in Git Bash on Windows.
 #   ./run.sh         build, then open in Ardens
 #   ./run.sh build   build only (prints flash and RAM use)
+#   ./run.sh order   build, then find a new order of the functions that makes the program smaller (about 2 minutes)
 #   ./run.sh setup   first time on a machine: install board support
 #   ./run.sh mapbuilder   copy the tile sheet and unit sheets into MapBuilder/ (run it after the art changes)
 # Needs arduino-cli, and Python 3 with Pillow. Building in the Arduino IDE instead: ArduinoIDE/README.md.
@@ -88,14 +89,42 @@ PLIBS="$(arduino-cli config get directories.data)/packages/arduboy-homemade/hard
 # its own in $OUT/cache, apart from the Arduino IDE's. Mixed caches gave wrong sizes.
 FLAGS=$(sed -n 's/^compiler\.cpp\.extra_flags=//p' ArduinoIDE/platform.local.txt | tr -d '\r')
 [ -n "$FLAGS" ] || { echo "ArduinoIDE/platform.local.txt: no compiler.cpp.extra_flags line"; exit 1; }
-[ -n "$DEFS" ] && FLAGS="$FLAGS $DEFS"   # extra settings to try on a device, e.g. DEFS="-DABG_REFRESH_HZ=156". Use its own OUT.
-arduino-cli compile --fqbn arduboy-homemade:avr:$BOARD \
-  --build-path $OUT/cache \
-  --library "$PLIBS/Arduboy2" \
-  --build-property "compiler.c.extra_flags=$FLAGS" \
-  --build-property "compiler.cpp.extra_flags=$FLAGS" \
-  --build-property "compiler.c.elf.extra_flags=$FLAGS" \
-  --output-dir $OUT $GAME
+# The link line has the same settings plus the order of the functions in program memory: $GAME/order.ld,
+# made by tools/order.py. Functions that call each other sit close, so most calls take 2 bytes instead of 4.
+ELFFLAGS=$(sed -n 's/^compiler\.c\.elf\.extra_flags=//p' ArduinoIDE/platform.local.txt | tr -d '\r')
+[ -n "$ELFFLAGS" ] || { echo "ArduinoIDE/platform.local.txt: no compiler.c.elf.extra_flags line"; exit 1; }
+[ -n "$DEFS" ] && { FLAGS="$FLAGS $DEFS"; ELFFLAGS="$ELFFLAGS $DEFS"; }   # extra settings to try on a device, e.g. DEFS="-DABG_REFRESH_HZ=156". Use its own OUT.
+compile() {   # $1: one more link setting
+  arduino-cli compile --fqbn arduboy-homemade:avr:$BOARD \
+    --build-path $OUT/cache \
+    --library "$PLIBS/Arduboy2" \
+    --build-property "compiler.c.extra_flags=$FLAGS" \
+    --build-property "compiler.cpp.extra_flags=$FLAGS" \
+    --build-property "compiler.c.elf.extra_flags=$ELFFLAGS $1" \
+    --output-dir $OUT $GAME
+}
+compile
+if [ "$1" = order ]; then
+  # A new function order: 6 searches, each built, the smallest stays as $GAME/order.ld (the old one if none beats it).
+  # An old order keeps working after code changes, it only gets a little worse. Run this when program memory is tight.
+  TOOLS=$(ls -d "$(arduino-cli config get directories.data | tr '\\' '/')"/packages/arduino/tools/avr-gcc/*/bin | tail -1)
+  case "$OUT" in /*|?:*) ABS=$OUT ;; *) ABS=$PWD/$OUT ;; esac
+  [ -n "$WIN" ] && ABS=$(cygpath -m "$ABS")
+  compile "-Wl,-Map=$ABS/order.map" >/dev/null
+  for S in 1 2 3 4 5 6; do "$PY" tools/order.py "$TOOLS" $OUT/ArduwarsFX.ino.elf $OUT/order.map $OUT/order$S.ld $S & done
+  wait
+  cp $GAME/order.ld $OUT/order0.ld
+  BEST=0; LEAST=999999
+  for S in 0 1 2 3 4 5 6; do
+    cp $OUT/order$S.ld $GAME/order.ld
+    compile >/dev/null
+    N=$("$TOOLS/avr-size" $OUT/ArduwarsFX.ino.elf | awk 'NR==2 {print $1 + $2}')
+    echo "order $S: $N bytes"
+    [ $N -lt $LEAST ] && { LEAST=$N; BEST=$S; }
+  done
+  cp $OUT/order$BEST.ld $GAME/order.ld
+  compile
+fi
 cp $GAME/fxdata/fxdata.bin $OUT/
 mv $GAME/fxdata/fxdata-data.bin $GAME/fxdata/fxdata-save.bin $OUT/   # only the package needs them, not the game repo
 echo "FX data: $(wc -c < $OUT/fxdata.bin | tr -d ' ') bytes"
@@ -105,7 +134,7 @@ DEVICE=ArduboyFX; [ $BOARD = arduboy-mini ] && DEVICE=ArduboyMini
 (cd $OUT && printf '{"schemaVersion":3,"title":"Arduwars FX","binaries":[{"title":"Arduwars FX","filename":"ArduwarsFX.ino.hex","flashdata":"fxdata-data.bin","flashsave":"fxdata-save.bin","device":"'$DEVICE'"}]}' > info.json \
   && rm -f ArduwarsFX.arduboy && "$PY" -m zipfile -c ArduwarsFX.arduboy info.json ArduwarsFX.ino.hex fxdata-data.bin fxdata-save.bin)
 
-[ "$1" = build ] && exit 0
+case "$1" in build|order) exit 0 ;; esac
 
 # Find Ardens: ARDENS from local.env, else the Mac app, else Ardens on PATH.
 if [ -z "$ARDENS" ]; then
