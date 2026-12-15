@@ -59,6 +59,7 @@ for S in map/hackCard_128x40 map/marks_16x16 map/sandbags_24x8 battle/battleFx_3
   "$PY" tools/graysprite.py $ART/$S.png $GAME/fxdata/${N%_*}.txt >/dev/null
 done
 "$PY" tools/graysprite.py $ART/menus/menuBack_128x64.png $GAME/fxdata/menuBack.txt >/dev/null   # opaque: no mask
+"$PY" tools/graysprite.py --mask $ART/story/endCard_128x128.png $GAME/fxdata/endCard.txt >/dev/null   # the end credits picture
 "$PY" tools/titlelayers.py $GAME/fxdata $ART/menus/title-0*.png >/dev/null   # the start screen's layers
 for S in pinup_56x64 headings_80x16 plates_80x16 shopMoney_56x8 shopBand_128x16; do   # menu screen and shop: always with a mask, so any art draws the same way
   "$PY" tools/graysprite.py --mask $ART/menus/$S.png $GAME/fxdata/${S%_*}.txt >/dev/null

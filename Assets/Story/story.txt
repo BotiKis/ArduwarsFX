@@ -17,8 +17,18 @@
 
 CAST MIRA PIP BRANKA VREE NIL+NOLL ORM SABLE TOMAS
 
-# The credits are no scene any more (2026-12-01): CREDITS in the menu lists the names of fxdata/loca.txt (LOCA_creditNames),
-# each name's card is a frame of Assets/Sprites/pinup_56x64.png. tools/story.py still reads a CREDITS block if one comes back.
+# The end credits roll: after the OUTRO, and CREDITS in the menu. Its source: sources/story/credits.txt (workspace).
+# ROLL: one group of lines (| between them), a free line between groups. 36 lines at most (gaps count), 24 letters each.
+# At the story's end the end picture (Gamesprites/story/endCard_128x128.png) rises after the last line and stops. CREDITS in
+# the menu scrolls the same lines in a card next to the commander, wrapped at 14 letters.
+CREDITS
+ROLL: ARDUWARS FX
+ROLL: A GAME BY|BOTI KIS
+ROLL: ORIGINAL CODE|BOTI|PHARAP|BITB4NGER
+ROLL: ARDUBOYG|AND ARDENS|PETER BROWN|TIBERIUSBROWN
+ROLL: FX LIBRARIES AND TOOLS|MRBLINKY
+ROLL: MULTIPLAYER MAPMAKERS|TST5383|HELLRAIDER|MORI8|WYJ_0081|FROM AWBW
+ROLL: BIG THANKS TO|AWBW|BATESKE|AND THE|ARDUBOY TEAM
 
 # The intro: STORY plays it while no mission is won. NAME: TEXT is a box with that name in its tab
 # and nobody standing (the name needs no CAST entry). CARD: TEXT is a black card with white letters,
@@ -487,4 +497,3 @@ ALDREN: PIP GOT A MEDAL. HE STILL SAYS 1337 WHEN HE IS HAPPY.
 ALDREN: AND MIRA KEPT HER PROMISE.
 CARD: FOUR COUNTRIES SIGNED A NEW TREATY. THE PEACE IS BACK.
 CARD: THE END
-CARD: THANK YOU FOR PLAYING ARDUWARS FX!

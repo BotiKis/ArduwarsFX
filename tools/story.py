@@ -6,7 +6,7 @@
 # STORY_DIR holds story.txt (the script, see its header), ART_DIR portraits_48x48.png (a row per CAST name in
 # CAST order, 3 columns: NORMAL, EXCITED, ATTACK, each facing right) and continentIso_128x128.png (512x256).
 # Writes FXDATA_DIR/story.txt: storyText (names each followed by its goal line, scenes, one block right after loca.txt,
-# so the game reaches it with 16-bit text numbers; it starts with the credits scene, storyScenes follows it) and storyMissions
+# so the game reaches it with 16-bit text numbers; it starts with the end credits roll, storyScenes follows it) and storyMissions
 # (count, the first story map, then MissionSize bytes per mission, see Match.h). storyScenes starts with the intro, storyLost (the LOST scene) follows it. OUTRO (steps as in the intro) is added to the last mission's AFTER scene.
 # Writes OUT_DIR/portraits_48x48.png: each picture as it is (left side) and
 # mirrored (right side), 6 columns per row. run.sh turns it and the continent into FX pictures.
@@ -31,7 +31,7 @@ import mapconv
 Faces = ['NORMAL', 'EXCITED', 'ATTACK']
 Goals = ['HQ', 'DAYS', 'TAKE', 'ESCORT', 'DESTROY']   # as Match.h
 GoalLetters = 21   # the confirm box's goal line (showBox in Turn.h: 5 pixels a letter, 16 of frame, 128 wide)
-LineLetters, BoxLines, TallLines = 24, 3, 13   # TallLines: the credits box, as high as the screen, scrolls 42 pixels (Story.h)
+LineLetters, BoxLines, RollLines, CardLetters = 24, 3, 36, 14   # RollLines: the end credits roll, 7 pixels a line, its height fits a byte (Story.h). CardLetters: the menu's credits card (Title.h)
 MaxMissions = 16   # storyWon's bits (Match.h)
 BoxW, Notch = 126, 5          # the scene's box in Story.h, the box's cut corner in Turn.h
 class Fail(Exception): pass
@@ -99,9 +99,10 @@ def parse(text, lost=None):
             intro.append(('tell', who.strip(), said.strip(), where))
             continue
         if scene is credits and word != 'MISSION':
-            if ':' not in line: raise Fail(f'{where}: a credits box is NAME: LINE|LINE')
-            who, _, said = line.partition(':')
-            credits.append(('credit', who.strip(), said.strip(), where))
+            if word != 'ROLL:': raise Fail(f'{where}: the credits are ROLL: LINE|LINE')
+            lines = [l.strip() for l in rest.split('|')]   # one group of lines, a free line before the next group
+            if credits: credits[0][1].extend([''] + lines)
+            else: credits.append(('roll', lines, where))
             continue
         if scene is lost and word != 'MISSION':
             if word in ('LEFT', 'RIGHT'): lost.append(('stand', word == 'RIGHT', rest.split(), where))
@@ -149,17 +150,30 @@ def parse(text, lost=None):
             if key not in m: raise Fail(f'story.txt line {m["line"]}: mission {i + 1} has no {key.upper()}')
         for d in m['needs']:
             if not 1 <= d <= len(missions) or d == i + 1: raise Fail(f'story.txt line {m["line"]}: NEEDS {d} is no other mission')
+    if outro: missions[-1]['after'] += credits   # the end credits roll follows the outro
     return cast, missions, credits, intro
+
+def cardText(credits):
+    # the menu's credits card (Title.h creditsCard): the roll's lines, wrapped at CardLetters and centered, one text
+    out = []
+    for step in credits:
+        for l in step[1]:
+            line = ''
+            for w in l.split():
+                if line and len(line) + 1 + len(w) > CardLetters: out.append(line); line = w
+                else: line = f'{line} {w}' if line else w
+            out.append(line)
+    if len(out) > 40: raise Fail(f'the credits card holds 40 lines, it would get {len(out)} (Title.h scrolls 255 rows at most)')
+    return '\n'.join(' ' * ((CardLetters - len(l)) // 2) + l if l else '' for l in out).encode() + b'\0'
 
 def sceneBytes(steps, cast):
     out, standing = bytearray(), [None, None]
     for step in steps:
-        if step[0] == 'credit':   # a credits box: the screen's height, | splits the lines, the tab on the left
-            _, who, said, where = step
-            lines = [l.strip() for l in said.split('|')]
-            if len(lines) > TallLines or any(len(l) > LineLetters for l in lines): raise Fail(f'{where}: a credits box holds {TallLines} lines of {LineLetters} letters')
-            for t in [who] + lines: checkText(t, where)
-            out += bytes([0x20, 0]) + who.encode() + b'\0' + '\n'.join(lines).encode() + b'\0'
+        if step[0] == 'roll':   # the end credits roll: one box, the lines centered, the tab byte their height in pixels
+            _, lines, where = step
+            if len(lines) > RollLines or any(len(l) > LineLetters for l in lines): raise Fail(f'{where}: the roll holds {RollLines} lines of {LineLetters} letters, gaps count')
+            for l in filter(None, lines): checkText(l, where)
+            out += bytes([0x23, len(lines) * 7, 0]) + '\n'.join(' ' * ((LineLetters - len(l)) // 2) + l if l else '' for l in lines).encode() + b'\0'
             continue
         if step[0] == 'look':
             out += bytes([0x40, step[1] - 1])
@@ -167,7 +181,7 @@ def sceneBytes(steps, cast):
         if step[0] == 'tell' and step[1] == 'CARD':   # the intro's cards: white letters on black, each line centered
             for box in boxes(step[2], step[3]):
                 lines = box.split('\n')
-                text = '\n' * ((BoxLines - len(lines)) // 2) + '\n'.join(' ' * ((LineLetters - len(l)) // 2) + l for l in lines)
+                text = '\n' * ((BoxLines - len(lines)) // 2) + '\n'.join(' ' * ((LineLetters - len(l)) // 2) + l if l else '' for l in lines)
                 out += bytes([0x22, 0, 0]) + text.encode() + b'\0'
             continue
         if step[0] == 'tell':   # the intro: no portraits, the tab on the left
@@ -208,7 +222,7 @@ def build(text, mapsDir):
     cast, missions, credits, intro = parse(text, lost)
     maps = [os.path.splitext(f)[0] for f in mapconv.mapFiles(mapsDir)]   # the game's map order
     stories = [i for i, f in enumerate(maps) if f.startswith('Story/')]
-    blob = bytearray(sceneBytes(credits, cast))   # the credits first: storyText starts with them, storyScenes after them
+    blob = bytearray(cardText(credits))   # storyText starts with the menu's credits card, storyScenes after it
     credit = len(blob)
     blob += sceneBytes(intro, cast)   # storyScenes starts with the intro (STORY plays it while no mission is won)
     lostAt = len(blob)
@@ -313,6 +327,13 @@ def test():
     lost = []
     parse('CAST A\nLOST\nCARD: LOST\nLEFT A NORMAL\nA: BACK\nMISSION 1 X\nMAP x\nSPOT 1 2\nGOAL HQ\n', lost)
     assert [st[0] for st in lost] == ['tell', 'stand', 'say'] and sceneBytes(lost, ['A'])[-1] == 0
+    roll = parse('CAST A\nCREDITS\nROLL: HI|YO\nROLL: END\nMISSION 1 X\nMAP x\nSPOT 1 2\nGOAL HQ\nAFTER\nLEFT A NORMAL\nA: WON\nOUTRO\nCARD: END\n')
+    assert sceneBytes(roll[2], ['A']) == bytes([0x23, 28, 0]) + (' ' * 11 + 'HI\n' + ' ' * 11 + 'YO\n\n' + ' ' * 10 + 'END').encode() + b'\0\0'
+    assert roll[1][0]['after'][-1][0] == 'roll'
+    assert cardText(roll[2]) == (' ' * 6 + 'HI\n' + ' ' * 6 + 'YO\n\n' + ' ' * 5 + 'END').encode() + b'\0'
+    assert cardText([('roll', ['FX LIBRARIES AND TOOLS'], '')]) == b' FX LIBRARIES\n  AND TOOLS\0'   # long lines wrap
+    try: sceneBytes(parse('CAST A\nCREDITS\nROLL: ' + '|'.join(['A'] * 37) + '\n')[2], ['A']); assert False   # 37 lines: one too many
+    except Fail: pass
     intro = parse('CAST A\nINTRO\nCARD: HI\nLOOK 1\nNEWS: HI\nMISSION 1 X\nMAP x\nSPOT 1 2\nGOAL HQ\n')[3]
     assert sceneBytes(intro, ['A']) == bytes([0x22, 0, 0]) + b'\n           HI\0' + bytes([0x40, 0, 0x20, 0]) + b'NEWS\0HI\0\0'
     try: parse('CAST A\nINTRO\nLOOK 2\nMISSION 1 X\nMAP x\nSPOT 1 2\nGOAL HQ\n'); assert False

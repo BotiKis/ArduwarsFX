@@ -37,7 +37,7 @@ static void drawMenu() {
     printNumber(19, 58, unitStat(k, 0));
     printAt(33, 58, TX(LOCA_defense));
     printNumber(50, 58, unitStat(k, 2));
-  } else drawFX(list.pinupX, 0, PinupW, 64, pinup, list.heading == 2 ? list.chosen + 1 : 0);   // behind the plates. The credits: the chosen name's card
+  } else drawFX(list.pinupX, 0, PinupW, 64, pinup, 0);   // behind the plates
   // A plate per line (Assets/Sprites/plates_80x16.png): dark with white letters, the chosen one white
   // with black letters, slid out to the left and 1 pixel up. A goes back, no list has a BACK line.
   AWText next = list.first;
@@ -55,6 +55,37 @@ static void drawMenu() {
     printAt(x + 7 - 2 * shop, y + 5, text);   // a shop: 2 pixels more for 14 letters
   }
   textWhite = false;
+}
+
+// The credits in the menu: the commander, the CREDITS heading and a white card under it with the lines of
+// storyText (tools/story.py, 14 letters wide). Up and down scroll a line, holding repeats, the game's scroll bar
+// on the card's right edge. Only whole lines show. A or B leaves. noinline: copied into titleScreens its locals
+// would take stack for the whole game.
+static __attribute__((noinline)) void creditsCard() {
+  list.count = 0;   // no plates
+  list.heading = 2;
+  uint8_t top = 0, range = 0;   // rows scrolled, and at most
+  while (true) {
+    drawMenu();
+    SpritesU::fillRect_i8(50, 19, 76, 44, 0);   // a black edge, 2 pixels short of the screen's right edge
+    SpritesU::fillRect_i8(51, 20, 74, 42, 1);
+    int16_t y = 24 - top;
+    printX = 53;
+    seekText(TX(storyText));
+    for (char c; (c = FX::readPendingUInt8()) != 0; ) {
+      if (c == '\n') { printX = 53; y += 7; }
+      else if (y >= 21 && y < 57) { printY = y; printChar(c); }
+    }
+    FX::readEnd();
+    int16_t last = y + top - 51;   // scrolled this far, the last line sits at the card's bottom
+    range = last > 0 ? last : 0;
+    if (range) drawScrollBar(123, 21, 40, top, range);
+    if (!sendLayer()) continue;
+    if (confirmed() || backed()) return;
+    int8_t step = scrollStep();
+    if (step > 0) top = top + 7 < range ? top + 7 : range;
+    if (step < 0) top = top > 7 ? top - 7 : 0;
+  }
 }
 
 // `count` texts from `first` on as a list on the menu screen. Returns the chosen line on B, -1 on A.
@@ -190,10 +221,9 @@ static uint8_t titleScreens(bool toStory) {
         intro = !line && !storyWon;   // STORY while no mission is won: the intro and mission 1's scene first
       }
       if (line == 3) { arduboy.audio.toggle(); arduboy.audio.saveOnOff(); }
-      // the credits: a scene over the continent, boxes as high as the screen (tools/story.py).
-      if (line == 4) {   // the credits: the menu screen, the names as its list, each name's card on the left (user, 2026-12-01)
+      if (line == 4) {   // the credits: the menu screen with a card that scrolls (story.txt CREDITS, user 2026-12-15)
         playTheme(ThemeScene4);   // the finale's music
-        menu(2, TX(LOCA_creditNames), 5, 0);   // A or B leaves
+        creditsCard();
       }
       if (intro) {   // the intro, then mission 1's scene, then the continent to pick it (its scene does not play again)
         storyCamera(0, true);

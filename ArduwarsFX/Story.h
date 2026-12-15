@@ -15,12 +15,13 @@
 constexpr uint8_t DPad = UP_BUTTON | DOWN_BUTTON | LEFT_BUTTON | RIGHT_BUTTON;
 constexpr uint8_t FogMission = 10;   // GRAY WALL (mission 11) lifts the fog
 constexpr uint8_t SnapDistance = 32;   // pixels (across plus down) from the screen's middle that pick a mission
+constexpr uint8_t EndCardStop = 40;   // the roll stops with the end picture's rows 40-103 on screen, rows 0-39 rise behind the last lines
 
 // noinline: copied into drawScene its locals would sit on the stack in every fight (14 bytes).
 static __attribute__((noinline)) void drawStory() {
   uint8_t plane = arduboy.currentPlane();
   int16_t cx = story.camX * 2;   // 4x2 frames of 128x128, no mask, those off screen return at once
-  bool card = story.speaker == 2;   // the intro's cards: white letters on black, nobody stands
+  bool card = (story.speaker | 1) == 3, roll = story.speaker == 3;   // the intro's cards: white letters on black, nobody stands. 3: the end credits roll
   if (card) arduboy.fillScreen(0);
   else {   // the continent at its sea's wave step (tools/continentwater.py: 8 frames a step), then the fog
     for (uint8_t f = 0; f < 8; f++)
@@ -58,7 +59,7 @@ static __attribute__((noinline)) void drawStory() {
   }
   // the D-pad held: nothing chosen. Let go: the open or won one nearest the middle, if near. Not while a box shows.
   if (!story.box) story.chosen = Arduboy2Base::currentButtonState & DPad ? 255 : pick;
-  if (story.speaker > 2) {   // no scene: the chosen mission's name at the bottom (its goal while the list box shows), its tab top right
+  if (story.speaker > 3) {   // no scene: the chosen mission's name at the bottom (its goal while the list box shows), its tab top right
     if (story.chosen > 15) return;
     AWText name = missionText(story.chosen, MisName);
     if (story.box) name += textLength(name) + 1;   // the goal comes right after the name (tools/story.py)
@@ -71,17 +72,23 @@ static __attribute__((noinline)) void drawStory() {
     if (story.faces[side] != 255)
       drawFX(side * 80, 0, 48, 48, side == story.speaker ? portraits : portraitsDone, story.faces[side] * 2 + side);
   uint8_t top = card ? 18 : drawBox(1, 34, 126, 29, story.box, fxPeek(TextBase + story.box - 1));   // the tab's place before the name
+  int16_t y = top + 3;   // the first line's row
+  if (roll) {   // the end credits: the lines rise from the bottom row, the end picture rises with them and stops
+    uint16_t end = 59 + fxPeek(TextBase + story.box - 1), s = story.open >> 2;   // the lines' height (tools/story.py), a pixel every 4 pictures
+    if (s > end) s = end;
+    drawFX(0, end - s - EndCardStop, 128, 128, endCard, 0);
+    y = 59 - s;
+  }
   printX = 4;
-  printY = top + 3;
   uint8_t n = story.typed;
   n = n > 127 ? 255 : n * 2;   // 2 letters a picture
   story.full = true;
   textWhite = card;
   seekText(story.box + textLength(story.box) + 1);
   for (char c; (c = FX::readPendingUInt8()) != 0; ) {
-    if (!n--) { story.full = false; break; }
-    if (c == '\n') { printX = 4; printY += 7; }
-    else printChar(c);
+    if (!n-- && !roll) { story.full = false; break; }   // the roll shows all its letters
+    if (c == '\n') { printX = 4; y += 7; }
+    else if (uint16_t(y) < 60) { printY = y; printChar(c); }   // a letter needs 5 rows on screen
   }
   FX::readEnd();
   textWhite = false;
@@ -118,12 +125,14 @@ static void playScene(AWText at) {
       drawScene();
       if (!sendLayer()) continue;
       if (story.typed < 250) story.typed++;
+      if (side == 3 && story.open < 1280) story.open++;   // the roll's pictures, enough for 36 lines (no box uses story.open in a scene)
       if (backed()) goto skip;   // A skips the rest of the scene
       if (confirmed()) {
         if (story.full) break;
         story.typed = 250;
       }
     }
+    if (side == 3) break;   // the roll ends the scene: its text is longer than textLength counts
     at = story.box + textLength(story.box) + 1;
     at += textLength(at) + 1;
   }
