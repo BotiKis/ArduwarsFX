@@ -6,6 +6,7 @@
   <property name="goal" value="DESTROY ALL"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
+  <property name="category" value="1 First light"/>
  </properties>
  <tileset firstgid="1" source="../tiles.tsx"/>
  <tileset firstgid="60" source="../units.tsx"/>
