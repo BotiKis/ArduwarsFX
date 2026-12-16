@@ -53,7 +53,7 @@ static uint8_t buildingAt(uint8_t c, uint8_t r) {
 // ---- Combat, numbers from the old game ----
 
 // Per kind: attack (damage to a full health Soldier on plains), reach (attack range in grid steps),
-// defense (taken off every hit).
+// defense (each point takes 10% off a hit).
 const uint8_t unitStats[KindCount][3] PROGMEM = {
   {2,1,0}, {5,1,0}, {6,1,0},
   {5,1,1}, {2,1,1}, {7,1,2}, {11,1,3}, {6,3,1}, {9,4,1}, {8,4,0},
@@ -88,15 +88,16 @@ static uint8_t coverAt(uint8_t c, uint8_t r) {
   return terrain == 1 ? 1 : terrain == 6 ? 2 : terrain == 2 ? 3 : 0;
 }
 
-// The planned damage of `a` on `d`: attack scaled by health (rounded up), minus defense, cover and
-// Fortify, at least 1. 0 when `a` can not hit `d`. Planes get no cover.
+// The planned damage of `a` on `d`: attack scaled by health (rounded up), less 10% per point of defense,
+// cover and Fortify (to the nearest), at least 1. 0 when `a` can not hit `d`. Planes get no cover.
 static uint8_t damage(const AWUnit &a, const AWUnit &d) {
   uint8_t ak = a.kind(), dk = d.kind();
   if (!(pgm_read_word(&attackTable[ak]) & (KindBit >> dk))) return 0;
   uint8_t num = unitStat(ak, 0) * a.health + (FullHealth - 1), hit = num / FullHealth;
   uint8_t block = unitStat(dk, 2) + (d.fortified ? FortifyBonus : 0);
   if (dk < FirstPlane || dk >= FirstShip) block += coverAt(d.c, d.r);
-  return hit > block ? hit - block : 1;
+  uint8_t cut = uint8_t(hit * block + 5) / 10;
+  return hit > cut ? hit - cut : 1;
 }
 
 // A real hit: 1 less (1 in 4), as planned (2 in 4) or 1 more (1 in 4), never below 1.
