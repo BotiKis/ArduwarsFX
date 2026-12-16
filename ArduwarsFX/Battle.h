@@ -110,11 +110,17 @@ static void drawBattle() {
   for (uint8_t h = 0; h < 2; h++) header(h, arena.fighters[h]);
 }
 
-// n pictures of the scene. A lost figure's flicker runs on by itself.
+// n steps of the scene, a picture each. With A held 2 of 3 steps have no picture: 3 times as fast. A lost figure's
+// flicker runs on by itself.
 static void battlePictures(uint8_t n) {
+  static uint8_t skip;
   while (n) {
-    drawBattle();
-    if (!sendLayer()) continue;
+    if (skip) skip--;
+    else {
+      drawBattle();
+      if (!sendLayer()) continue;
+      if (Arduboy2Base::currentButtonState & A_BUTTON) skip = 2;
+    }
     n--;
     if (arena.boomTime) arena.boomTime--;
   }
