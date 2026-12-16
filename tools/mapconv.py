@@ -617,9 +617,9 @@ def startSetup(tmx, w, h, tiles, blds):
         until = int(hold) if hold.isdigit() else 0
         if hold.isdigit() and not max(2, day + 1) <= until <= 255: fail(f'unit {obj.get("id")} holds until day {hold}, it is day 2 to 255, after the day it arrives')
         held = hold == 'true' or until > 0
-        # AWUnit, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind 4, health 4
+        # AWUnit, 4 bytes, bit fields from the low bit: c 5, moved, fortified, seen | r 5, high, facing 2 | kind | health
         # (player 2's seen bit is free, a held unit has it set)
-        raw = bytes([c | held << 7, r | up << 5 | face << 6, kind | FullHealth << 4])
+        raw = bytes([c | held << 7, r | up << 5 | face << 6, kind, FullHealth])
         if day: late.append(bytes([day, owner - 1]) + raw)
         elif obj.get('name') == 'ESCORT': units[owner - 1].insert(0, raw)   # the escorted unit is player 1's first (Turn.h)
         else: units[owner - 1].append(raw)
@@ -639,9 +639,9 @@ def startData(w, h, grid, blds, starts={}, setup=(bytes([10, 0, 10, 0]), [b'', b
             view[o - 1] = (c - r) * 24 + (h - 1) * 24 + 24 - 64   # tileX + 24 - WIDTH / 2
             view[o + 1] = (c + r) * 12 + 28 - 35                  # tileY + 28 - CenterY
     views = b''.join((v & 0xFFFF).to_bytes(2, 'little') for v in view)
-    # then AWMatch's block from money to the units, as Match.h lays it out: money, views, unit counts, 10 unused bytes, units
+    # then AWMatch's block from money to the units, as Match.h lays it out: money, views, unit counts, units
     money, units = setup
-    block = money + views + bytes([len(u) // 3 for u in units]) + bytes(10) + b''.join(u.ljust(3 * MaxUnits, b'\0') for u in units)
+    block = money + views + bytes([len(u) // 4 for u in units]) + b''.join(u.ljust(4 * MaxUnits, b'\0') for u in units)
     return bytes(tall) + block + bytes(o + 4 * (15 if k else 20) for c, r, k, o, px, py, *_ in blds)
 
 def testSetup():
@@ -656,7 +656,7 @@ def testSetup():
                                    '<object gid="60" type="player2" x="72" y="72"><properties><property name="day" value="3"/></properties></object>',
                                    '<properties><property name="money1" value="5000"/><property name="money2" value="300"/></properties>')
         assert money == bytes([50, 0, 3, 0]) and units[1] == b''
-        assert units[0][2] == 1 | 10 << 4 and units[0][3:] == bytes([2, 1 | 32 | 1 << 6, 10 << 4])   # the escort first, the other one high on the city
+        assert units[0][2:4] == bytes([1, 10]) and units[0][4:] == bytes([2, 1 | 32 | 1 << 6, 0, 10])   # the escort first, the other one high on the city
         assert late[:3] == bytes([1, 3, 1]) and late[4] & 32   # on the mountain tile
         late = setup('<object gid="60" type="player1" x="24" y="0"><properties><property name="day" value="2"/></properties></object>')[2]
         assert late[:3] == bytes([1, 2, 0])   # a player 1 reinforcement: day 2, side 0
@@ -668,7 +668,7 @@ def testSetup():
         _, units, late = setup(hold6.format(''))
         assert units[1][0] == 1 | 128 and late == bytes([1, 6, 2]) + units[1]   # holds, released on day 6
         late = setup(hold6.format('<property name="day" type="int" value="3"/>'))[2]
-        assert late[:3] == bytes([2, 3, 1]) and late[6:8] == bytes([6, 2]) and late[3] & 128   # arrives day 3 holding, moves from day 6
+        assert late[:3] == bytes([2, 3, 1]) and late[7:9] == bytes([6, 2]) and late[3] & 128   # arrives day 3 holding, moves from day 6
         for bad in (hold6.replace('"6"', '"1"'), hold6.format('<property name="day" type="int" value="6"/>')):
             try: setup(bad.replace('{}', '')); assert False
             except SystemExit: pass
@@ -882,8 +882,8 @@ def test():
     assert list(routes(4, 1, [0, 2, 0, 0], [(0, 0, 1, 0, 0, 0)])[:4]) == [127, 126, 1, 0]
     # startData: a top on tile (9, 1) sets bit 1 of byte 5, player 2's HQ on (2, 1) of a 4 high map, a city of player 1
     d = startData(10, 4, [0] * 19 + [0x21] + [0] * 20, [(2, 1, 0, 2, 0, 0), (0, 0, 1, 1, 0, 0)])
-    assert d[5] == 2 and sum(d[:128]) == 2 and len(d) == 128 + 168 + 2 and d[128:132] == bytes([10, 0, 10, 0]) and not sum(d[140:296])
-    assert d[132:140] == bytes([0, 0, 56, 0, 0, 0, 29, 0]) and d[296:] == bytes([2 + 80, 1 + 60])
+    assert d[5] == 2 and sum(d[:128]) == 2 and len(d) == 128 + 206 + 2 and d[128:132] == bytes([10, 0, 10, 0]) and not sum(d[140:334])
+    assert d[132:140] == bytes([0, 0, 56, 0, 0, 0, 29, 0]) and d[334:] == bytes([2 + 80, 1 + 60])
     # no HQ: the view on the first start unit, an HQ wins over it
     assert startData(10, 4, [0] * 40, [(2, 1, 0, 2, 0, 0)], {1: (2, 1), 2: (0, 0)})[132:140] == bytes([56, 0, 56, 0, 29, 0, 29, 0])
     # the sea cell: a step along a tile edge lands on the same cell, glints start evenly

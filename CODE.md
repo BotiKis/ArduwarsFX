@@ -133,7 +133,7 @@ A number shows how many bytes a trick saved when we measured it.
    computer player follows. The Arduboy only looks them up. Preparing the start of a map this way saved 250 bytes.
 5. **The screen's memory is scratch paper.** To find where a unit can walk, the game needs 954 bytes for a
    moment. It borrows them from the screen between two drawings, then wipes them.
-6. **Tiny data.** A unit takes 3 bytes, a building 1 byte. The whole match takes 232 bytes.
+6. **Tiny data.** A unit takes 4 bytes, a building 1 byte. The whole match takes 270 bytes.
 7. **Screens share memory.** The top bar, the menu, the fight and the story map never show together.
    So they use the same bytes.
 8. **Use things twice.** The shop is the menu screen with other words (saves 380 bytes). The health number

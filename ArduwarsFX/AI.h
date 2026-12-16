@@ -255,13 +255,12 @@ static void aiPlay() {
       selUnit = 0;   // a unit may be gone: the last one took its place
     }
   if (winner) return;
-  // sighted: what it saw, as the low byte of attackTable (kinds 8 to 15): a land unit 0xC0, a plane 0x3C, a ship 3.
-  // Every kind's low byte tells these three apart the same way as the whole table does.
+  // sighted: the classes it saw, as the 4th byte of attackTable (HitsLand, HitsPlane, HitsShip).
   uint8_t planes = 0, ships = 0, infantry = 0, sighted = 0, units = match.unitCount[selSide], i;
   uint16_t *money = &match.money[selSide];
-  for (i = buildingCount; i--;) { readBuilding(i); if (bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide)) sighted = 3; }
+  for (i = buildingCount; i--;) { readBuilding(i); if (bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide)) sighted = HitsShip; }
   for (i = 0; i < enemyCount(); i++)
-    if (enemy(i).seen) { uint8_t k = enemy(i).kind(); sighted |= k < FirstPlane ? 0xC0 : k < FirstShip ? 0x3C : 3; }
+    if (enemy(i).seen) { uint8_t k = enemy(i).kind(); sighted |= k < FirstPlane ? HitsLand : k < FirstShip ? HitsPlane : HitsShip; }
   AWUnit *own = &unitOf(selSide, 0);
   for (i = units; i; i--, own++) { uint8_t k = own->kind(); infantry += k < 3; if (k >= FirstShip) ships++; else if (k >= FirstPlane) planes++; }
   uint8_t hq = enemyHQ(selSide);
@@ -274,8 +273,8 @@ static void aiPlay() {
     for (; k < end; k++) {
       uint8_t price = pgm_read_byte(&unitPrice[k]);
       if (price > *money) continue;
-      const uint8_t *can = (const uint8_t *)&attackTable[k];   // low byte: what it saw, high byte: Soldiers
-      if (!(pgm_read_byte(can) & sighted)) { if (top == 4 || !pgm_read_byte(can + 1)) continue; }
+      uint8_t can = pgm_read_byte(&attackTable[k][3]);
+      if (!(can & sighted)) { if (top == 4 || !(can & HitsSoldiers)) continue; }
       if (top < 4 && (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
       if (choice == 255 || (top > 2 || infantry >= 3 && infantry >= units / 2) && price > choicePrice) { choice = k; choicePrice = price; }
     }

@@ -47,8 +47,12 @@ enum class AWOwner : uint8_t { Neutral, Player1, Player2 };
 // Unit kinds, game order: 0-2 infantry, 3-9 vehicles, 10-13 planes, 14-15 ships. AIRLIFT new in Arduwars FX.
 constexpr uint8_t FirstPlane = 10, FirstShip = 14, KindCount = 16;
 constexpr uint8_t Assist = 4, Airlift = 13;
+static_assert(KindCount <= 24, "the attack table has 24 bits, the draw list 5 kind bits");
 
-// 3 bytes per unit. A bitfield never crosses a byte here, see the comment in the old DataClasses.h.
+// 4 bytes per unit. A bitfield never crosses a byte here, see the comment in the old DataClasses.h.
+// Room for 24 kinds: a 17th and more go into unitMove, unitPrice, unitSight, unitStats and attackTable (Rules.h),
+// the art tools (unit sheets in groups of 8), tools/mapconv.py and the Map Builder. Planes and ships move up then:
+// check the kind numbers in Airlift and in Battle.h's idle step.
 struct AWUnit {
   uint8_t c : 5;          // grid column
   uint8_t moved : 1;
@@ -57,10 +61,9 @@ struct AWUnit {
   uint8_t r : 5;          // grid row
   uint8_t high : 1;       // on a mountain or a building: sees 1 farther (setHigh in Rules.h)
   uint8_t facing : 2;     // 0 front-right, 1 front-left, 2 back-left, 3 back-right: the step order of pathDir
-  uint8_t kindLow : 4;
-  uint8_t health : 4;
-  uint8_t kind() const { return kindLow; }
-  void setKind(uint8_t k) { kindLow = k; }
+  uint8_t type;           // the unit kind
+  uint8_t health;
+  uint8_t kind() const { return type; }
 };
 
 // 1 byte per building. Building i is building i of the map on the FX chip.
@@ -83,9 +86,6 @@ struct AWMatch {
   uint16_t money[2];      // in hundreds: 10 shows as 1000
   int16_t viewX[2], viewY[2];   // each side's camera when its turn ended
   uint8_t unitCount[2];
-  // Once for the results page (gone since 2026-11-30). Kept so saves keep their places, the game counts nothing.
-  uint8_t destroyed[2], bought[2], captured[2];
-  uint16_t spent[2];
   AWUnit units[2][MaxUnits];
   // Units inside a carrier, one bit per unit. They keep the carrier's tile (MapView.h: inside, loadOf).
   uint8_t cargo[2][(MaxUnits + 7) / 8];

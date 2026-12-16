@@ -80,10 +80,11 @@ uint8_t waveStep, waveTick, waveAt;
 // Mark frames: 0-1 owner flags, 3 the crate on a loaded carrier (2 is kept for the story's escort star).
 enum class AWPic : uint8_t { Top, Cursor, Mark, Bar, UnitA, UnitB, UnitADone, UnitBDone };
 constexpr uint8_t PicFortified = 0x80;   // added to a unit's pic: sandbags at its feet. Bits 4-5: its facing.
+constexpr uint8_t PicKind16 = 0x40;      // added to a unit's pic: kind 16 and up (the frame byte holds 4 kind bits)
 struct AWDrawItem {
   uint8_t key;            // draw order: diagonal c+r times 4, then top 0, mark 1, cursor 2, unit 3
   AWPic pic;
-  uint8_t frame;          // units: kind + 16 * health
+  uint8_t frame;          // units: the kind's low 4 bits + 16 * health
   int16_t x, y;           // on the map picture
 };
 // The draw list: first the units' part (units, owner marks, tops in front of units), made for the screen
@@ -261,8 +262,8 @@ static void prepareList() {
       int16_t y = tileY(c, r) + 10 - liftAt(c, r);
       int16_t x = tileX(c, r) + 12;
       uint8_t key = (c + r) * 4 + 3;
-      addDrawItem(key, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) ),
-                  u.kindLow | u.health << 4, x, y);
+      addDrawItem(key, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) + ((u.kind() & 16) << 2) ),
+                  (u.kind() & 15) | u.health << 4, x, y);
       if (drawCount == before) continue;
       if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem(key, AWPic::Mark, 3, x, y + 18);
       if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem(key, AWPic::Mark, 2, x + 7, y - 11);   // a story mission: the escort's star over its head
@@ -329,7 +330,7 @@ static void prepareCursor() {
   drawLimit = MaxDrawItems;
   if (walking && !(selSide != viewer && isFog(walkC, walkR))) {   // an enemy walk in the fog stays hidden
     AWUnit &u = selected();
-    addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide + (u.facing << 4)), u.kindLow | u.health << 4, walkX, walkY);
+    addDrawItem((walkC + walkR) * 4 + 3, AWPic(uint8_t(AWPic::UnitA) + selSide + (u.facing << 4) + ((u.kind() & 16) << 2)), (u.kind() & 15) | u.health << 4, walkX, walkY);
     addFronts(walkC, walkR);
     addFronts(u.c, u.r);
   }
@@ -340,7 +341,7 @@ static void prepareCursor() {
   // A unit on the cursor's tile hides the cursor: a still arrow over its head. Not over a plane, it flies above the cursor.
   for (uint8_t i = 0; i < listCount; i++) {
     AWDrawItem &d = drawItems[i];
-    if (d.pic >= AWPic::UnitA && d.key == (c + r) * 4 + 3 && d.x == x + 12 && uint8_t((d.frame & 15) - FirstPlane) >= FirstShip - FirstPlane)
+    if (d.pic >= AWPic::UnitA && d.key == (c + r) * 4 + 3 && d.x == x + 12 && uint8_t(((d.frame & 15) | (uint8_t(d.pic) & PicKind16) >> 2) - FirstPlane) >= FirstShip - FirstPlane)
       addDrawItem(d.key, AWPic::Mark, 4, d.x + 8, d.y - 8);
   }
   addFronts(c, r);
@@ -405,7 +406,7 @@ static void drawMap() {
     AWDrawItem &d = drawItems[drawOrder[i]];
     int16_t x = d.x - camX, y = d.y - camY;
     if (x <= -48 || x >= WIDTH || y <= -48 || y >= HEIGHT) continue;
-    uint8_t pic = uint8_t(d.pic), kind = d.frame & 15, lift = 0;
+    uint8_t pic = uint8_t(d.pic), kind = (d.frame & 15) | (uint8_t(d.pic) & PicKind16) >> 2, lift = 0;
     switch (AWPic(pic & 15)) {
       case AWPic::Top: {
         if (d.frame & 16) {   // a building's cover over the cursor on its tile (tools/mapconv.py)
@@ -425,8 +426,8 @@ static void drawMap() {
       case AWPic::Bar: break;
       default: {   // a unit: its sheet by side and done, the 4 sheets follow each other on the FX chip
         uint24_t sheet = unitsA;
-        for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA) + (kind >> 1 & 4); n; n--) sheet += UnitSheetSize;   // kinds 8-15: the second 4 sheets
-        // 32 frames per kind: 4 facings of 8 idle steps (done units: 8 equal steps), the frame byte drops kind's bit 3
+        for (uint8_t n = (pic & 15) - uint8_t(AWPic::UnitA) + (kind >> 1 & 12); n; n--) sheet += UnitSheetSize;   // 4 sheets for each group of 8 kinds
+        // 32 frames per kind: 4 facings of 8 idle steps (done units: 8 equal steps), the frame byte drops kind's bits above 2
         if (uint8_t(kind - FirstPlane) < FirstShip - FirstPlane) { lift = PlaneLift; pic |= PicFortified; }   // a plane: up, and its shadow
         drawFX(x, y - lift, 24, 24, sheet, kind * 32 + (pic & 0x30) / 2 + step);
         break;

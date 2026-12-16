@@ -63,14 +63,19 @@ const uint8_t unitStats[KindCount][3] PROGMEM = {
 static __attribute__((noinline)) uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
 static uint8_t unitReach(uint8_t kind) { return unitStat(kind, 1); }
 
-// Who can hit whom: per attacker, one bit per defender, kind 0 in the top bit (KindBit >> kind).
+// Who can hit whom: per attacker 24 bits (room for 24 kinds), one per defender, kind 0 first. HITS adds a 4th byte,
+// the classes those bits reach, for the computer's buying (AI.h).
 // The AIRLIFT hits nothing and is hit like a Heli.
-constexpr uint16_t KindBit = 0x8000;
-const uint16_t attackTable[KindCount] PROGMEM = {
-  0b1111111111100111, 0b1111111111100111, 0b1111111111000011,
-  0b1111111111000011, 0b1111111111000011, 0b1111111111000011, 0b1111111111000011, 0b1111111111000011, 0b0000000000111111, 0b1111111111000011,
-  0b1111111111111111, 0b0000000000111100, 0b1111111111111111, 0,
-  0b0000000000111111, 0b1111111111111111,
+constexpr uint32_t kindRange(uint8_t from, uint8_t end) { return (0xFFFFFFUL >> from) & ~(0xFFFFFFUL >> end); }
+constexpr uint8_t HitsLand = 1, HitsPlane = 2, HitsShip = 4, HitsSoldiers = 8;   // land: the vehicles from the ROCKET on
+#define HITS(m) { uint8_t((m) >> 16), uint8_t((m) >> 8), uint8_t(m), uint8_t(((m) & kindRange(8, FirstPlane) ? HitsLand : 0) \
+  | ((m) & kindRange(FirstPlane, FirstShip) ? HitsPlane : 0) | ((m) & kindRange(FirstShip, KindCount) ? HitsShip : 0) \
+  | ((m) & kindRange(0, 8) ? HitsSoldiers : 0)) }
+const uint8_t attackTable[KindCount][4] PROGMEM = {
+  HITS(0b111111111110011100000000UL), HITS(0b111111111110011100000000UL), HITS(0b111111111100001100000000UL),
+  HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b000000000011111100000000UL), HITS(0b111111111100001100000000UL),
+  HITS(0b111111111111111100000000UL), HITS(0b000000000011110000000000UL), HITS(0b111111111111111100000000UL), HITS(0UL),
+  HITS(0b000000000011111100000000UL), HITS(0b111111111111111100000000UL),
 };
 
 constexpr uint8_t FullHealth = 10;
@@ -92,7 +97,7 @@ static uint8_t coverAt(uint8_t c, uint8_t r) {
 // cover and Fortify (to the nearest), at least 1. 0 when `a` can not hit `d`. Planes get no cover.
 static uint8_t damage(const AWUnit &a, const AWUnit &d) {
   uint8_t ak = a.kind(), dk = d.kind();
-  if (!(pgm_read_word(&attackTable[ak]) & (KindBit >> dk))) return 0;
+  if (!(pgm_read_byte(&attackTable[ak][dk >> 3]) & pgm_read_byte(bitOf + (~dk & 7)))) return 0;
   uint8_t num = unitStat(ak, 0) * a.health + (FullHealth - 1), hit = num / FullHealth;
   uint8_t block = unitStat(dk, 2) + (d.fortified ? FortifyBonus : 0);
   if (dk < FirstPlane || dk >= FirstShip) block += coverAt(d.c, d.r);

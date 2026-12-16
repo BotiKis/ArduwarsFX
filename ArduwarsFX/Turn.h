@@ -789,10 +789,11 @@ static void addUnit(uint8_t side, uint8_t k, uint8_t c, uint8_t r) {
   uint8_t price = pgm_read_byte(&unitPrice[k]);
   match.money[side] -= price;
   AWUnit &u = unitOf(side, match.unitCount[side]++);
-  uint8_t *raw = (uint8_t *)&u;   // c and moved, r, kind and full health (the layout of AWUnit, Match.h)
+  uint8_t *raw = (uint8_t *)&u;   // c and moved, r, kind, full health (the layout of AWUnit, Match.h)
   raw[0] = c | 0x20;
   raw[1] = r;
-  raw[2] = k | FullHealth << 4;
+  raw[2] = k;
+  raw[3] = FullHealth;
   setHigh(u);
   enemyHQ(side);   // it faces the enemy HQ
   face(u, bldC, bldR);
