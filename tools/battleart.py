@@ -13,6 +13,7 @@
 # out from the background, white at first, black since 2026-12-01), added after the darkening, and a white ring outside the
 # black one: the bad guys since 2026-12-02, the good guys too since 2026-12-03 (user). The art leaves 2 free pixels around
 # each unit for the two rings.
+# Ships (both armies) sit in dark water with white foam and spray at the bow, drawn over the hull (user, 2026-12-16).
 import os, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +21,9 @@ from unitsheet import Darker, Kinds, snap
 
 S = 48
 G = lambda v: (v, v, v, 255)
+Ships = 14   # the first ship kind (FirstShip in Match.h)
+Dip = 5      # rows of the hull under water
+Swell = (0, 0, 0, 1, 1, 1, 0, 0, 0, -1, -1, -1)
 
 def ring(c, color=(0, 0, 0, 255)):
     # see-through pixels next to the unit turn black (or the given color)
@@ -34,6 +38,26 @@ def ring(c, color=(0, 0, 0, 255)):
                 o[x, y] = color
     return out
 
+def water(c, art):
+    # The ship c (facing right, rings on) goes into the water: everything below a swelling line that follows the keel
+    # is cut off, then dark water and foam. `art` is the same ship without rings.
+    a = art.load()
+    x0, _, x1, _ = art.getbbox()
+    pa, pb = x0 + (x1 - x0) // 4, x0 + (x1 - x0) * 3 // 4
+    ya, yb = (max(y for y in range(S) if a[x, y][3] >= 128) for x in (pa, pb))   # the keel
+    px = c.load()
+    for x in range(max(0, x0 - 3), min(S, x1 + 3)):
+        y = round(ya + (yb - ya) * (min(max(x, x0), x1 - 1) - pa) / (pb - pa)) - Dip + Swell[x % 12]
+        for yy in range(y, S): px[x, yy] = (0, 0, 0, 0)
+        rows = {0: 255, 1: 255 if x % 5 < 3 else 85, 2: 85, 3: 85}   # row below the line: shade
+        if x % 2: rows[-1] = 85
+        if x0 - 2 < x < x1 + 1: rows[4], rows[5] = 85 if x % 2 else 170, 170
+        bow = x - (x1 - 10)
+        if 0 <= bow < 10:   # spray at the bow
+            for k in range(1, 1 + min(bow, 10 - bow)): rows[-k] = 255 if (x + k) % 3 else 170
+        for dy, v in rows.items():
+            if 0 <= y + dy < S: px[x, y + dy] = G(v)
+
 def gameSheet(src, enemy=None):
     out = Image.new('RGBA', (S * Kinds, S * 4), (0, 0, 0, 0))
     for kind in range(Kinds):
@@ -44,7 +68,8 @@ def gameSheet(src, enemy=None):
                 e = enemy.crop((0, kind * S, S, kind * S + S))
                 if e.getbbox(): c = e
             elif side: c.putdata([(Darker[r],) * 3 + (a,) if a >= 128 else (0, 0, 0, 0) for r, g, b, a in c.getdata()])
-            c = ring(ring(c), (255, 255, 255, 255))
+            art, c = c, ring(ring(c), (255, 255, 255, 255))
+            if kind >= Ships and art.getbbox(): water(c, art)
             for left in range(2):
                 out.alpha_composite(c.transpose(Image.FLIP_LEFT_RIGHT) if left else c, (kind * S, (side * 2 + left) * S))
     # rows 4-7, frame + 64: the same with a dark gray checker on the unit's own pixels (the shop: a unit the player can not pay)
@@ -81,6 +106,13 @@ def test():
     enemy = Image.new('RGBA', (S, S * Kinds), (0, 0, 0, 0))
     enemy.putpixel((7, S * 4 + 10), (255, 255, 255, 255))   # kind 4 drawn for the enemy, kind 3 not
     out = gameSheet(src, enemy)
+    ship = Image.new('RGBA', (S, S * Kinds), (0, 0, 0, 0))
+    for kind in (Ships - 1, Ships): ship.paste(G(170), (8, kind * S + 20, 40, kind * S + 46))   # a block as land unit and as ship
+    wet = gameSheet(ship)
+    assert wet.getpixel(((Ships - 1) * S + 20, 46)) == (0, 0, 0, 255)          # land unit: its ring under it
+    assert wet.getpixel((Ships * S + 20, 46))[3] == 0                          # ship: cut off under the water
+    assert wet.getpixel((Ships * S + 20, 40)) == (255, 255, 255, 255)          # foam on the line
+    assert wet.getpixel((Ships * S + 20, 30)) == G(170)
     assert out.getpixel((4 * S + 7, 2 * S + 10)) == (255, 255, 255, 255)      # enemy sheet, as drawn
     assert out.getpixel((3 * S + 5, 2 * S + 10)) == (255, 255, 255, 255)      # no enemy picture: player 1's, not darker
     print('battleart: test ok')
