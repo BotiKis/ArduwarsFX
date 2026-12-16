@@ -58,7 +58,7 @@ const uint8_t unitStats[KindCount][3] PROGMEM = {
   {2,1,0}, {5,1,0}, {6,1,0},
   {5,1,1}, {2,1,1}, {7,1,2}, {11,1,3}, {6,3,1}, {9,4,1}, {8,4,0},
   {6,1,1}, {9,1,2}, {11,1,3}, {0,0,0},
-  {8,1,1}, {9,4,3},
+  {8,1,1}, {9,3,3},
 };
 static __attribute__((noinline)) uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
 static uint8_t unitReach(uint8_t kind) { return unitStat(kind, 1); }
