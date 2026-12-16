@@ -92,13 +92,13 @@ void loop() {
     if (fogSweeping) fogSweep(FogPerLayer);   // the rest of the sweep of your turn's start
     else fogStep(FogPerLayer);   // here, not in sendLayer: in a box or a fight the stack is too deep for it
   }
-  if (winner == Quit) wipe(false);   // the save stays: CONTINUE starts that turn again
+  if (winner == Quit) wipe(false);
   else {
     playTheme(ThemeLose - (winner < 3 && (match.aiSide == NoAI || winner == viewer + 1)));   // the end tune
     if (!match.mission) results();   // a story mission: no stats, its card or scene follows at once
-    match.day = 0;   // a finished match: no CONTINUE
     if (uint8_t m = match.mission)   // a lost mission stays open
       if (winner == 1) { setBit((uint8_t *)&storyWon, m - 1); progress(true); }
-    FX::saveGameState(match);
   }
+  match.day = 0;   // a finished or given up match: no CONTINUE
+  FX::saveGameState(match);
 }
