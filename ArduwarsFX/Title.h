@@ -25,7 +25,7 @@ static void drawMenu() {
   uint8_t shopBase = shop ? shopFirst(list.heading - HeadingShop + 2) : 0;
   if (shop) {   // a shop (Turn.h): the chosen unit's battle picture, the money on a plate, the specs on a band
     uint8_t side = match.side, k = shopBase + list.chosen;
-    drawFX(2, 2, 48, 48, battleUnits, side * (2 * KindCount) + k + (canPay(k) ? 0 : 4 * KindCount));   // too dear: under a gray checker
+    drawFX(2, 2, 48, 48, battleUnits, side * (2 * KindCount) + k + (canPay(k) ? 4 * KindCount : 0));   // too dear: the checkered block before the pictures
     drawFX(0, 0, 56, 8, shopMoney, 0);
     drawFX(0, 48, 128, 16, shopBand, 0);   // runs on behind the plates
     textWhite = true;

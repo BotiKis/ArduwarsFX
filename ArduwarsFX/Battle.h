@@ -100,7 +100,12 @@ static void drawBattle() {
     for (uint8_t i = first; i < 3; i++) {
       int8_t x = mirrorX(h, int8_t(pgm_read_byte(&figureXY[i][0])) + f.dx, 48);   // int8_t: the back figure stands at -16
       int8_t y = pgm_read_byte(&figureXY[i][1]);
-      drawFX(x, y, 48, 48, battleUnits, f.side * (2 * KindCount) + h * KindCount + f.kind);
+      // The idle loop, 4 steps in blocks 1 to 4 of the sheet (block 0 is the shop's checkered one): wheels and rotors
+      // (kinds 3 to 10 and the airlift, 13) step every 8 pictures, the rest every 16.
+      uint8_t step = pictureCount >> 3;
+      if (uint8_t(f.kind - 3) > 7 && f.kind != 13) step >>= 1;
+      uint16_t frame = uint8_t(f.side * (2 * KindCount) + h * KindCount + f.kind) + uint16_t(((step & 3) + 1) * (4 * KindCount));
+      SpritesU::drawBasic(x, y, 48, 48, battleUnits + 4, frame * Planes + arduboy.currentPlane(), SpritesU::MODE_PLUSMASKFX);
       if (arena.fxFrame != 255 && arena.fxHalf == h)   // muzzle flash at the front, sparks in the middle
         drawFX(x + (arena.fxFrame < SparkFrame ? (h ? -12 : 28) : 8), y + 12, 32, 32, battleFx, arena.fxFrame);
     }
