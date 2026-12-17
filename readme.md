@@ -12,7 +12,7 @@
 
 * A story campaign of 15 missions on a world map, with characters, scenes and different goals
 * Play against the computer (VS AI) or against a friend on one Arduboy (VS PLAYER), on 20 maps in four categories
-* 16 units on land, in the air and at sea
+* 19 units on land, in the air and at sea
 * Isometric maps with hills, mountains, rivers and fog of war
 * Four shades of gray on a black and white screen, with music
 * Your match is saved at the start of every turn
@@ -48,7 +48,7 @@
    * **ATTACK** when an enemy is in range.
    * **CAPTURE** with infantry on a building that is not yours.
    * **FORTIFY** when a land unit stayed where it was. It digs in for more defense.
-   * **LOAD** and **UNLOAD** to carry infantry with the Assist or the Airlift.
+   * **LOAD** and **UNLOAD** to carry units. The Assist and the Airlift take 1 infantry, the Lander takes 2 infantry or vehicles over water.
    * **MOVE** or **SKIP TURN** to end the unit's turn.
 4. When you are done, press B on an empty tile and choose **END TURN**.
 
@@ -97,6 +97,12 @@ Your army stands on the left, the enemy on the right.
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/airlift.gif" width="192" alt="Airlift"><br><b>AIRLIFT</b><br>Flies infantry anywhere. No weapons.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/cruiser.gif" width="192" alt="Cruiser"><br><b>CRUISER</b><br>Guards the sea against ships and planes.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/battleship.gif" width="192" alt="Battleship"><br><b>BATTLESHIP</b><br>Huge guns that reach far.</td>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/lander.gif" width="192" alt="Lander"><br><b>LANDER</b><br>Carries 2 infantry or vehicles over water.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/gunboat.gif" width="192" alt="Gunboat"><br><b>GUNBOAT</b><br>A small boat that hits ships only.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bulwark.gif" width="192" alt="Bulwark"><br><b>BULWARK</b><br>A slow foot unit with defense 6. Hits land and sea.</td>
+<td></td>
 </tr>
 </table>
 

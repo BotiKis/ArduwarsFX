@@ -98,7 +98,7 @@ a shadow on its tile. The fog is one bit per tile, for the player whose turn it 
 | [ArduwarsFX.ino](ArduwarsFX/ArduwarsFX.ino) | Switch on, the main loop, saving the won missions. |
 | [Match.h](ArduwarsFX/Match.h) | Everything about the running match. This is also the save game. It also holds the few busiest variables, kept in spare CPU registers. |
 | [Turn.h](ArduwarsFX/Turn.h) | Letters and boxes, a player's turn, orders, buying, starting a match, the hack on map 15. |
-| [Rules.h](ArduwarsFX/Rules.h) | Walking, fighting, seeing. Prices, strength and range of each unit. |
+| [Rules.h](ArduwarsFX/Rules.h) | Walking, fighting, seeing, loading units onto carriers. Prices, strength and range of each unit, and who can hit whom. |
 | [MapView.h](ArduwarsFX/MapView.h) | The camera, the cursor and drawing the map. |
 | [Fog.h](ArduwarsFX/Fog.h) | The fog of war: which tiles you can not see. |
 | [AI.h](ArduwarsFX/AI.h) | The computer player: it moves, fights, captures and buys. |
@@ -119,7 +119,7 @@ The game has no classes of its own. It keeps its data in simple groups, called s
 | Struct | What it holds | File |
 |---|---|---|
 | `AWMatch` | The whole match. There is one, called `match`. | Match.h |
-| `AWUnit` | One unit: place, kind, health. | Match.h |
+| `AWUnit` | One unit: place, kind, health. Kinds 0 to 18, in this order: 0-2 soldiers, 3-9 vehicles, 10-13 aircraft, 14-17 boats, 18 Bulwark. | Match.h |
 | `AWBuilding` | One building: owner, how far it is captured. | Match.h |
 | `AWMapHeader` | The size of the map and where to find it on the FX chip. | MapView.h |
 | `AWDrawItem` | One thing to draw on the map. | MapView.h |
@@ -128,20 +128,20 @@ The game has no classes of its own. It keeps its data in simple groups, called s
 ## How we made it fit
 
 The Arduboy is tiny. It has 29,696 bytes for the program and 2,560 bytes of working memory (RAM).
-The game uses 29,484 and 2,324. Here are the 10 biggest tricks.
+The game uses 29,676 and 2,326. Here are the 10 biggest tricks.
 A number shows how many bytes a trick saved when we measured it.
 
-1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 9 MB.
+1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 9.8 MB.
    Moving only the music there saved 353 bytes.
 2. **Strict compiler settings.** The compiler turns code into machine steps. 24 settings in
-   [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 3,270 bytes.
+   [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 3,374 bytes.
    Only code that runs all the time is built to be fast. Building the code that lists what to draw
    on the map small instead saved about 680 bytes.
 3. **USB is switched off.** The game does not talk to your computer. Saves 2,712 bytes and 138 bytes of RAM.
    To upload a new game, hold DOWN while you switch on.
 4. **The functions sit in a clever order.** A call to a function less than 4 KB away takes 2 bytes of code.
    A farther call takes 4. [tools/order.py](tools/order.py) finds an order that keeps functions that call each
-   other close, and writes it to [order.ld](ArduwarsFX/order.ld). `./run.sh order` makes it again. Saves 806 bytes.
+   other close, and writes it to [order.ld](ArduwarsFX/order.ld). `./run.sh order` makes it again. Saves 838 bytes.
 5. **Your computer does the homework.** The build paints each map in advance and finds the routes the
    computer player follows. The Arduboy only looks them up. Preparing the start of a map this way saved 250 bytes.
 6. **The screen's memory is scratch paper.** To find where a unit can walk, the game needs 954 bytes for a

@@ -435,7 +435,7 @@ const BUILDINGS = [ // name, tile in buildings.png, hint
   ['HQ', 0, 'One per side. Take it to win'], ['CITY', 1, 'Pays money every day'], ['WORKSHOP', 2, 'Builds land units'], ['AIRPORT', 3, 'Builds aircraft'],
   ['SHIPYARD', 4, 'Builds ships. Goes on a coast'], ['LAB', 6, 'Lifts the fog when held'],
 ];
-const UNITS = 'SOLDIER MECH SPECOPS SCOUT ASSIST TANK BIGTANK ARTILLERY ROCKET MISSILES HELI FIGHTER BOMBER AIRLIFT CRUISER BATTLESHIP LANDER GUNBOAT BULWARK'.split(' ');   // the game's order (Match.h): 13 is the AIRLIFT, 14 and 15 are the ships
+const UNITS = 'SOLDIER MECH SPECOPS SCOUT ASSIST TANK BIGTANK ARTILLERY ROCKET MISSILES HELI FIGHTER BOMBER AIRLIFT CRUISER BATTLESHIP LANDER GUNBOAT BULWARK'.split(' ');   // the game's order (Match.h): 13 is the AIRLIFT, 14 to 17 are the ships, 18 the BULWARK
 const FACE_COL = [0, 2, 3, 1];   // facing 0 front-right, 1 front-left, 2 back-left, 3 back-right -> column of units.png (front-right, back-right, front-left, back-left)
 const bpic = (k, own, look) => k !== 'HQ' ? BUILDINGS.find(b => b[0] === k)[1] : look ? 415 + (own === 2) : own === 2 ? 5 : 0;   // building picture after the terrain: the HQ follows the owner and its picture (look 1: the bunker, slots 455, 456)
 const faceOf = u => Number.isInteger(u[6]) && u[6] >= 0 && u[6] <= 3 ? u[6] : -1;   // -1: it faces the enemy HQ
