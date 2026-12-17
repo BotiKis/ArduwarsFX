@@ -61,40 +61,68 @@ static uint8_t aiValue(AWUnit &e) {
 // not theirs, by route: in a straight line they ran into dead ends on the coast. A workshop it can take counts 12 steps closer.
 // Infantry skip a building another unit of its own stands on. An enemy on one of its buildings within 2 turns gets 128 more. The escorted unit is always the goal. With no goal it scouts: straight toward the enemy HQ (every second unit: the map center).
 // Its own function (noinline), like aiScoreTile: copied into their callers they cost 80 bytes more.
+// Ferrying: a soldier that can walk to no building it could take waits for an AIRLIFT or a LANDER (ferry) and boards one in its
+// range. A loaded ferry goes to the closest building to take, next to it the soldier gets out onto it.
+static uint8_t stranded;   // such soldiers: this turn in the low 4 bits, the turn before in the high ones
+static uint8_t role;       // of the selected unit: 1 such a soldier, 2 a ferry with soldiers to carry, 0 all others
+static bool isFerry(uint8_t kind) { return kind == Airlift || kind == Lander; }
 static __attribute__((noinline)) void aiGoal() {
   AWUnit &u = selected();
-  uint8_t twoTurns = 2 * (pgm_read_byte(&unitMove[u.kind()]) + 1), best = 0, enemies = enemyCount();
+  bool loaded = loadOf(selSide, u.c, u.r);
+  role = u.kind() < 3 ? 1 : isFerry(u.kind()) && (loaded || stranded) ? 2 : 0;
+  uint8_t near = FarAway - 2 * (pgm_read_byte(&unitMove[u.kind()]) + 1), best = 0, enemies = enemyCount();   // near: closeness 2 turns away
+  uint8_t count = enemies + buildingCount;
   work.ai.goalC = u.c;
   work.ai.goalR = u.r;
   work.ai.goalB = 255;
-  for (uint8_t i = 0; i < enemies + buildingCount; i++) {
+  for (uint8_t i = 0; i < count; i++) {
     uint8_t closeness, b, c, r;
     if (i < enemies) {
       AWUnit &e = enemy(i);
+      if (role == 2) continue;
       if (hidden(i)) continue;
       c = e.c;
       r = e.r;
       b = buildingAt(c, r);
-      closeness = FarAway - distance(u, e);
-      // a land unit or ship hunts by straight distance only nearby: farther off, any building beats it (soldiers waited at the shore of a bay)
-      if (b == 255 && uint8_t(u.kind() - FirstPlane) >= FirstShip - FirstPlane && closeness <= FarAway - twoTurns) closeness >>= 2;
+      if (b == 255) {
+        closeness = FarAway - distance(u, e);
+        // a land unit or ship hunts by straight distance only nearby: farther off, any building beats it (soldiers waited at the shore of a bay)
+        if (uint8_t(u.kind() - FirstPlane) >= FirstShip - FirstPlane && closeness <= near) closeness >>= 2;
+      } else {
+        closeness = routeAt(u.c, u.r, u.kind(), b);
+        if (mine(b) && closeness > near) closeness += 128;
+      }
+      if (closeness && isEscort(e)) closeness = 255;   // the escort first, if it knows a way
     } else {
       // the enemy HQ, for infantry a building to take, for ships a shipyard
       b = i - enemies;
       readBuilding(b);
       c = bldC;
       r = bldR;
+      uint8_t on = unitAt(selSide, c, r), e = unitAt(selSide ^ 1, c, r);
+      if (role == 2) {   // loaded: a building to take. Empty: a LANDER goes home to a shipyard
+        if (loaded ? mine(b) || on != 255 || (e != 255 && !hidden(e)) : !mine(b) || bldKind != 4) continue;
+      } else
       if (mine(b) || (bldKind && u.kind() >= 3 && (bldKind != 4 || u.kind() < FirstShip))) continue;
-      uint8_t on = unitAt(selSide, c, r);
       if (u.kind() < 3 && on != 255 && on != selUnit) continue;   // another unit of its own is already taking it
-    }
-    if (b != 255) {
       closeness = routeAt(u.c, u.r, u.kind(), b);
-      if (i >= enemies && bldKind == 2 && closeness) closeness += 12;   // a workshop to take counts 12 steps (4 soldier turns) closer
-      if (i < enemies && mine(b) && closeness > FarAway - twoTurns) closeness += 128;
+      if (closeness) {
+        if (role == 1) role = 0;
+        if (bldKind == 2) closeness += 12;   // a workshop to take counts 12 steps (4 soldier turns) closer
+      }
     }
-    if (i < enemies && closeness && isEscort(enemy(i))) closeness = 255;   // the escort first, if it knows a way
     if (closeness > best) { best = closeness; work.ai.goalC = c; work.ai.goalR = r; work.ai.goalB = b; }
+  }
+  if (role == 1) stranded++;
+  // An empty AIRLIFT flies to the closest soldier that stands still.
+  if (role == 2 && !loaded && u.kind() == Airlift) {
+    uint8_t far = 255;
+    work.ai.goalB = 255;
+    for (uint8_t i = 0; i < match.unitCount[selSide]; i++) {
+      AWUnit &o = unitOf(selSide, i);
+      uint8_t d = distance(u, o);
+      if (o.kind() < 3 && o.fortified && !inside(selSide, i) && d < far) { far = d; best = 1; work.ai.goalC = o.c; work.ai.goalR = o.r; }
+    }
   }
   // Scout: no unit in sight and no route (ships, or a map with no buildings): walk straight to the enemy HQ tile, else the map center.
   if (!best) {
@@ -104,18 +132,26 @@ static __attribute__((noinline)) void aiGoal() {
   }
 }
 
-
 // Scores one tile the unit can reach.
 static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   AWUnit &u = selected();
   uint8_t reach = unitReach(u.kind());
   // a unit it knows about stands there (a hidden enemy's tile looks free)
   uint8_t e = unitAt(selSide ^ 1, c, r);
-  if (e != 255 ? !hidden(e) : (c != u.c || r != u.r) && unitAt(selSide, c, r) != 255) return;
+  if (e != 255 && !hidden(e)) return;
+  int16_t score = 0;
+  if (unloading && c == u.c && r == u.r) return;   // it gets out, if any tile is free
+  if (e == 255 && (c != u.c || r != u.r)) {
+    uint8_t o = unitAt(selSide, c, r);
+    if (o != 255) {   // only onto a ferry
+      if (role != 1 || unloading || !canBoard(o) || unitOf(selSide, o).kind() == Assist) return;
+      score = 500;
+    }
+  }
   // get closer to the goal along a real route (enemy units: straight), prefer cover
   uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(c, r, u.kind(), work.ai.goalB);
   uint8_t cover = uint8_t(u.kind() - FirstPlane) < FirstShip - FirstPlane ? 0 : coverAt(c, r);   // planes get no cover
-  int16_t score = 4 * closeness;
+  score += 4 * closeness;
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
   // building that is not the AI's, not on it (in 1.1 a tank parked on the HQ and blocked the infantry),
   // and no unit stays on the AI's own shops (they blocked the buying on ISLANDS). A unit on its own lab stays
@@ -123,15 +159,19 @@ static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   uint8_t b = buildingAt(c, r);
   if (b != 255 && (!mine(b) ? u.kind() >= 3 : isShop(bldKind))) score -= 16;
   else if (b != 255) score += !mine(b) ? (bldKind ? 200 : 1000) : bldKind == Lab ? 64 : 0;
+  // Infantry on a building it can take captures it, an enemy next to it or not (it fought instead), and finishes
+  // what it started: leaving the building starts the capture over.
+  bool take = b != 255 && !mine(b) && u.kind() < 3;
+  if (take && c == startC && r == startR) score += 200;
   // attack (units with reach over 1 only without moving), and how close the nearest enemy it knows is
   uint8_t tileTarget = 255, hit = 0, near = 255;
-  bool canShoot = reach == 1 || (c == startC && r == startR);
+  uint8_t shot = !unloading && (reach == 1 || (c == startC && r == startR)) ? reach : 0;   // how far it hits from this tile
   for (uint8_t i = 0; i < enemyCount(); i++) {
     AWUnit &e = enemy(i);
     if (hidden(i)) continue;
     uint8_t d = dist(e.c, e.r, c, r);
     if (d < near) near = d;
-    if (!canShoot || d > reach) continue;
+    if (d > shot || take) continue;
     uint8_t v = aiValue(e);
     if (v > hit) { hit = v; tileTarget = i; }
   }
@@ -139,7 +179,7 @@ static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   // 4 off within 2 tiles of an enemy (no free hits), and 20 off next to one for a unit with reach over 1.
   score += near <= 3 ? 2 * cover : cover;
   if (hit) score += 100 + 10 * hit;
-  else score -= (near <= 2 ? 4 : 0) + (reach > 1 && near <= 1 ? 20 : 0);
+  else score -= (role == 2 && near <= 10 ? 100 : 0) + (near <= 2 ? 4 : 0) + (reach > 1 && near <= 1 ? 20 : 0);
   // a random 0-3 on top only decides between tiles that tie
   score = 4 * score + (nextRandom() >> 6);
   if (score > work.ai.best) { work.ai.best = score; work.ai.bestC = c; work.ai.bestR = r; work.ai.target = tileTarget; }
@@ -193,24 +233,36 @@ static void aiMove() {
     if (work.ai.target == 255) { aiStay(); aiScore(); }
     else u.seen = 0;
   }
-  uint8_t target = work.ai.target;
-  tracePath(work.ai.bestC, work.ai.bestR);
+  uint8_t target = work.ai.target, bestC = work.ai.bestC, bestR = work.ai.bestR, carrier = unitAt(selSide, bestC, bestR);
+  tracePath(bestC, bestR);
   aiPause();
   // The path follows the AI's knowledge: it may run into a hidden enemy.
   bool ambushed = cutAtAmbush();
   u.moved = 1;   // the walk's end draws it as done
   if (pathLength) {
-    if (ambushed || !isFog(startC, startR) || !isFog(work.ai.bestC, work.ai.bestR)) {
+    if (ambushed || !isFog(startC, startR) || !isFog(bestC, bestR)) {
       aiShow(startC, startR);
       walkPath();
     } else {   // all in the player's fog: no walk to watch
-      u.c = work.ai.bestC;
-      u.r = work.ai.bestR;
+      u.c = bestC;
+      u.r = bestR;
       u.fortified = 0;
       setHigh(u);
+      if (!unloading) moveCargo(startC, startR);
       refreshMap();
     }
     aiLook();
+  }
+  if (unloading) {   // out of a carrier: no attack, no capture. It stays inside when it found no tile
+    unloading = false;
+    if (!pathLength) setBit(match.cargo[selSide], selUnit);
+    refreshMap();
+    return;
+  }
+  if (!ambushed && carrier != 255 && carrier != selUnit) {   // it walked onto a ferry
+    setBit(match.cargo[selSide], selUnit);
+    refreshMap();
+    return;
   }
   // Ambushed: the plan is off. It attacks from where it stands (reach 1 only, it has moved), no capture.
   if (ambushed) {
@@ -232,56 +284,94 @@ static void aiMove() {
     capture(b);
     return;
   }
+  // a ferry next to the building it goes to: the first soldier inside moves next (aiPlay), out onto the building
+  uint8_t k = cargoAt(selSide, u.c, u.r, 0);
+  if (k != 255 && work.ai.goalB != 255 && dist(u.c, u.r, work.ai.goalC, work.ai.goalR) == 1) {
+    clearBit(match.cargo[selSide], k);
+    unitOf(selSide, k).moved = 0;
+    selUnit = k;
+    unloading = true;
+    return;
+  }
   // it stayed with nothing to attack or capture: a land unit fortifies
   if (!pathLength && u.kind() < FirstPlane) u.fortified = 1;
   if (!pathLength) refreshMap();
 }
 
+// What a unit of kind k is worth against the enemy units it saw: the cash one attack on each of them would destroy.
+static __attribute__((noinline)) uint16_t shopValue(uint8_t k) {
+  AWUnit u;
+  u.type = k;
+  u.health = FullHealth;
+  uint16_t v = 0;
+  for (uint8_t i = 0; i < enemyCount(); i++) {
+    if (hidden(i)) continue;
+    AWUnit &e = enemy(i);
+    uint8_t hit = damage(u, e);
+    if (hit > e.health) hit = e.health;
+    v += hit * pgm_read_byte(&unitPrice[e.kind()]);
+  }
+  return v;
+}
+
 // The AI's turn: its units one by one, then it buys, then it ends the turn.
-// Buying: the shipyards first, the airports next, the workshops last, each free shop one unit. Shipyards and
-// airports take their most expensive unit. Workshops take the cheapest (a Soldier) while foot units are fewer
-// than 3 or under half the army, else the most expensive. A unit must be able to hit a Soldier (it can fight
-// on land) or something the AI saw this turn. Ships only count what it saw: a player shipyard counts as a seen ship.
-// No land unit that has no route to the enemy HQ (but foot units while it has fewer than 3): on ISLANDS it
+// Buying: the shipyards first, the airports next, the workshops last, each free shop one unit: the one that is worth the most
+// against the enemy units it saw (shopValue). Nothing seen: the cheapest, a ship only when the player can have ships.
+// Workshops sell only foot units while these are fewer than 3 or under half the army. One BULWARK for every 6 units.
+// A ferry (AIRLIFT, LANDER) when it has none and a soldier is stranded.
+// No land unit or plane that has no route to the enemy HQ (but foot units while it has fewer than 3): on ISLANDS it
 // filled up on units that could never leave its island.
 // With 5 or more ships it buys no ship (it filled its army with them), with 5 or more planes no plane.
 // Counted once a turn: several shipyards or airports can go past 5.
 // Saving: with 8 or more units and less than 220 (enough for any unit) a coin decides each turn: buy nothing, or buy as usual.
 static void aiPlay() {
   selSide = match.side;
+  stranded <<= 4;
   for (selUnit = 0; selUnit < match.unitCount[selSide] && !winner;)
     if (selected().moved) selUnit++;
     else {
       aiMove();
-      selUnit = 0;   // a unit may be gone: the last one took its place
+      if (!unloading) selUnit = 0;   // a unit may be gone: the last one took its place
     }
   if (winner) return;
-  // sighted: the classes it saw, as the 4th byte of attackTable (HitsLand, HitsPlane, HitsShip).
-  uint8_t planes = 0, ships = 0, infantry = 0, sighted = 0, units = match.unitCount[selSide], i;
-  uint16_t *money = &match.money[selSide];
-  for (i = buildingCount; i--;) { readBuilding(i); if (bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide)) sighted = HitsShip; }
-  for (i = 0; i < enemyCount(); i++)
-    if (enemy(i).seen) { uint8_t k = enemy(i).kind(); sighted |= k < FirstPlane ? HitsLand : k < FirstShip ? HitsPlane : HitsShip; }
+  bool yard = false;   // the player can have ships
+  uint8_t ferries = 0, planes = 0, ships = 0, infantry = 0, walls = 0, units = match.unitCount[selSide], i;
+  for (i = buildingCount; i--;) { readBuilding(i); yard |= bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide); }
   AWUnit *own = &unitOf(selSide, 0);
-  for (i = units; i; i--, own++) { uint8_t k = own->kind(); infantry += k < 3; if (k >= FirstShip) ships++; else if (k >= FirstPlane) planes++; }
+  for (i = units; i; i--, own++) {
+    uint8_t k = own->kind();
+    infantry += k < 3;
+    ferries += isFerry(k);
+    walls += k == Bulwark;
+    if (k >= FirstShip) ships++;
+    else if (k >= FirstPlane) planes++;
+  }
   uint8_t hq = enemyHQ(selSide);
-  if (units < 8 || *money >= 220 || nextRandom() & 0x80)
+  if (units < 8 || match.money[selSide] >= 220 || nextRandom() & 0x80)
   for (uint8_t top = 4; top > 1; top--) if (top == 2 || (top == 4 ? ships : planes) < 5)   // the building kind of this round: shipyards, airports, workshops
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
     if (!mine(b) || bldKind != top || unitOn(bldC, bldR)) continue;
-    uint8_t choice = 255, choicePrice = 0, k = shopFirst(top), end = shopFirst(top + 1);
-    for (; k < end; k++) {
-      uint8_t price = pgm_read_byte(&unitPrice[k]);
-      if (price > *money) continue;
-      uint8_t can = pgm_read_byte(&attackTable[k][3]);
-      if (!(can & sighted)) { if (top == 4 || !(can & HitsSoldiers)) continue; }
+    uint8_t choice = 255;
+    bool foot = top == 2 && (infantry < 3 || infantry < units / 2);
+    uint16_t best = 0;
+    for (uint8_t k = 0; k < KindCount; k++) {
+      uint8_t sold = moveClass(k) + 1;   // where it is sold, the building kinds 2 to 4
+      if (sold < 2) sold = 2;
+      if (sold != top) continue;
+      if (!canPay(k) || (foot && k >= 3)) continue;
       if (top < 4 && (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(bldC, bldR, k, hq)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
-      if (choice == 255 || (top > 2 || infantry >= 3 && infantry >= units / 2) && price > choicePrice) { choice = k; choicePrice = price; }
+      aiPause();
+      uint16_t v = shopValue(k);
+      if (k == Bulwark && walls * 6 < units) v = 65535;
+      if (isFerry(k) && !ferries && stranded & 15) v = 65535;   // one at a time
+      if (v > best || (choice == 255 && !isFerry(k) && (top < 4 || yard))) { best = v; choice = k; }
     }
     if (choice == 255) continue;
     addUnit(selSide, choice, bldC, bldR);
-    if (choice < 3) infantry++;
+    infantry += choice < 3;
+    walls += choice == Bulwark;
+    ferries += isFerry(choice);
     aiPause();
   }
   endTurn();   // new units show from the next turn on: a draw list rebuild here would make a layer late
