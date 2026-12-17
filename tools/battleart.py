@@ -2,10 +2,10 @@
 # usage: python3 tools/battleart.py BATTLEUNITS_48x48.png OUT_DIR [ENEMY_48x48.png]   (needs Pillow)
 #        python3 tools/battleart.py --test                         runs its own check
 #
-# BATTLEUNITS_48x48.png: 16 rows (unit kinds, game order), one 48x48 side view facing right each.
+# BATTLEUNITS_48x48.png: 19 rows (unit kinds, game order), one 48x48 side view facing right each.
 # A unit stands on the cell's bottom row and has its own size inside the cell (soldiers about 32x32,
 # tanks about 48x36, big units, planes and ships up to 48x48). Planes sit higher in their cell.
-# Writes OUT_DIR/battleUnits_48x48.png, 16 columns x 20 rows, frame = block * 64 + side * 32 + left * 16 + kind: block 0
+# Writes OUT_DIR/battleUnits_48x48.png, 19 columns x 20 rows, frame = block * 76 + side * 38 + left * 19 + kind: block 0
 # under a dark gray checker (the shop's unit the player can not pay), blocks 1-4 the idle steps (the shop draws block 1):
 # player 1 as drawn, player 2 one shade darker, each facing right (left half of the scene) and
 # mirrored facing left (right half). With ENEMY_48x48.png (same layout, user 2026-12-01) player 2 comes from it as drawn,
@@ -25,7 +25,11 @@ from unitsheet import Darker, Kinds, snap
 S = 48
 G = lambda v: (v, v, v, 255)
 Ships = 14   # the first ship kind (FirstShip in Match.h)
-Dip = 5      # rows of the hull under water
+ShipEnd = 18 # one past the last ship: kind 18, the Bulwark, walks
+Dip = 5      # rows the Lander's cell carries under water
+ShipDip = 0  # the other hulls show whole, only the keel row is under water (user, 2026-12-16: the water was too high)
+ShipLift = 2 # and they sit this much higher, so the water stays clear of the cell's bottom
+Lander = 16  # a small blunt boat: no spray at the bow (user, 2026-12-16)
 Swell = (0, 0, 0, 1, 1, 1, 0, 0, 0, -1, -1, -1)
 
 def ring(c, color=(0, 0, 0, 255)):
@@ -47,7 +51,7 @@ Nod = (0, 1, 2, 1)     # heads lead the body; planes and helicopters float; gun 
 Tip = (0, 1, 0, -1)    # planes tip nose up and down
 K, D, L, W = G(0), G(85), G(170), G(255)
 
-# Per (army, kind) of the first 14 kinds; army 1 is the enemy's own picture.
+# Per (army, kind) of the kinds that walk or fly (not the ships 14-17); army 1 is the enemy's own picture.
 # foot: neck row, head from x, head to x, first leg row, from this x on the gun hangs over the legs
 # car: hull line (row at x 4, lowest row), wheels (x, y, radius), track (points along its bottom), barrel (from x, to row, tip x)
 # heli: the old rotor goes above this line (x, row), then rotors (hub x, hub y, length)
@@ -81,6 +85,7 @@ MOVES = {
     (1, 10): ('heli', ((0, 0), (8, 0), (9, 21), (19, 21), (20, 20), (27, 20), (28, 23), (47, 23)), ((24, 19, 19),)),
     (0, 11): ('plane', 0.07), (1, 11): ('plane', 0.07),
     (0, 12): ('plane', 0.045), (1, 12): ('plane', 0.045),
+    (0, 18): foot(23, 14, 27), (1, 18): foot(24, 16, 27, gun=28),   # the Bulwark, as the Mech until its own art is in
     (0, 13): ('heli', ((0, 15), (8, 15), (9, 20), (19, 20), (20, 16), (32, 16), (33, 20), (47, 20)),
               ((13, 13, 11), (34, 13, 12))),
     (1, 13): ('heli', ((0, 15), (5, 15), (6, 12), (15, 12), (16, 22), (30, 22), (31, 21), (36, 21), (37, 24), (47, 24)),
@@ -168,7 +173,7 @@ def move(c, how, f):   # step f of the loop for the picture c (no rings yet)
     if track: links(out, track, f)
     return out
 
-def water(c, art, f):
+def water(c, art, f, spray=True, dip=Dip):
     # The ship c (facing right, rings on) goes into the water: everything below a swelling line that follows the keel
     # is cut off, then dark water and foam. `art` is the same ship without rings, not rocked. The swell runs on with f.
     a = art.load()
@@ -178,13 +183,13 @@ def water(c, art, f):
     px = c.load()
     for x in range(max(0, x0 - 3), min(S, x1 + 3)):
         u = x + 3 * f   # the swell is 12 long: 4 steps make one wave
-        y = round(ya + (yb - ya) * (min(max(x, x0), x1 - 1) - pa) / (pb - pa)) - Dip + Swell[u % 12]
+        y = round(ya + (yb - ya) * (min(max(x, x0), x1 - 1) - pa) / (pb - pa)) - dip + Swell[u % 12]
         for yy in range(y, S): px[x, yy] = (0, 0, 0, 0)
         rows = {0: 255, 1: 255 if u % 5 < 3 else 85, 2: 85, 3: 85}   # row below the line: shade
         if u % 2: rows[-1] = 85
         if x0 - 2 < x < x1 + 1: rows[4], rows[5] = 85 if u % 2 else 170, 170
         bow = x - (x1 - 10)
-        if 0 <= bow < 10:   # spray at the bow
+        if spray and 0 <= bow < 10:   # spray at the bow
             for k in range(1, 1 + min(bow, 10 - bow)): rows[-k] = 255 if (x + k + f) % 3 else 170
         for dy, v in rows.items():
             if 0 <= y + dy < S: px[x, y + dy] = G(v)
@@ -201,12 +206,13 @@ def gameSheet(src, enemy=None):
             elif side:
                 c = c.copy()
                 c.putdata([(Darker[r],) * 3 + (a,) if a >= 128 else (0, 0, 0, 0) for r, g, b, a in c.getdata()])
+            if Ships <= kind < ShipEnd and kind != Lander: c = stack((c, -ShipLift))
             for f, out in enumerate(steps):
                 art = c
                 if c.getbbox():
-                    art = stack((c, Bob[f])) if kind >= Ships else move(c, MOVES[army, kind], f)
+                    art = stack((c, Bob[f])) if Ships <= kind < ShipEnd else move(c, MOVES[army, kind], f)
                 p = ring(ring(art), (255, 255, 255, 255))
-                if kind >= Ships and c.getbbox(): water(p, c, f)
+                if Ships <= kind < ShipEnd and c.getbbox(): water(p, c, f, kind != Lander, Dip if kind == Lander else ShipDip)
                 for left in range(2):
                     out.alpha_composite(p.transpose(Image.FLIP_LEFT_RIGHT) if left else p, (kind * S, (side * 2 + left) * S))
     # rows 0-3: step 0 with a dark gray checker on the unit's own pixels (the shop: a unit the player can not pay)
@@ -224,7 +230,7 @@ def main(src, outDir, enemy=None):
     src = snap(Image.open(src))
     enemy = enemy and snap(Image.open(enemy))
     for im in (src, enemy):
-        if im and im.size != (S, S * Kinds): sys.exit(f'{im.size}: a battle unit sheet must be 48x768 (16 kinds facing right)')
+        if im and im.size != (S, S * Kinds): sys.exit(f'{im.size}: a battle unit sheet must be 48x{S * Kinds} ({Kinds} kinds facing right)')
     os.makedirs(outDir, exist_ok=True)
     gameSheet(src, enemy).save(os.path.join(outDir, 'battleUnits_48x48.png'))
 
@@ -253,8 +259,8 @@ def test():
     for kind in (Ships - 1, Ships): ship.paste(G(170), (8, kind * S + 20, 40, kind * S + 46))   # a block as land unit and as ship
     full, _, wet = frames(ship)
     assert wet.getpixel(((Ships - 1) * S + 20, 46)) == (0, 0, 0, 255)          # land unit: its ring under it
-    assert wet.getpixel((Ships * S + 20, 46))[3] == 0                          # ship: cut off under the water
-    assert wet.getpixel((Ships * S + 20, 40)) == (255, 255, 255, 255)          # foam on the line
+    assert wet.getpixel((Ships * S + 20, 46)) == G(85)                         # ship: water over the hull
+    assert wet.getpixel((Ships * S + 20, 43)) == (255, 255, 255, 255)          # foam on the line
     assert wet.getpixel((Ships * S + 20, 30)) == G(170)
     assert full.height == S * 4 * (Steps + 1)
     step = lambda n: wet.crop((Ships * S, S * 4 * n, Ships * S + S, S * 4 * n + S))   # step n of the ship

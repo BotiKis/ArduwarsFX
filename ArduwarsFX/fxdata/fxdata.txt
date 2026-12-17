@@ -17,6 +17,10 @@ include "unitsA2.txt"     // the same 4 sheets for kinds 8-15 (a frame number fi
 include "unitsB2.txt"
 include "unitsA2Done.txt"
 include "unitsB2Done.txt"
+include "unitsA3.txt"      // the same 4 sheets for kinds 16-23
+include "unitsB3.txt"
+include "unitsA3Done.txt"
+include "unitsB3Done.txt"
 include "arrowTiles.txt" // tools/arrowart.py: the movement arrow's 14 tiles, see arrowTiles.h
 include "sandbags.txt"   // 24x8: 0 over the feet of a fortified unit, 1 a plane's shadow on the ground
 include "titleLayers.txt"  // tools/titlelayers.py: the start screen's layers, see titleLayers.h

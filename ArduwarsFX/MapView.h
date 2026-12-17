@@ -126,7 +126,7 @@ static __attribute__((noinline)) bool inside(uint8_t side, uint8_t i) {
   if (side) i += MaxUnits;   // player 2's bits follow player 1's
   return bitAt(match.cargo[0], i);
 }
-static bool capacity(uint8_t kind) { return kind == Assist || kind == Airlift; }
+static bool capacity(uint8_t kind) { return kind == Assist || kind == Airlift || kind == Lander; }
 // Planes fly (new in Arduwars FX): drawn this many pixels higher, their shadow (sandbags frame 1) on their tile.
 // Their health number and crate stay on the ground (32 bytes instead of 112, user 2026-11-30).
 constexpr uint8_t PlaneLift = 14;
@@ -281,7 +281,8 @@ static void prepareList() {
       addDrawItem(key, AWPic(uint8_t(AWPic::UnitA) + side + 2 * u.moved + (u.facing << 4) + (u.fortified ? PicFortified : 0) + ((u.kind() & 16) << 2) ),
                   (u.kind() & 15) | u.health << 4, x, y);
       if (drawCount == before) continue;
-      if (capacity(u.kind()) && cargoAt(side, c, r, 0) != 255) addDrawItem(key, AWPic::Mark, 3, x, y + 18);
+      if (capacity(u.kind()))   // a box per unit inside
+        for (uint8_t k = 0, at = 0; (k = cargoAt(side, c, r, k)) != 255; k++, at += 9) addDrawItem(key, AWPic::Mark, 3, x + at, y + 18);
       if (!(side | i) && match.goal[0] == GoalEscort) addDrawItem(key, AWPic::Mark, 2, x + 7, y - 11);   // a story mission: the escort's star over its head
       addFront(c + 1, r);
       addFront(c, r + 1);
@@ -375,11 +376,12 @@ static void prepareBlocks() {
   }
 }
 
-// The unit sheets unitsA, unitsB, unitsADone, unitsBDone (kinds 0-7), then unitsA2, unitsB2, unitsA2Done, unitsB2Done (kinds 8-15)
-// must follow each other in fxdata.txt. Halves, so a frame number fits in a byte.
+// The unit sheets unitsA, unitsB, unitsADone, unitsBDone (kinds 0-7), then the same 4 for kinds 8-15 (unitsA2...) and for
+// kinds 16-23 (unitsA3...) must follow each other in fxdata.txt. Groups of 8, so a frame number fits in a byte.
 constexpr uint24_t UnitSheetSize = unitsB - unitsA;
 static_assert(unitsADone - unitsB == UnitSheetSize && unitsBDone - unitsADone == UnitSheetSize && unitsA2 - unitsBDone == UnitSheetSize
-              && unitsB2Done - unitsA2 == 3 * UnitSheetSize, "unit sheets out of order in fxdata.txt");
+              && unitsB2Done - unitsA2 == 3 * UnitSheetSize && unitsA3 - unitsB2Done == UnitSheetSize
+              && unitsB3Done - unitsA3 == 3 * UnitSheetSize, "unit sheets out of order in fxdata.txt");
 
 static void drawFX(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image, uint8_t frame) {
   // graysprite pictures: 4 size bytes first, a frame per layer for each picture

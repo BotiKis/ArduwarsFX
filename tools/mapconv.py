@@ -174,6 +174,7 @@ def shipyardPlace(tsx, t):
 Goals = ['HQ', 'DAYS', 'TAKE', 'ESCORT', 'DESTROY']   # as Match.h
 GoalLetters = 21   # the goal line in a box (showBox in Turn.h: 5 pixels a letter, 16 of frame, 128 wide)
 NameLetters = 11
+HeadLetters = 17   # a category heading's letters, it is drawn from x = 42 (drawMenu in Title.h)
 
 def mapProps(tmx): return {p.get('name'): p.get('value') for p in ET.parse(tmx).getroot().findall('./properties/property')}
 
@@ -196,6 +197,25 @@ def mapLists(mapsDir, plain):
     for (first, count), mode in zip(lists, ('1 PLAYER', '2 PLAYER')):
         if not count: sys.exit(f'no map for {mode}')
     return lists
+
+def mapLines(mapsDir, plain):
+    # per list (1 PLAYER, 2 PLAYER): its maps by category, then name, with a heading line before each category. Returns
+    # ((place of the list's first line in the texts, [map index or 255 for a heading]) per list), and the texts of all lines.
+    # A map without a category goes last under OTHER. A second list with the same lines shares the first one's texts.
+    def font(t, what):
+        if len(t) > HeadLetters or any(not ' ' <= ch <= '_' or ch == "'" for ch in t): sys.exit(f'{what}: up to {HeadLetters} letters the game font holds, no apostrophe')
+        return t
+    cats = [font(mapProps(os.path.join(mapsDir, f)).get('category', '').strip().upper(), f + ' category') or 'OTHER' for f in plain]
+    texts, out, starts = [], [], {}
+    for first, count in mapLists(mapsDir, plain):
+        order = sorted(range(first, first + count), key=lambda i: (cats[i] == 'OTHER', cats[i], mapName(plain[i])))
+        rows, run, last = [], [], None
+        for i in order:
+            if cats[i] != last: last = cats[i]; rows.append(255); run.append(last)
+            rows.append(i); run.append(mapName(plain[i]))
+        if tuple(run) not in starts: starts[tuple(run)] = len(texts); texts += run
+        out.append((starts[tuple(run)], rows))
+    return out, texts
 
 def mapName(f):
     name = os.path.splitext(os.path.basename(f))[0].upper()
@@ -602,7 +622,7 @@ def startSetup(tmx, w, h, tiles, blds):
         kind = (int(obj.get('gid', 0)) - firstgid['units.tsx']) // 4
         c, r = int(float(obj.get('x')) // 24), int(float(obj.get('y')) // 24)
         owner = Owners.get(obj.get('type', obj.get('class', '')), 0)
-        if not owner or not 0 <= kind < 16: fail(f'unit {obj.get("id")} needs Class player1 or player2')
+        if not owner or not 0 <= kind < 19: fail(f'unit {obj.get("id")} needs Class player1 or player2')
         if not (0 <= c < w and 0 <= r < h) or (c, r) in taken: fail(f'unit {obj.get("id")} stands off the map or on another unit')
         taken.add((c, r))
         fp, dp = (obj.find(f"./properties/property[@name='{n}']") for n in ('facing', 'day'))
@@ -724,12 +744,13 @@ def main(mapsDir, fxDir):
     if not files: sys.exit(f'no maps in {mapsDir}')
     pool, index, routeFiles = [], {}, []
     plain = [f for f in files if not f.startswith('Story/')]
-    texts = [mapName(f) for f in plain]   # the map texts: the names in list order, then the goal lines. A text number is its place + 1
+    lines, texts = mapLines(mapsDir, plain)   # the lists' lines (headings and maps) and their texts: then the goal lines. A text number is its place + 1
     def textNumber(t): return 1 + sum(len(x) + 1 for x in texts[:t])
     waves = water(terrain)
     txt = ['// Maps for the FX chip. Made by tools/mapconv.py from the Tiled maps in Assets/MapData. Do not edit.',
-           '// mapList: count, then the address of each map record. mapLists: per list (1 PLAYER, 2 PLAYER) first map, count,',
-           '// the text number of its first name (low byte first, AWList in Title.h). The names and the goal lines are in mapText.txt.',
+           '// mapList: count, then the address of each map record. mapLists: per list (1 PLAYER, 2 PLAYER) its place in mapLines,',
+           '// its line count and the text number of its first line (low byte first, AWList in Title.h). mapLines: per line the map',
+           '// it picks, 255 for a category heading. The lines\' texts and the goal lines are in mapText.txt.',
            '// A map record: width, height, block columns, block rows, building count, then 4 addresses: the block table,',
            '// the route maps (mapNRoutes.bin, see tools/mapconv.py), mapNFirst and mapNBuildings. Then what loadMap copies',
            '// straight into RAM: the tall tiles (128 bytes, bit row * 32 + column: the tile has a top), AWMatch from money to',
@@ -793,8 +814,12 @@ def main(mapsDir, fxDir):
         open(os.path.join(fxDir, name + '.bin'), 'wb').write(data)
         txt.insert(headLines + k, f'{name} = raw_t "{name}.bin"')
     lists = mapLists(mapsDir, plain)
-    txt.append('mapLists = uint8_t ' + ', '.join(f'{first}, {count}, {textNumber(first) & 255}, {textNumber(first) >> 8}' for first, count in lists))
-    open(os.path.join(fxDir, 'mapText.txt'), 'w').write('// Made by tools/mapconv.py: the map names in list order, then the goal lines. Do not edit.\n'
+    at = 0
+    for run, rows in lines:   # per list: its place in mapLines, its line count, its first text
+        txt.append(('mapLists = ' if at == 0 else '') + f'uint8_t {at}, {len(rows)}, {textNumber(run) & 255}, {textNumber(run) >> 8}')
+        at += len(rows)
+    txt.append('mapLines = uint8_t ' + ', '.join(str(m) for _, rows in lines for m in rows))
+    open(os.path.join(fxDir, 'mapText.txt'), 'w').write('// Made by tools/mapconv.py: the lists\' lines (category headings and map names), then the goal lines. Do not edit.\n'
         + ''.join(('mapText = ' if i == 0 else '') + f"string '{t}'\n" for i, t in enumerate(texts)))
     txt.append(f'mapList = uint8_t {len(files)}')
     txt.append('uint24_t ' + ', '.join(f'map{i}' for i in range(len(files))))
@@ -813,6 +838,9 @@ def testGoals():
             open(os.path.join(d, name), 'w').write('<map width="4" height="4"><properties>' + ''.join(f'<property name="{k}" value="{v}"/>' for k, v in props.items()) + '</properties></map>')
         tmx('a.tmx', {}); tmx('b.tmx', {'twoPlayer': 'false'}); tmx('c.tmx', {'onePlayer': 'false'}); tmx('d.tmx', {'onePlayer': 'false', 'twoPlayer': 'false'})
         assert mapFiles(d) == ['b.tmx', 'a.tmx', 'c.tmx', 'd.tmx'] and mapLists(d, mapFiles(d)) == ((0, 2), (1, 2))
+        tmx('a.tmx', {'category': 'Zed'})   # a heading before each category, a map without one goes last under OTHER
+        assert mapLines(d, mapFiles(d)) == ([(0, [255, 1, 255, 0]), (4, [255, 1, 255, 2])], ['ZED', 'A', 'OTHER', 'B', 'ZED', 'A', 'OTHER', 'C'])
+        tmx('a.tmx', {})
         assert mapGoal(os.path.join(d, 'a.tmx')) == (bytes(3), None)
         tmx('a.tmx', {'goal': 'DAYS 9'})
         assert mapGoal(os.path.join(d, 'a.tmx')) == (bytes([1, 9, 0]), 'HOLD UNTIL DAY 9')

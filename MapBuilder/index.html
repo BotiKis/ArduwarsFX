@@ -276,9 +276,9 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
           <div class="owners" id="owners">
             <button type="button" data-o="0" title="Nobody owns it yet. Units cannot be neutral.">Neutral</button>
             <button type="button" data-o="1" title="Player 1, on the left edge">Player 1</button>
-            <button type="button" data-o="2" title="Player 2, on the right edge. The Enemy in 1 PLAYER maps">Player 2</button>
+            <button type="button" data-o="2" title="Player 2, on the right edge. The Enemy in VS AI maps">Player 2</button>
           </div>
-          <p class="note">Player 2 is the Enemy in 1 PLAYER maps.</p>
+          <p class="note">Player 2 is the Enemy in VS AI maps.</p>
         </div>
         <div class="group" id="insHQRow" hidden><span class="label">Picture</span>
           <div class="seg" id="hqSeg">
@@ -348,11 +348,11 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
       <label class="field"><span class="label">Columns</span><input id="mapW" type="number" min="4" max="32" title="Left to right, at most 32"></label>
       <label class="field"><span class="label">Rows</span><input id="mapH" type="number" min="4" max="32" title="Top to bottom, at most 32"></label>
     </div>
-    <label class="field"><span class="label">Category</span><input id="category" maxlength="20" spellcheck="false" placeholder="1 or 2 words" title="Your own word for this kind of map. The game ignores it"></label>
+    <label class="field"><span class="label">Category</span><input id="category" maxlength="17" spellcheck="false" placeholder="1 or 2 words" title="The heading of this map in the VS AI and VS PLAYER lists. Empty goes last, under OTHER"></label>
     <div class="group"><span class="label">Playable in</span>
       <div class="row2">
-        <label class="check"><input type="checkbox" id="onePlayer"> Singleplayer</label>
-        <label class="check"><input type="checkbox" id="twoPlayer"> Multiplayer</label>
+        <label class="check"><input type="checkbox" id="onePlayer"> VS AI</label>
+        <label class="check"><input type="checkbox" id="twoPlayer"> VS PLAYER</label>
       </div>
       <p class="note">With both off the game hides the map. Story maps ignore these ticks.</p>
     </div>
@@ -367,7 +367,7 @@ select { background: var(--raised); border: 1px solid var(--line); border-radius
       <label class="field" id="goalDaysRow"><span class="label">Hold until day</span><input id="goalDays" type="number" min="2" max="255"></label>
       <label class="field" id="goalWordsRow"><span class="label" id="goalWordsLabel">Words</span><input id="goalWords" spellcheck="false" style="text-transform: uppercase"></label>
       <div class="goalline" id="goalLine"></div>
-      <p class="note">Set the goal and the escort unit in the inspector: select the building (take), the tile (escort) or the unit, then tick the box. In 1 PLAYER and 2 PLAYER the goal is Player 1's.</p>
+      <p class="note">Set the goal and the escort unit in the inspector: select the building (take), the tile (escort) or the unit, then tick the box. In VS AI and VS PLAYER the goal is Player 1's.</p>
     </div>
     <div class="group"><span class="label">Start money</span>
       <div class="row2">
@@ -435,16 +435,16 @@ const BUILDINGS = [ // name, tile in buildings.png, hint
   ['HQ', 0, 'One per side. Take it to win'], ['CITY', 1, 'Pays money every day'], ['WORKSHOP', 2, 'Builds land units'], ['AIRPORT', 3, 'Builds aircraft'],
   ['SHIPYARD', 4, 'Builds ships. Goes on a coast'], ['LAB', 6, 'Lifts the fog when held'],
 ];
-const UNITS = 'SOLDIER MECH SPECOPS SCOUT ASSIST TANK BIGTANK ARTILLERY ROCKET MISSILES HELI FIGHTER BOMBER AIRLIFT CRUISER BATTLESHIP'.split(' ');   // the game's order (Match.h): 13 is the AIRLIFT, 14 and 15 are the ships
+const UNITS = 'SOLDIER MECH SPECOPS SCOUT ASSIST TANK BIGTANK ARTILLERY ROCKET MISSILES HELI FIGHTER BOMBER AIRLIFT CRUISER BATTLESHIP LANDER GUNBOAT BULWARK'.split(' ');   // the game's order (Match.h): 13 is the AIRLIFT, 14 and 15 are the ships
 const FACE_COL = [0, 2, 3, 1];   // facing 0 front-right, 1 front-left, 2 back-left, 3 back-right -> column of units.png (front-right, back-right, front-left, back-left)
 const bpic = (k, own, look) => k !== 'HQ' ? BUILDINGS.find(b => b[0] === k)[1] : look ? 415 + (own === 2) : own === 2 ? 5 : 0;   // building picture after the terrain: the HQ follows the owner and its picture (look 1: the bunker, slots 455, 456)
 const faceOf = u => Number.isInteger(u[6]) && u[6] >= 0 && u[6] <= 3 ? u[6] : -1;   // -1: it faces the enemy HQ
 const unitSrc = u => { const f = faceOf(u); return f < 0 ? [0, u[1] === 2] : [FACE_COL[f], false]; };   // [column, mirrored]
-const PRICE = [10, 30, 50, 40, 50, 60, 120, 60, 100, 150, 90, 150, 220, 80, 120, 200]; // hundreds (Rules.h unitPrice)
-const SHIP = new Set([14, 15]);
+const PRICE = [10, 30, 50, 40, 50, 60, 120, 60, 100, 150, 90, 150, 220, 80, 120, 200, 100, 90, 30]; // hundreds (Rules.h unitPrice)
+const SHIP = new Set([14, 15, 16, 17]);
 const OLD_UNIT = { CRUISER: 'AIRLIFT', BATTLESHIP: 'CRUISER', TRANSPORT: 'BATTLESHIP' };   // maps saved in a browser before the fix called kinds 13, 14, 15 Cruiser, Battleship, Transport
 const OWNER = ['', 'player1', 'player2'];
-const SIDE = ['neutral', 'Player 1', 'Player 2'];   // in 1 PLAYER maps player 2 is the Enemy
+const SIDE = ['neutral', 'Player 1', 'Player 2'];   // in VS AI maps player 2 is the Enemy
 const NAMES = { '.': 'Plains', g: 'Grass', t: 'Tree', f: 'Forest', '^': 'Hill', M: 'Mountain', '~': 'Water', '=': 'Road', b: 'Bridge' };
 for (const [ch, name] of TERRAIN) NAMES[ch] = name;
 const WET = ch => ch === '~' || ch === 'b';   // water: sea, lake, river, a bridge over it
@@ -1863,7 +1863,7 @@ function inspect() {
   if (u1 && u1[1] === 1 && !escOn) hint = 'To escort this unit, set the win condition to Escort.';
   else if (b1 && !goalOn) hint = 'For a goal here, set the win condition to Take or Escort.';
   else if (rOn) hint = 'A reinforcement arrives when its day starts. It never comes if its tile is taken then.';
-  if (hu) hint += ' Hold position: the AI stays here until it can attack or until that day, empty means no day. 1 PLAYER only.';
+  if (hu) hint += ' Hold position: the AI stays here until it can attack or until that day, empty means no day. VS AI only.';
   show('insHint', !!hint); $('insHint').textContent = hint;
   const help = document.querySelector('.tool.on')?.title || '';   // the tooltip of the tool in hand
   show('insHelp', !!help); $('insHelpText').textContent = help;

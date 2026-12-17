@@ -14,6 +14,7 @@ Start reading in [ArduwarsFX.ino](ArduwarsFX/ArduwarsFX.ino).
 | [run.sh](run.sh) | Builds the game and starts it in the Ardens emulator. |
 | [ArduinoIDE/](ArduinoIDE/README.md) | How to build with the Arduino IDE. |
 | [MapBuilder/](MapBuilder/README.md) | A web page to paint your own maps. |
+| [Manual/](Manual) | The player's manual (PDF). |
 
 ## How the game runs
 
@@ -39,6 +40,14 @@ Start reading in [ArduwarsFX.ino](ArduwarsFX/ArduwarsFX.ino).
 ```
 
 A story mission has no result screen. It goes back to the story map. If you give up, there is none too.
+After the story's last mission the end credits roll.
+
+**The map lists.** The menu lines VS AI and VS PLAYER each pick a map from their own list. A map says in its file
+where it shows (`onePlayer`, `twoPlayer`) and under which heading (`category`). [tools/mapconv.py](tools/mapconv.py) sorts
+each list by heading, then by name, and bakes the order and the names. A map without a heading goes last, under
+OTHER. [Title.h](ArduwarsFX/Title.h) draws a heading as white letters on a black strip. The current heading stays
+pinned in the top row while its maps scroll by, and the next heading comes up from below. The cursor skips headings.
+A scroll bar shows where the cursor is in the list.
 
 The game draws the screen 100 times a second. Between two drawings it reads the buttons and thinks.
 The thinking must be short, or the picture flickers. So the computer player thinks in small pieces.
@@ -87,16 +96,17 @@ a shadow on its tile. The fog is one bit per tile, for the player whose turn it 
 | File | Its job |
 |---|---|
 | [ArduwarsFX.ino](ArduwarsFX/ArduwarsFX.ino) | Switch on, the main loop, saving the won missions. |
-| [Match.h](ArduwarsFX/Match.h) | Everything about the running match. This is also the save game. |
-| [Turn.h](ArduwarsFX/Turn.h) | Letters and boxes, a player's turn, orders, buying, starting a match. |
+| [Match.h](ArduwarsFX/Match.h) | Everything about the running match. This is also the save game. It also holds the few busiest variables, kept in spare CPU registers. |
+| [Turn.h](ArduwarsFX/Turn.h) | Letters and boxes, a player's turn, orders, buying, starting a match, the hack on map 15. |
 | [Rules.h](ArduwarsFX/Rules.h) | Walking, fighting, seeing. Prices, strength and range of each unit. |
 | [MapView.h](ArduwarsFX/MapView.h) | The camera, the cursor and drawing the map. |
 | [Fog.h](ArduwarsFX/Fog.h) | The fog of war: which tiles you can not see. |
-| [AI.h](ArduwarsFX/AI.h) | The computer player. |
-| [Battle.h](ArduwarsFX/Battle.h) | The fight scene. |
-| [Story.h](ArduwarsFX/Story.h) | The story map and the talking scenes. |
-| [Title.h](ArduwarsFX/Title.h) | Start screen, menus, shop screen, result screen. |
+| [AI.h](ArduwarsFX/AI.h) | The computer player: it moves, fights, captures and buys. |
+| [Battle.h](ArduwarsFX/Battle.h) | The fight scene with its moving units. Hold A and it plays 3 times as fast. |
+| [Story.h](ArduwarsFX/Story.h) | The story map, the talking scenes and the end credits roll. |
+| [Title.h](ArduwarsFX/Title.h) | Start screen, menus and map lists, shop screen, credits card, result screen. |
 | [AWSounds.cpp](ArduwarsFX/AWSounds.cpp) | Music and beeps. |
+| [order.ld](ArduwarsFX/order.ld) | The order of the functions in program memory. [tools/order.py](tools/order.py) makes it. See trick 4. |
 | [ArduboyG.h](ArduwarsFX/ArduboyG.h), [SpritesU.hpp](ArduwarsFX/SpritesU.hpp) | Borrowed code by Peter Brown (tiberiusbrown): gray shades and picture drawing. |
 
 All `.h` files are pulled into `ArduwarsFX.ino`, so the compiler sees the game as one big file.
@@ -118,27 +128,31 @@ The game has no classes of its own. It keeps its data in simple groups, called s
 ## How we made it fit
 
 The Arduboy is tiny. It has 29,696 bytes for the program and 2,560 bytes of working memory (RAM).
-The game uses 29,388 and 2,293. Here are the 10 biggest tricks.
+The game uses 29,484 and 2,324. Here are the 10 biggest tricks.
 A number shows how many bytes a trick saved when we measured it.
 
-1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 6 MB.
+1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 9 MB.
    Moving only the music there saved 353 bytes.
 2. **Strict compiler settings.** The compiler turns code into machine steps. 24 settings in
-   [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 3,050 bytes.
+   [platform.local.txt](ArduinoIDE/platform.local.txt) tell it to make the program small. Saves 3,270 bytes.
    Only code that runs all the time is built to be fast. Building the code that lists what to draw
    on the map small instead saved about 680 bytes.
-3. **USB is switched off.** The game does not talk to your computer. Saves 2,774 bytes and 140 bytes of RAM.
+3. **USB is switched off.** The game does not talk to your computer. Saves 2,712 bytes and 138 bytes of RAM.
    To upload a new game, hold DOWN while you switch on.
-4. **Your computer does the homework.** The build paints each map in advance and finds the routes the
+4. **The functions sit in a clever order.** A call to a function less than 4 KB away takes 2 bytes of code.
+   A farther call takes 4. [tools/order.py](tools/order.py) finds an order that keeps functions that call each
+   other close, and writes it to [order.ld](ArduwarsFX/order.ld). `./run.sh order` makes it again. Saves 806 bytes.
+5. **Your computer does the homework.** The build paints each map in advance and finds the routes the
    computer player follows. The Arduboy only looks them up. Preparing the start of a map this way saved 250 bytes.
-5. **The screen's memory is scratch paper.** To find where a unit can walk, the game needs 954 bytes for a
+6. **The screen's memory is scratch paper.** To find where a unit can walk, the game needs 954 bytes for a
    moment. It borrows them from the screen between two drawings, then wipes them.
-6. **Tiny data.** A unit takes 4 bytes, a building 1 byte. The whole match takes 270 bytes.
-7. **Screens share memory.** The top bar, the menu, the fight and the story map never show together.
-   So they use the same bytes.
+7. **Tiny, shared memory.** A unit takes 4 bytes, a building 1 byte. The whole match takes 270 bytes.
+   The top bar, the menu, the fight and the story map never show together, so they use the same bytes.
 8. **Use things twice.** The shop is the menu screen with other words (saves 380 bytes). The health number
    on a unit is made of two boxes and a letter (saves 208 bytes).
 9. **Small numbers.** Short numbers need less code. The place of a text on screen fits in 1 byte
    (saves 234 bytes). The place of a text on the FX chip fits in 2 bytes, not 3 (saves 264 bytes).
-10. **One copy of shared code.** The compiler likes to paste a small helper into every spot that uses it.
-    We tell it to keep one copy. For four map helpers this saves about 400 bytes.
+10. **The busiest variables live in spare CPU registers.** The CPU has 3 spare bytes of registers that nothing
+    else uses. The game keeps its 8 busiest on/off switches and 2 busy numbers there. Reaching them takes 2 bytes
+    of code, a normal variable takes 4 to 8. Six functions also reach their block of data through one pointer.
+    Together this saves about 440 bytes.

@@ -45,7 +45,7 @@ fi
 "$PY" tools/mapconv.py $MAPS $GAME/fxdata
 # tools/unitsheet.py makes the game's unit sheets (4 facings, 8 idle steps) from the Aldren and the enemy sheet.
 "$PY" tools/unitsheet.py $ART/units/unitsAldren_24x24.png $ART/units/unitsEnemy_24x24.png $OUT/units
-for S in unitsA_24x24 unitsB_24x24 unitsA2_24x24 unitsB2_24x24; do
+for S in unitsA_24x24 unitsB_24x24 unitsA2_24x24 unitsB2_24x24 unitsA3_24x24 unitsB3_24x24; do
   "$PY" tools/graysprite.py $OUT/units/$S.png $GAME/fxdata/${S%_*}.txt >/dev/null
   "$PY" tools/graysprite.py --done $OUT/units/still/$S.png $GAME/fxdata/${S%_*}Done.txt >/dev/null   # done for the turn: still
 done

@@ -4,21 +4,21 @@
 
 // Unit kinds: see Match.h. Move distance per kind, from the old game.
 // Planes fly: 1 more than the old game, and the ground under them costs nothing (flood). The AIRLIFT stays at 8, the move window's limit.
-const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4,  6, 8, 5, 8,  5, 6 };
+const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4,  6, 8, 5, 8,  5, 6, 6, 6, 3 };
 
 // Terrain kinds (tools/mapconv.py): 0 Plains, 1 Forest, 2 Mountain, 3 Sea, 4 Shore, 5 Road, 6 Hill.
 // The move range adds 7: a shipyard, land for land units and water for ships.
 // Where each class of unit may go, one bit per terrain kind.
 // ponytail: other buildings are not checked. A ship may enter a building that stands on water.
 constexpr uint8_t Shipyard = 7;
-// Move classes: 0 foot, 1 wheels, 2 air, 3 ship.
-static __attribute__((noinline)) uint8_t moveClass(uint8_t kind) { return kind < 3 ? 0 : kind < FirstPlane ? 1 : kind < FirstShip ? 2 : 3; }
+// Move classes: 0 foot (and the BULWARK), 1 wheels, 2 air, 3 ship.
+static __attribute__((noinline)) uint8_t moveClass(uint8_t kind) { return kind < 3 || kind == Bulwark ? 0 : kind < FirstPlane ? 1 : kind < FirstShip ? 2 : 3; }
 const uint8_t classTerrain[4] PROGMEM = { 0b11100111, 0b11100011, 0b11111111, 0b10011000 };
 static uint8_t terrainBits(uint8_t kind) { return pgm_read_byte(classTerrain + moveClass(kind)); }
 
 // Price per kind in hundreds, and sight in tiles, from Arduwars 1.1.
-const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 100, 150,  90, 150, 220, 80,  120, 200 };
-const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 2, 2,  4, 5, 4, 3,  4, 5 };
+const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 100, 150,  90, 150, 220, 80,  120, 200, 100, 90, 30 };
+const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 2, 2,  4, 5, 4, 3,  4, 5, 2, 3, 2 };
 
 // Building i on the FX chip: its tile and kind.
 uint8_t bldC, bldR, bldKind;
@@ -59,24 +59,26 @@ const uint8_t unitStats[KindCount][3] PROGMEM = {
   {2,1,0}, {5,1,0}, {6,1,0},
   {5,1,1}, {2,1,1}, {7,1,2}, {11,1,3}, {6,3,1}, {9,4,1}, {8,4,0},
   {6,1,1}, {9,1,2}, {11,1,3}, {0,0,0},
-  {8,1,1}, {9,3,3},
+  {8,1,1}, {9,3,3}, {0,0,2}, {6,1,0}, {2,1,6},
 };
 static __attribute__((noinline)) uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
 static uint8_t unitReach(uint8_t kind) { return unitStat(kind, 1); }
 
 // Who can hit whom: per attacker 24 bits (room for 24 kinds), one per defender, kind 0 first. HITS adds a 4th byte,
 // the classes those bits reach, for the computer's buying (AI.h).
-// The AIRLIFT hits nothing and is hit like a Heli.
+// The AIRLIFT hits nothing and is hit like a Heli, the LANDER hits nothing and is hit like a Cruiser. The GUNBOAT hits ships only
+// and is hit like a Cruiser, the BULWARK hits like an ASSIST and is hit like a vehicle.
 constexpr uint32_t kindRange(uint8_t from, uint8_t end) { return (0xFFFFFFUL >> from) & ~(0xFFFFFFUL >> end); }
 constexpr uint8_t HitsLand = 1, HitsPlane = 2, HitsShip = 4, HitsSoldiers = 8;   // land: the vehicles from the ROCKET on
 #define HITS(m) { uint8_t((m) >> 16), uint8_t((m) >> 8), uint8_t(m), uint8_t(((m) & kindRange(8, FirstPlane) ? HitsLand : 0) \
   | ((m) & kindRange(FirstPlane, FirstShip) ? HitsPlane : 0) | ((m) & kindRange(FirstShip, KindCount) ? HitsShip : 0) \
   | ((m) & kindRange(0, 8) ? HitsSoldiers : 0)) }
 const uint8_t attackTable[KindCount][4] PROGMEM = {
-  HITS(0b111111111110011100000000UL), HITS(0b111111111110011100000000UL), HITS(0b111111111100001100000000UL),
-  HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b111111111100001100000000UL), HITS(0b000000000011111100000000UL), HITS(0b111111111100001100000000UL),
-  HITS(0b111111111111111100000000UL), HITS(0b000000000011110000000000UL), HITS(0b111111111111111100000000UL), HITS(0UL),
-  HITS(0b000000000011111100000000UL), HITS(0b111111111111111100000000UL),
+  HITS(0b111111111110011111100000UL), HITS(0b111111111110011111100000UL), HITS(0b111111111100001111100000UL),
+  HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b000000000011111111000000UL), HITS(0b111111111100001111100000UL),
+  HITS(0b111111111111111111100000UL), HITS(0b000000000011110000000000UL), HITS(0b111111111111111111100000UL), HITS(0UL),
+  HITS(0b000000000011111111000000UL), HITS(0b111111111111111111100000UL),
+  HITS(0UL), HITS(0b000000000000001111000000UL), HITS(0b111111111100001111100000UL),
 };
 
 constexpr uint8_t FullHealth = 10;
@@ -209,13 +211,17 @@ static void readWindow(uint24_t from, uint8_t *to, uint8_t mask) {
   }
 }
 
-// The selected unit may board own unit i: a foot unit into an empty carrier.
+// The selected unit may board own unit i: a foot unit into an empty ASSIST or AIRLIFT, a land unit into a
+// LANDER with room (it takes 2). A loaded ASSIST boards nothing.
 static bool canBoard(uint8_t i) {
   AWUnit &u = selected(), &o = unitOf(selSide, i);
   uint8_t k = o.kind(), uk = u.kind();
+  if (uk == Bulwark) uk = 3;   // it boards a LANDER like a vehicle, not an ASSIST
   if (!capacity(k) || i == selUnit || inside(selSide, i)) return false;
-  if (uk >= 3) return false;
-  return !loadOf(selSide, o.c, o.r);
+  uint8_t limit = k == Lander ? FirstPlane : 3;   // of the carriers only the ASSIST is under it
+  if (uk >= limit || (uk == Assist && loadOf(selSide, u.c, u.r))) return false;
+  uint8_t first = cargoAt(selSide, o.c, o.r, 0);
+  return first == 255 || (k == Lander && cargoAt(selSide, o.c, o.r, first + 1) == 255);
 }
 
 // Terrain, units and buildings of the window, as the selected unit's side knows them.

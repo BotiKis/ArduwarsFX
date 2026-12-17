@@ -44,13 +44,14 @@ constexpr uint8_t StoryMission = 64;  // titleScreens: StoryMission + mission in
 
 enum class AWOwner : uint8_t { Neutral, Player1, Player2 };
 
-// Unit kinds, game order: 0-2 infantry, 3-9 vehicles, 10-13 planes, 14-15 ships. AIRLIFT new in Arduwars FX.
-constexpr uint8_t FirstPlane = 10, FirstShip = 14, KindCount = 16;
-constexpr uint8_t Assist = 4, Airlift = 13;
+// Unit kinds, game order: 0-2 infantry, 3-9 vehicles, 10-13 planes, 14-17 ships, then the BULWARK. AIRLIFT, LANDER, GUNBOAT
+// and BULWARK new in Arduwars FX. The BULWARK walks like infantry but is not one (moveClass, canBoard, the workshop's shop).
+constexpr uint8_t FirstPlane = 10, FirstShip = 14, KindCount = 19;
+constexpr uint8_t Assist = 4, Airlift = 13, Lander = 16, Bulwark = 18;
 static_assert(KindCount <= 24, "the attack table has 24 bits, the draw list 5 kind bits");
 
 // 4 bytes per unit. A bitfield never crosses a byte here, see the comment in the old DataClasses.h.
-// Room for 24 kinds: a 17th and more go into unitMove, unitPrice, unitSight, unitStats and attackTable (Rules.h),
+// Room for 24 kinds: a 20th and more go into unitMove, unitPrice, unitSight, unitStats and attackTable (Rules.h),
 // the art tools (unit sheets in groups of 8), tools/mapconv.py and the Map Builder. Planes and ships move up then:
 // check the kind numbers in Airlift and in Battle.h's idle step.
 struct AWUnit {

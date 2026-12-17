@@ -3,8 +3,8 @@
 // The title, in two screens. B confirms, A goes back.
 // - Start screen: the picture in layers that glide with the D-pad, the logo and a white PRESS B.
 // - Menu screen: the battlefield one shade darker, the pinup slides in on the left, a heading top right,
-//   a list of slanted plates under it that scrolls, the chosen plate slides out. SINGLEPLAYER plays against the AI,
-//   MULTIPLAYER is the hot seat (both open the map list), SOUND switches the sound and keeps it, CREDITS lists the names, each name's card on the left.
+//   a list of slanted plates under it that scrolls, the chosen plate slides out. VS AI plays against the AI,
+//   VS PLAYER is the hot seat (both open the map list), SOUND switches the sound and keeps it, CREDITS lists the names, each name's card on the left.
 // Then the match (loop in ArduwarsFX.ino), then the result on the menu screen (VICTORY, DEFEAT or DRAW).
 
 constexpr uint8_t MenuX = 54;         // left edge of the plates, they run off the right edge
@@ -16,15 +16,26 @@ constexpr uint8_t PinupW = 56;        // Assets/Sprites/pinup_56x64.png
 
 // The list's state (`list`) shares its bytes with the top bar's letters, see Turn.h.
 
+// A line of the maps list that is a category heading (mapLines, tools/mapconv.py: 255), no map to pick.
+static __attribute__((noinline)) bool isHeading(int8_t line) { return list.heading == 1 && fxPeek(mapLines + list.at + line) == 255; }
+
+// A category heading in row `row` of the maps list: white letters on a black strip, no plate.
+static __attribute__((noinline)) void drawHeading(uint8_t row, AWText text) {
+  uint8_t y = MenuY + MenuStep * row;
+  SpritesU::fillRect(40, y + 3, 86, 8, 0);   // the scroll bar sits right of it
+  textWhite = true;
+  printAt(42, y + 5, text);
+}
+
 static void drawMenu() {
   AW_NEAR(list);
   uint8_t plane = arduboy.currentPlane();
   SpritesU::drawBasic(0, 0, WIDTH, HEIGHT, menuBack + 4, plane, SpritesU::MODE_OVERWRITEFX);   // no mask
   drawFX(48, 1, 80, 16, headings, list.heading);
   bool shop = list.heading >= HeadingShop;
-  uint8_t shopBase = shop ? shopFirst(list.heading - HeadingShop + 2) : 0;
+  uint8_t shopKind = list.heading - HeadingShop + 2;   // the shop's building kind, used for a shop only
   if (shop) {   // a shop (Turn.h): the chosen unit's battle picture, the money on a plate, the specs on a band
-    uint8_t side = match.side, k = shopBase + list.chosen;
+    uint8_t side = match.side, k = shopUnit(shopKind, list.chosen);
     drawFX(2, 2, 48, 48, battleUnits, side * (2 * KindCount) + k + (canPay(k) ? 4 * KindCount : 0));   // too dear: the checkered block before the pictures
     drawFX(0, 0, 56, 8, shopMoney, 0);
     drawFX(0, 48, 128, 16, shopBand, 0);   // runs on behind the plates
@@ -41,20 +52,28 @@ static void drawMenu() {
   } else drawFX(list.pinupX, 0, PinupW, 64, pinup, 0);   // behind the plates
   // A plate per line (Assets/Sprites/plates_80x16.png): dark with white letters, the chosen one white
   // with black letters, slid out to the left and 1 pixel up. A goes back, no list has a BACK line.
-  AWText next = list.first;
+  AWText next = list.first, head = 0;
+  uint8_t pin = list.heading == 1, lead = pin;   // the maps list: the top row is the category's heading, it stays while its maps scroll by
   for (uint8_t i = 0; i < list.count && i <= list.top + MenuRows; i++) {
     AWText text = next;
     next += textLength(text) + 1;
-    if (i < list.top) continue;
+    bool h = isHeading(i);
+    if (h && i <= list.top) head = text;
+    if (h && i == list.top) lead = 0;   // the list starts on a heading: it is the top row, its first map comes right under it
+    if (i <= list.top && (h || i < list.top)) continue;
+    uint8_t row = i - list.top + lead;
+    if (row > MenuRows) break;
+    if (h) { drawHeading(row, text); continue; }
     if (text == TX(LOCA_soundOn) && !arduboy.audio.enabled()) text = TX(LOCA_soundOff);
     bool chosen = i == list.chosen;
     uint8_t x = MenuX - (chosen ? list.slide : 0);
-    uint8_t y = MenuY + MenuStep * (i - list.top) - (chosen && list.slide > 2);
+    uint8_t y = MenuY + MenuStep * row - (chosen && list.slide > 2);
     drawFX(x, y, 80, 16, plates, chosen);
-    bool dear = shop && !canPay(shopBase + i);
+    bool dear = shop && !canPay(shopUnit(shopKind, i));
     textWhite = dear ? arduboy.currentPlane() : !chosen;   // a unit the player can not pay: light gray letters (lit in the bright layer only)
     printAt(x + 7 - 2 * shop, y + 5, text);   // a shop: 2 pixels more for 14 letters
   }
+  if (pin) { drawHeading(0, head); drawScrollBar(126, 17, 44, list.chosen, list.count - 1); }   // the maps list: where the cursor is
   textWhite = false;
 }
 
@@ -99,9 +118,11 @@ static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) 
   list.chosen = chosen;
   list.top = 0;
   list.slide = 0;
+  if (isHeading(chosen)) list.chosen++;   // the maps list starts with a heading
   while (true) {
     if (list.chosen < list.top) list.top = list.chosen;
-    if (list.chosen >= list.top + MenuRows) list.top = list.chosen - MenuRows + 1;
+    uint8_t rows = MenuRows - (heading == 1);   // the maps list keeps a row for its heading
+    if (list.chosen >= list.top + rows) list.top = list.chosen - rows + 1;
     drawMenu();
     if (!sendLayer()) continue;
     list.pinupX = list.pinupX * 3 / 4;   // slides in, slower at the end
@@ -109,6 +130,9 @@ static int8_t menu(uint8_t heading, AWText first, uint8_t count, int8_t chosen) 
     if (backed()) { return -1; }
     list.slide += (ChosenOut - list.slide + 1) >> 1;   // the chosen plate slides out, slower at the end
     int8_t next = stepChoice(list.chosen, list.count);
+    while (next != list.chosen && isHeading(next)) {   // the cursor skips headings, on in the way it went
+      next = arduboy.justPressed(UP_BUTTON) ? (next ? next - 1 : list.count - 1) : (next + 1 == list.count ? 0 : next + 1);
+    }
     if (next != list.chosen) { list.chosen = next; list.slide = 0; }
   }
 }
@@ -236,14 +260,15 @@ static uint8_t titleScreens(bool toStory) {
         if (m) playScene(missionText(m, MisBefore));   // mission 1's plays after the intro
         return StoryMission + m;
       }
-      // each list shows its own run of maps (mapLists, tools/mapconv.py): the first map, the count, the first name
-      struct { uint8_t first, count; AWText names; } maps;
+      // each list shows its own lines (mapLists, tools/mapconv.py): its place in mapLines, the line count, the first text
+      struct { uint8_t at, count; AWText names; } maps;
       FX::seekData(mapLists + line * 4 - 4);
       fxReadBytes((uint8_t *)&maps, sizeof(maps));
       FX::readEnd();
+      list.at = maps.at;
       int8_t map = menu(1, maps.names, maps.count, 0);   // the maps, A goes back
       if (map < 0) continue;
-      return maps.first + map + (line == 1 ? VsAI : 0);
+      return fxPeek(mapLines + maps.at + map) + (line == 1 ? VsAI : 0);
     }
   }
 }

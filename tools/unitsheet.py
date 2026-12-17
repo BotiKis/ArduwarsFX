@@ -3,11 +3,11 @@
 #        python3 tools/unitsheet.py --stills SHEET_24x24.png OUT.png       the Map Builder's units.png and unitsEnemy.png
 #        python3 tools/unitsheet.py --test                                runs its own check
 #
-# Each sheet: 16 rows (unit kinds, game order), 16 columns of 24x24: front-right steps 0-7, back-right steps 0-7.
+# Each sheet: 19 rows (unit kinds, game order), 16 columns of 24x24: front-right steps 0-7, back-right steps 0-7.
 # The left facings are their mirrors. Player 1 is the Aldren sheet, player 2 the enemy sheet.
 # Writes into OUT_DIR, frames left to right, top to bottom, frame = kind * 32 + facing * 8 + step:
-# - unitsA_24x24.png, unitsB_24x24.png: 8 idle steps, kinds 0-7. unitsA2, unitsB2: kinds 8-15
-#   (halves, so a frame number fits in a byte: frame = (kind & 7) * 32 + facing * 8 + step).
+# - unitsA_24x24.png, unitsB_24x24.png: 8 idle steps, kinds 0-7. unitsA2, unitsB2: kinds 8-15. unitsA3, unitsB3: kinds 16-23
+#   (groups of 8, so a frame number fits in a byte: frame = (kind & 7) * 32 + facing * 8 + step).
 # - still/...: the same with step 0 in all 8 steps, for the units that are done.
 # Facing order is the game's step order (pathDir): front-right (+column), front-left (+row),
 # back-left (-column), back-right (-row).
@@ -15,7 +15,7 @@
 import os, sys
 from PIL import Image, ImageOps
 
-S, Kinds, Steps = 24, 16, 8
+S, Kinds, Steps = 24, 19, 8
 Darker = {0: 0, 85: 0, 170: 85, 255: 170}   # one shade darker (tools/battleart.py uses it)
 
 def snap(im):   # 4 grays, clear or opaque (the sheets' few dark navy pixels become black)
@@ -25,7 +25,7 @@ def snap(im):   # 4 grays, clear or opaque (the sheets' few dark navy pixels bec
 
 def load(path):
     im = snap(Image.open(path))
-    if im.size != (S * Steps * 2, S * Kinds): sys.exit(f'{path} {im.size}: a unit sheet must be 384x384 (2 facings x 8 steps, 16 kinds)')
+    if im.size != (S * Steps * 2, S * Kinds): sys.exit(f'{path} {im.size}: a unit sheet must be 384x{S * Kinds} (2 facings x 8 steps, {Kinds} kinds)')
     return im
 
 def cell(src, kind, f, step):   # facing f's step, the left facings mirrored
@@ -52,9 +52,9 @@ def main(aldren, enemy, outDir):
     for name, path in (('unitsA', aldren), ('unitsB', enemy)):
         src = load(path)
         for sub, idle in (('', True), ('still', False)):
-            sheet, h = gameSheet(src, idle), S * Kinds // 2
-            sheet.crop((0, 0, sheet.width, h)).save(os.path.join(outDir, sub, name + '_24x24.png'))
-            sheet.crop((0, h, sheet.width, h * 2)).save(os.path.join(outDir, sub, name + '2_24x24.png'))
+            sheet, h = gameSheet(src, idle), S * 8
+            for g, tag in enumerate(('', '2', '3')):   # rows past the last kind come out see-through
+                sheet.crop((0, g * h, sheet.width, (g + 1) * h)).save(os.path.join(outDir, sub, name + tag + '_24x24.png'))
 
 def test():
     src = Image.new('RGBA', (S * Steps * 2, S * Kinds), (0, 0, 0, 0))

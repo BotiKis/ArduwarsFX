@@ -4,15 +4,14 @@
 
 **Arduwars FX** is a turn-based strategy game for the [Arduboy FX and FX Mini](https://arduboy.com/), and the sequel to [Arduwars](https://github.com/BotiKis/Arduwars). Raise an army, hold the cities and take the enemy headquarters. Play the story, fight the computer, or share one Arduboy with a friend.
 
-<!-- RELEASE: download link -->
-**Download:** comes with the release.
+**Download:** [Arduwars FX 1.0](https://github.com/BotiKis/ArduwarsFX/releases) for the Arduboy FX and the Arduboy FX Mini. How to install it: [Put it on your Arduboy](#put-it-on-your-arduboy).
 
 <p align="center"><img src="Assets/ReadmeAssets/report-1.png" width="672" alt="Report 01, the war, 40 years ago: A great war burns the continent. It ends with a treaty between four countries. It buys 40 years of peace."></p>
 
 ## Features
 
-* A story campaign on a world map, with characters, scenes and different mission goals
-* Single player against the computer, or two players on one Arduboy
+* A story campaign of 15 missions on a world map, with characters, scenes and different goals
+* Play against the computer (VS AI) or against a friend on one Arduboy (VS PLAYER), on 20 maps in four categories
 * 16 units on land, in the air and at sea
 * Isometric maps with hills, mountains, rivers and fog of war
 * Four shades of gray on a black and white screen, with music
@@ -31,15 +30,17 @@
 
 * **Changed your mind about a unit?** Press B on its own tile, then choose RETURN.
 * **Attacking:** the D-pad picks the target, B fires, A goes back.
+* **Map list:** VS AI and VS PLAYER each open a map list. The maps come in categories. The heading of the current category stays at the top while its maps scroll by, and a scroll bar on the right shows where you are. UP and DOWN skip the headings.
 * **Story map:** the D-pad scrolls (faster with A held), B opens the mission box.
 * **Story scenes:** B shows the next box, A skips the scene.
+* **Credits:** UP and DOWN scroll the card, A goes back.
 * **Start the story over:** hold LEFT and A on the title screen for 10 seconds.
 
 <p align="center"><img src="Assets/ReadmeAssets/report-3.png" width="672" alt="Report 03, Kavosk, last winter: Chancellor Vree orders new tanks. Kavosk asks why. Her answer: the numbers are very clear."></p>
 
 ## How a turn works
 
-<p align="center"><img src="Assets/ReadmeAssets/move.gif" width="512" alt="A tank is selected, its move range lights up, an arrow shows the way and the tank drives there"></p>
+<p align="center"><img src="Assets/ReadmeAssets/move.gif" width="528" alt="A tank is selected, its move range lights up, an arrow shows the way and the tank drives there"></p>
 
 1. Select one of your units with B. The tiles it can reach light up.
 2. Move the cursor. An arrow shows the way. Press B to move.
@@ -51,7 +52,7 @@
    * **MOVE** or **SKIP TURN** to end the unit's turn.
 4. When you are done, press B on an empty tile and choose **END TURN**.
 
-<p align="center"><img src="Assets/ReadmeAssets/battle.gif" width="512" alt="The battle scene: both sides fire at each other and lose health"></p>
+<p align="center"><img src="Assets/ReadmeAssets/battle.gif" width="528" alt="The battle scene: both sides fire at each other and lose health"></p>
 
 * **Fights:** a hurt unit hits weaker. Cover from hills, forests, mountains and buildings helps. Close range units strike back.
 * **Money:** every city you own pays you at the start of your turn. Spend it at your workshop, airport or shipyard.
@@ -64,8 +65,7 @@
 
 Take the enemy headquarters, or destroy every enemy unit. Story missions and your own maps can add a goal for player 1: hold out for some days, capture one building, or bring someone safely to a place.
 
-<!-- MANUAL: link. "The [manual](Manual/...) explains every rule." -->
-The manual explains every rule.
+The [manual](Manual/ArduwarsFX-Manual.pdf) explains every rule.
 
 <p align="center"><img src="Assets/ReadmeAssets/report-5.png" width="672" alt="Report 05, Aldren, last week: Commander Mira counts her army: a few tanks, some good sailors and one loud radio operator. That will do."></p>
 
@@ -106,12 +106,14 @@ Artillery, Rocket, Missiles and Battleship can not move and attack in the same t
 
 ## Put it on your Arduboy
 
-Arduwars FX runs on the **Arduboy FX** and the **Arduboy FX Mini**. Each needs its own file.
+Arduwars FX runs on the **Arduboy FX** and the **Arduboy FX Mini**. Each needs its own file. The FX Mini file also runs on the FX-C.
 
-<!-- RELEASE: files and how to install them -->
-**Files:** come with the release.
+1. Download the file for your device from the [releases page](https://github.com/BotiKis/ArduwarsFX/releases): `ArduwarsFX-1.0-FX.arduboy` for the FX, `ArduwarsFX-1.0-FXMini.arduboy` for the FX Mini.
+2. Open the [Arduboy Web Flasher](https://bateske.github.io/ArduboyWebFlasher/) in Chrome or Edge.
+3. Plug in the Arduboy with a USB data cable and turn it on. Stay in the menu.
+4. Choose FILE SELECT and pick the file. Press UPLOAD and pick the Arduboy.
 
-The game leaves out USB support to make room. So before a new upload: switch the Arduboy off, hold **DOWN** and switch it on.
+A new upload clears your save. The game leaves out USB support to make room. So before another upload: switch the Arduboy off, hold **DOWN** and switch it on.
 
 ## Build it yourself
 
@@ -126,6 +128,7 @@ The game leaves out USB support to make room. So before a new upload: switch the
 * **Pharap** and **bitb4nger**: code of the first Arduwars, which this game grew from
 * **Peter Brown (tiberiusbrown)**: the ArduboyG grayscale library, SpritesU and the Ardens emulator
 * **MrBlinky**: the Arduboy FX libraries and tools
+* Big thanks to **Advance Wars By Web**, **Bateske** and the **Arduboy team**
 
 ### Mapmakers
 
@@ -136,17 +139,38 @@ These maps are rebuilt from [Advance Wars By Web](https://awbw.amarriner.com/) w
 | AIR BLOCK | [Airplane Blockades](https://awbw.amarriner.com/prevmaps.php?maps_id=50278) | tst5383 |
 | ALEA EST | [Alea Iacta Est](https://awbw.amarriner.com/prevmaps.php?maps_id=61764) | Bamboozle |
 | CAUSTIC | [Caustic Finale](https://awbw.amarriner.com/prevmaps.php?maps_id=36927) | Hellraider |
+| CONTACT | [Contact](https://awbw.amarriner.com/prevmaps.php?maps_id=37675) | SmackCakes2 |
 | MIND TRAP | [Mind Trap](https://awbw.amarriner.com/prevmaps.php?maps_id=10419) | SmackCakes |
 | NATURE | [Force of Nature](https://awbw.amarriner.com/prevmaps.php?maps_id=58876) | mori8 |
 | NORMANDIE | [1vs1 Normandie](https://awbw.amarriner.com/prevmaps.php?maps_id=67073) | wyj_0081 |
 
-<!-- RELEASE: third-party credits -->
-**Third-party credits:** come with the release.
+### Generative AI
+
+Arduwars FX uses generative AI. This is where.
+
+* **Unit art:** the units on the map and in the battle scene. Tools: Nano Banana (Google's Gemini image model), Sprite Fusion and Retro Diffusion.
+* **Character art:** the story portraits, the end picture and the color pictures in this readme and in the manual, the cover included. Tool: Nano Banana.
+* **Sprites and other pictures:** most other sprites (flags, badge, sandbags, some buildings, map decoration) come from Sprite Fusion and Retro Diffusion. The world map, the battle backgrounds and the art of the start screen come from Nano Banana.
+* **Videos:** the teaser and the trailer. Nano Banana made the key pictures and Gemini Omni Flash made the clips from them. One tall shot of the trailer was extended with an outpaint tool on Hugging Face.
+* **Code:** written with Claude, an AI assistant from Anthropic, in Claude Code. Commits made this way carry a Co-Authored-By line.
+* **Music:** all of it, composed with Claude as note lists. The game's own sound code plays them.
+* **Texts (story, manual, readme):** written by Boti Kis, polished with Claude.
+
+Boti drew the terrain tile base and some sprites by hand, for example the Lab, the Workshop, the shipyard and the mountains. Many of the AI pictures were edited and finished by hand and by script.
+
+### Third-party credits
+
+* **ArduboyG** and **SpritesU** by Peter Brown, MIT license. The license text is in `ArduwarsFX/ArduboyG-LICENSE.txt`.
+* **Arduboy2** (Chris J. Martinez, Kevin Bates, Josh Goebel, Scott Allen, Ross O. Shoger) and **ArduboyFX** (MrBlinky) come with MrBlinky's Arduboy board package. They are not part of this repository.
+* `tools/fxdata-build.py` is MrBlinky's Arduboy-Python-Utilities, version 1.15, CC0.
+* The muzzle flash and impact effects of the battle scene are ported from the open pixel art effects library of [Sprite Fusion](https://www.spritefusion.com/) (MIT, by Hugo Duprez).
+* The Arduboy logo on the header picture is the official Arduboy logo. The donate button shows the PayPal logo.
 
 ## License
 
-<!-- RELEASE: license -->
-Comes with the release.
+The code is under the [BSD 3-Clause License](LICENSE). The maps in the Mapmakers table are rebuilt from other creators' maps. The license does not cover them: ask their creators.
+
+The Arduwars art is for Arduwars FX maps and fan projects. Do not offer it as an asset pack of its own. Do not use it to train AI models.
 
 ## Do you like Arduwars FX?
 
@@ -157,15 +181,6 @@ Anyhow I would appreciate any little donation if you think this game was worth p
 
 ## Gameplay & Screenshots
 
-<p align="center"><img src="Assets/ReadmeAssets/title.gif" width="512" alt="The moving title screen of Arduwars FX"></p>
+<p align="center"><img src="Assets/ReadmeAssets/title.gif" width="528" alt="The moving title screen of Arduwars FX"></p>
 
-<table>
-<tr>
-<td><img src="Assets/ReadmeAssets/screen-scene.png" width="384" alt="A story scene"></td>
-<td><img src="Assets/ReadmeAssets/screen-continent.png" width="384" alt="The story's world map"></td>
-</tr>
-<tr>
-<td><img src="Assets/ReadmeAssets/screen-map.png" width="384" alt="A battle map"></td>
-<td><img src="Assets/ReadmeAssets/screen-shop.png" width="384" alt="The workshop"></td>
-</tr>
-</table>
+<p align="center"><img src="Assets/ReadmeAssets/screens.png" width="830" alt="Eight game screens: 1 the menu, 2 the map list with categories, 3 a story scene, 4 the story map, 5 a battle map, 6 the orders of a unit, 7 the workshop, 8 the battle scene"></p>

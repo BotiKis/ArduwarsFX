@@ -32,13 +32,31 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Exception: the rebuilt maps
 
-The license above does not cover the maps AIR BLOCK, ALEA EST, CAUSTIC, MIND
-TRAP, NATURE and NORMANDIE. They are rebuilt from maps by other creators on
-Advance Wars By Web and are used with their creators' permission. See
-"Mapmakers" in readme.md for the original maps and their creators.
+The license above does not cover the maps AIR BLOCK, ALEA EST, CAUSTIC,
+CONTACT, MIND TRAP, NATURE and NORMANDIE. They are rebuilt from maps by other
+creators on Advance Wars By Web and are used with their creators' permission.
+See "Mapmakers" in readme.md for the original maps and their creators.
 
-This exception covers the map files Assets/MapData/air block.tmx, alea est.tmx,
-caustic.tmx, mind trap.tmx, nature.tmx and normandie.tmx, and every copy of
-these map layouts, for example in the FX chip data, the download files, the Map
-Builder examples and pictures. No right to copy, change or share these maps
-comes with this project. To use one of them elsewhere, ask its creator.
+This exception covers the map files Assets/MapData/air block.tmx, alea
+est.tmx, caustic.tmx, contact.tmx, mind trap.tmx, nature.tmx and
+normandie.tmx, and every copy of these map layouts, for example in the FX chip
+data, the download files, the Map Builder examples and pictures. No right to
+copy, change or share these maps comes with this project. To use one of them
+elsewhere, ask its creator.
+
+--------------------------------------------------------------------------------
+
+Third-party parts
+
+These parts come from others and keep their own licenses:
+
+* ArduwarsFX/ArduboyG.h and ArduwarsFX/SpritesU.hpp: ArduboyG and SpritesU by
+  Peter Brown, MIT license. The license text is in
+  ArduwarsFX/ArduboyG-LICENSE.txt.
+* tools/fxdata-build.py: Arduboy-Python-Utilities by MrBlinky, version 1.15,
+  CC0.
+* The muzzle flash and impact effects in the battle scene pictures: ported from
+  the open pixel art effects library of Sprite Fusion, MIT license, by Hugo
+  Duprez.
+
+"Credits" in readme.md names everyone else who helped.

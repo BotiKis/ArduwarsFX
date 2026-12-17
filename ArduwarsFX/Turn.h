@@ -291,6 +291,7 @@ constexpr uint8_t BarLetters = 25;
 struct AWList {
   AWText first;
   uint8_t count, heading;   // heading: 0 MENU, 1 MAPS, 2 CREDITS
+  uint8_t at;               // the maps list: its place in mapLines
   int8_t chosen, top;       // chosen line, first line on screen
   int8_t pinupX;            // the menu screen's pinup slides in
   int8_t slide;             // how far the chosen plate is out
@@ -392,7 +393,7 @@ static void upkeep() {
     AWUnit &on = unitOf(side, u);
     uint8_t kind = on.kind();
     uint8_t port = kind < FirstShip ? 3 : 4;   // planes heal at airports, ships at shipyards
-    if (kind < FirstPlane ? bldKind != 3 && bldKind != 4 : bldKind == port) heal(on, 2);
+    if (kind < FirstPlane || kind == Bulwark ? bldKind != 3 && bldKind != 4 : bldKind == port) heal(on, 2);
   }
   for (uint8_t a = 0; a < match.unitCount[side]; a++) {
     AWUnit &as = unitOf(side, a);
@@ -572,7 +573,7 @@ static void walkPath() {
   walking = false;
   u.fortified = 0;   // walking leaves the sandbags behind
   setHigh(u);
-  moveCargo(startC, startR);
+  if (!unloading) moveCargo(startC, startR);   // out of a carrier: the other unit inside stays
   centerOnUnit(u);
   refreshMap();
 }
@@ -719,7 +720,7 @@ static void capture(uint8_t b) {
 }
 
 // UNLOAD: the next unit inside the carrier on (c, r) gets out, a move of one tile (unloading, see floodRange).
-// B on the carrier puts it back in. Returns false when nobody is left inside.
+// The one after it follows at once. B on the carrier or A puts a unit back in and ends it. Returns false when nobody is left inside.
 static bool unloadFrom(uint8_t c, uint8_t r) {
   uint8_t k = cargoAt(selSide, c, r, 0);
   if (k == 255) return false;
@@ -767,7 +768,7 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
       }
     }
     if (canCancel) shown |= 1 << OReturn;   // takes the move back
-    int8_t o = showBox(TX(LOCA_orders), orders, shown);
+    int8_t o = boarding && unloading ? OLoad : showBox(TX(LOCA_orders), orders, shown);   // back inside: no box
     if (o < 0) {   // A: RETURN
       if (!canCancel) continue;
       o = OReturn;
@@ -803,8 +804,10 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
     if (boarding) setBit(match.cargo[selSide], selUnit);
     break;
   }
+  bool again = unloading && !boarding;   // a unit got out: the next one inside a LANDER may follow
   unloading = false;
   dropSelection();
+  if (again && unloadFrom(startC, startR)) { centerOnUnit(selected()); updateMapView(); return; }
   refreshMap();   // done look, sandbags, a returned or boarded unit
 }
 
@@ -812,10 +815,12 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
 // the units it sells its list (each name carries its price in loca.txt), the chosen unit's battle picture, its specs and the money
 // on the left (drawMenu). B asks BUY? and buys (the unit waits until the next turn), A closes. 380 bytes less than its own box (user, 2026-12-01).
 // Per shop (workshop, airport, shipyard): its first unit kind (and the end), its list of names.
-const uint8_t shopFirstOf[4] PROGMEM = { 0, FirstPlane, FirstShip, KindCount };
+// The workshop also sells the BULWARK (kind 18, after its 10 units in the list), the shipyard ends before it.
+const uint8_t shopFirstOf[4] PROGMEM = { 0, FirstPlane, FirstShip, Bulwark };
 const AWText shopNames[3] PROGMEM = { TX(LOCA_unitNames), TX(LOCA_planeNames), TX(LOCA_shipNames) };
 static uint8_t shopFirst(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 2); }
-static uint8_t shopCount(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 1) - shopFirst(kind); }
+static uint8_t shopCount(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 1) - shopFirst(kind) + (kind == 2); }
+static uint8_t shopUnit(uint8_t kind, uint8_t i) { uint8_t k = shopFirst(kind) + i; return kind == 2 && k == FirstPlane ? Bulwark : k; }
 constexpr uint8_t HeadingShop = 6;   // headings_80x16.png: MENU, MAPS, CREDITS, VICTORY, DEFEAT, DRAW, then the 3 shops
 
 // A bought unit of kind k on tile (c, r): it waits until the next turn.
@@ -841,7 +846,7 @@ static void shop(uint8_t kind) {
   uint8_t side = match.side;
   int8_t chosen = 0;
   while ((chosen = menu(HeadingShop + kind - 2, pgm_read_word(&shopNames[kind - 2]), shopCount(kind), chosen)) >= 0) {
-    uint8_t k = shopFirst(kind) + chosen;
+    uint8_t k = shopUnit(kind, chosen);
     if (!canPay(k)) continue;   // too dear, or a full army
     if (showBox(TX(LOCA_buyAsk), noYes + 1, 3) != 0) continue;   // BUY? YES, NO: YES is the default (user, 2026-12-01)
     addUnit(side, k, cursorC, cursorR);
@@ -906,6 +911,7 @@ static void updateTurn() {
     buildPath(cursorC, cursorR);
     prepareCursor();   // the cursor stays on the arrow's end (user, 2026-11-30)
   }
+  if (unloading && backed()) { unitMenu(false); return; }   // A: the unit stays inside
   if (!arduboy.justPressed(B_BUTTON)) return;
   if (turn == AWTurn::Selected) {
     if (!cursorOn || !canStop(cursorC, cursorR)) return;
