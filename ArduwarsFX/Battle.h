@@ -83,7 +83,7 @@ static void header(uint8_t h, const AWFighter &f) {
   for (uint8_t k = 0; k < f.shields; k++) shield(h ? tx - 6 - k * 5 : tx + digits + 2 + k * 5, h);
   // Against the AI: YOU and ENEMY, like the turn box. Multiplayer: PLAYER 1, PLAYER 2.
   AWText label = f.side == match.aiSide ? TX(LOCA_enemy) : match.aiSide != NoAI ? TX(LOCA_you) : TX(LOCA_player1) + f.side * (LOCA_player2 - LOCA_player1);
-  uint8_t w = textLength(label) * 5 + 3, x0 = h ? WIDTH - w : 0;
+  uint8_t w = textWidth(label, 3), x0 = h ? WIDTH - w : 0;
   uint8_t *page = arduboy.getBuffer() + 7 * WIDTH;   // the bottom page, rows 56 to 63: a black checker, the rest shows through
   for (uint8_t x = x0; x < x0 + w; x++) page[x] &= x & 1 ? 0x55 : 0xAA;   // every other pixel of the page goes black
   printAt(x0 + 2, 58, label);
@@ -175,12 +175,7 @@ static void battle(uint8_t left0, uint8_t left1) {
   if (left0 < arena.fighters[0].health) battleShot(1, left0);
   do {   // A or B goes back to the map, PRESS B blinks
     drawBattle();
-    if (pictureCount & 32) {
-      SpritesU::fillRect_i8(45, 57, 38, 6, 0);
-      textWhite = true;
-      printAt(47, 58, TX(LOCA_pressB));
-      textWhite = false;
-    }
+    pressB(58);
   } while (!sendLayer() || !(confirmed() || backed()));
   wipe(false);
   scene = AWScene::Map;

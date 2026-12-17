@@ -33,10 +33,11 @@ static void aiLook() {
 
 // Closeness of tile (c, r) to building b for a unit of `kind`, from the route maps. Move classes: foot, wheels, air, ship.
 // Closeness on the goal itself, 127 - route length elsewhere, 0 no way.
-static __attribute__((noinline)) uint8_t routeAt(uint8_t kind, uint8_t b, uint8_t c, uint8_t r) {
-  uint8_t moveClass = kind < 3 ? 0 : kind < FirstPlane ? 1 : kind < FirstShip ? 2 : 3;
-  uint8_t idx = moveClass * buildingCount + b, lo = mapW * mapH, hi = (mapW * mapH) >> 8;   // idx * (mapW * mapH) without a 24-bit multiply
-  return gridByte(mapRoutes + (uint24_t(uint16_t(hi * idx)) << 8) + uint16_t(lo * idx), c, r);
+static __attribute__((noinline)) uint8_t routeAt(uint8_t c, uint8_t r, uint8_t kind, uint8_t b) {
+  uint8_t idx = moveClass(kind) * buildingCount + b;
+  uint16_t tiles = mapW * mapH, low = uint8_t(tiles) * idx;   // idx * tiles without a 24-bit multiply
+  uint16_t high = uint8_t(tiles >> 8) * idx + (low >> 8);
+  return gridByte(c, r, mapRoutes + ((uint24_t(high) << 8) | uint8_t(low)));
 }
 
 // A story mission with an escort: the escorted unit is player 1's first.
@@ -88,7 +89,7 @@ static __attribute__((noinline)) void aiGoal() {
       if (u.kind() < 3 && on != 255 && on != selUnit) continue;   // another unit of its own is already taking it
     }
     if (b != 255) {
-      closeness = routeAt(u.kind(), b, u.c, u.r);
+      closeness = routeAt(u.c, u.r, u.kind(), b);
       if (i >= enemies && bldKind == 2 && closeness) closeness += 12;   // a workshop to take counts 12 steps (4 soldier turns) closer
       if (i < enemies && mine(b) && closeness > FarAway - twoTurns) closeness += 128;
     }
@@ -112,7 +113,7 @@ static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   uint8_t e = unitAt(selSide ^ 1, c, r);
   if (e != 255 ? !hidden(e) : (c != u.c || r != u.r) && unitAt(selSide, c, r) != 255) return;
   // get closer to the goal along a real route (enemy units: straight), prefer cover
-  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(u.kind(), work.ai.goalB, c, r);
+  uint8_t closeness = work.ai.goalB == 255 ? FarAway - dist(c, r, work.ai.goalC, work.ai.goalR) : routeAt(c, r, u.kind(), work.ai.goalB);
   uint8_t cover = uint8_t(u.kind() - FirstPlane) < FirstShip - FirstPlane ? 0 : coverAt(c, r);   // planes get no cover
   int16_t score = 4 * closeness;
   // Capture, the enemy HQ most of all. New in Arduwars FX: a unit that can not capture stands next to a
@@ -275,7 +276,7 @@ static void aiPlay() {
       if (price > *money) continue;
       uint8_t can = pgm_read_byte(&attackTable[k][3]);
       if (!(can & sighted)) { if (top == 4 || !(can & HitsSoldiers)) continue; }
-      if (top < 4 && (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(k, hq, bldC, bldR)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
+      if (top < 4 && (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(bldC, bldR, k, hq)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
       if (choice == 255 || (top > 2 || infantry >= 3 && infantry >= units / 2) && price > choicePrice) { choice = k; choicePrice = price; }
     }
     if (choice == 255) continue;

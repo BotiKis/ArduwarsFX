@@ -59,7 +59,10 @@ constexpr uint8_t CenterY = (HEIGHT + 7) / 2;   // middle of the map below the t
 // In Rules.h: the selected unit, and the move range and the movement arrow, drawn under the units.
 extern uint8_t selUnit;
 // Unit i of a side, and the selected unit. Shared calls: the lookup is long on this chip.
-static __attribute__((noinline)) AWUnit &unitOf(uint8_t side, uint8_t i) { return match.units[side][i]; }
+static __attribute__((noinline)) AWUnit &unitOf(uint8_t side, uint8_t i) {
+  if (side) i += MaxUnits;
+  return match.units[0][i];
+}
 static AWUnit &selected() { return unitOf(selSide, selUnit); }
 // The other side's units.
 static AWUnit &enemy(uint8_t i) { return unitOf(selSide ^ 1, i); }
@@ -119,27 +122,37 @@ __attribute__((noinline)) uint8_t fxPeek(uint24_t at) {
 
 // Carrying (new in Arduwars FX): the Assist and the AIRLIFT hold 1 foot unit each.
 // A unit inside keeps its carrier's tile and has its bit in match.cargo: it is not drawn, selected or attacked.
-static __attribute__((noinline)) bool inside(uint8_t side, uint8_t i) { return bitAt(match.cargo[side], i); }
+static __attribute__((noinline)) bool inside(uint8_t side, uint8_t i) {
+  if (side) i += MaxUnits;   // player 2's bits follow player 1's
+  return bitAt(match.cargo[0], i);
+}
 static bool capacity(uint8_t kind) { return kind == Assist || kind == Airlift; }
 // Planes fly (new in Arduwars FX): drawn this many pixels higher, their shadow (sandbags frame 1) on their tile.
 // Their health number and crate stay on the ground (32 bytes instead of 112, user 2026-11-30).
 constexpr uint8_t PlaneLift = 14;
 // The first unit of a side from unit `from` on that is inside the carrier on (c, r), 255 for none.
-static __attribute__((noinline)) uint8_t cargoAt(uint8_t side, uint8_t c, uint8_t r, uint8_t from) {
-  for (; from < match.unitCount[side]; from++)
-    if (inside(side, from) && unitOf(side, from).c == c && unitOf(side, from).r == r) return from;
+// The first unit of a side from unit `from` on that stands on (c, r), 255 for none. from + InCarrier: that is inside the carrier there.
+constexpr uint8_t InCarrier = 0x80;
+static __attribute__((noinline)) uint8_t findUnit(uint8_t side, uint8_t c, uint8_t r, uint8_t from) {
+  bool in = from & InCarrier;
+  for (from &= InCarrier - 1; from < match.unitCount[side]; from++) {
+    AWUnit &u = unitOf(side, from);
+    uint8_t uc = u.c, ur = u.r;   // 8-bit compares
+    if (uc == c && ur == r && inside(side, from) == in) return from;
+  }
   return 255;
 }
+static __attribute__((noinline)) uint8_t cargoAt(uint8_t side, uint8_t c, uint8_t r, uint8_t from) { return findUnit(side, c, r, from | InCarrier); }
 // A unit of a side is inside the carrier on (c, r).
 static bool loadOf(uint8_t side, uint8_t c, uint8_t r) { return cargoAt(side, c, r, 0) != 255; }
 
 // The map's byte of tile (c, r) on the FX chip: terrain in the low 3 bits, 8 for a bridge, the top's number + 1 above.
-static __attribute__((noinline)) uint8_t gridByte(uint24_t base, uint8_t c, uint8_t r) {
-  return fxPeek(base + r * mapW + c);
+static __attribute__((noinline)) uint8_t gridByte(uint8_t c, uint8_t r, uint24_t base) {
+  return fxPeek(base + uint16_t(r * mapW) + c);
 }
 // A unit on a bridge stands on its deck, 5 pixels up (user, 2026-11-29). On a hill 4 up, on a mountain 9 (user, 2026-12-01).
 static __attribute__((noinline)) uint8_t liftAt(uint8_t c, uint8_t r) {
-  uint8_t g = gridByte(mapGrid, c, r) & 15;
+  uint8_t g = gridByte(c, r, mapGrid) & 15;
   return g & 8 ? 5 : g == 2 ? 9 : g == 6 ? 4 : 0;
 }
 // Starts a read at building i of the map record.
@@ -148,9 +161,12 @@ static __attribute__((noinline)) void seekBuilding(uint8_t i) { FX::seekData(map
 static __attribute__((noinline)) int16_t tileX(uint8_t c, uint8_t r) { return (int16_t(c) - r) * 24 + originX; }
 static __attribute__((noinline)) int16_t tileY(uint8_t c, uint8_t r) { return (c + r) * 12; }
 
+// The camera that puts tile (c, r) in the middle of the map's part of the screen.
+static int16_t centerX(uint8_t c, uint8_t r) { return tileX(c, r) + 24 - WIDTH / 2; }
+static int16_t centerY(uint8_t c, uint8_t r) { return tileY(c, r) + 28 - CenterY; }
 static void centerOn(uint8_t c, uint8_t r) {
-  camX = tileX(c, r) + 24 - WIDTH / 2;
-  camY = tileY(c, r) + 28 - CenterY;
+  camX = centerX(c, r);
+  camY = centerY(c, r);
 }
 
 static void findCursor() {
@@ -214,7 +230,7 @@ static void addTop(uint8_t key, AWPic pic, uint8_t frame, int16_t x, int16_t y) 
 
 // The top of tall tile (c, r) into the draw list.
 static __attribute__((noinline)) void addTileTop(uint8_t c, uint8_t r) {
-  addTop((c + r) * 4, AWPic::Top, (gridByte(mapGrid, c, r) >> 4) - 1, tileX(c, r), tileY(c, r));
+  addTop((c + r) * 4, AWPic::Top, (gridByte(c, r, mapGrid) >> 4) - 1, tileX(c, r), tileY(c, r));
 }
 
 // A unit or the cursor stands right behind tile (c, r): draw the tile's tree or mountain top again.

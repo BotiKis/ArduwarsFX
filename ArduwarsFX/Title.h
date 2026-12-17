@@ -158,7 +158,6 @@ static __attribute__((noinline)) int8_t leaned(int8_t lean, const int8_t *table,
 
 static void startScreen() {
   playTheme(ThemeMenu);
-  constexpr uint8_t pressX = (WIDTH - 7 * 5 + 1) / 2;   // PRESS B is 7 letters
   int8_t lean = 0, leanY = 0;   // -64 to 64
   uint16_t drift = 0;   // counts pictures, 0 to 1279 (160 times 8 and 2)
   uint16_t held = 0;    // pictures LEFT + A are held
@@ -180,12 +179,7 @@ static void startScreen() {
       }
       SpritesU::drawBasic(x, y, t.w, t.h, titleLayers + t.start, plane, mode);
     }
-    if (pictureCount & 32) {   // blinks: white letters on a black strip
-      SpritesU::fillRect_i8(pressX - 2, 55, 38, 6, 0);
-      textWhite = true;
-      printAt(pressX, 56, TX(LOCA_pressB));
-      textWhite = false;
-    }
+    pressB(56);
     if (!sendLayer()) continue;
     uint8_t b = Arduboy2Base::currentButtonState;
     glide(lean, b & RIGHT_BUTTON ? FullLean : b & LEFT_BUTTON ? -FullLean : 0);

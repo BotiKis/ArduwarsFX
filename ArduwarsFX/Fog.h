@@ -26,7 +26,8 @@ const uint8_t maskFrom[8] PROGMEM = { 0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 
 // Called a lot per layer: kept small and inline. Off the map counts as fog.
 static bool isFog(int8_t c, int8_t r) {
   if (uint8_t(c) >= mapW || uint8_t(r) >= mapH) return true;
-  return fogBits[uint8_t(r) * 4 + (uint8_t(c) >> 3)] & pgm_read_byte(bitOf + (c & 7));
+  uint8_t i = uint8_t(r << 2) + (uint8_t(c) >> 3);   // at most 127
+  return fogBits[i] & pgm_read_byte(bitOf + (uint8_t(c) & 7));
 }
 
 // Any tile in the 3x3 tiles behind (c, r) (up the screen) with the given fog state.
