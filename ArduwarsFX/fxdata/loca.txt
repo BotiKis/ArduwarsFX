@@ -47,9 +47,10 @@ LOCA_buyAsk      = string 'BUY?'
 // Unit names with their price (unitPrice in Rules.h), 14 letters a plate: the full price, in thousands (K) only where it does
 // not fit (user, 2026-12-01). Game order: the shop's plates. The shop reads a list
 // from its first name on, one name after the other:
-// keep the order and nothing between the names. Workshop from SOLDIER, airport from HELI, shipyard from CRUISER.
+// keep the order and nothing between the names. Workshop from SOLDIER, airport from AIRLIFT, shipyard from GUNBOAT (shopOrder in Turn.h).
 LOCA_unitNames   = string 'SOLDIER   1000'
 string 'MECH      3000'
+string 'BULWARK   3000'
 string 'SPECOPS   5000'
 string 'SCOUT     4000'
 string 'ASSIST    5000'
@@ -58,15 +59,14 @@ string 'BIGTANK  12000'
 string 'ARTILLERY 6000'
 string 'ROCKET   10000'
 string 'MISSILES 15000'
-string 'BULWARK   3000'
-LOCA_planeNames  = string 'HELI      9000'
+LOCA_planeNames  = string 'AIRLIFT   8000'
+string 'HELI      9000'
 string 'FIGHTER  15000'
 string 'BOMBER   22000'
-string 'AIRLIFT   8000'
-LOCA_shipNames   = string 'CRUISER  12000'
-string 'BATTLESHIP 20K'
+LOCA_shipNames   = string 'GUNBOAT   9000'
 string 'LANDER   10000'
-string 'GUNBOAT   9000'
+string 'CRUISER  12000'
+string 'BATTLESHIP 20K'
 
 // Title: start screen and menu screen
 LOCA_pressB      = string 'PRESS B'

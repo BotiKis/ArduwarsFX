@@ -13,6 +13,8 @@ const uint8_t unitMove[KindCount] PROGMEM = { 3, 2, 5,  6, 7, 4, 4, 3, 3, 4,  6,
 constexpr uint8_t Shipyard = 7;
 // Move classes: 0 foot (and the BULWARK), 1 wheels, 2 air, 3 ship.
 static __attribute__((noinline)) uint8_t moveClass(uint8_t kind) { return kind < 3 || kind == Bulwark ? 0 : kind < FirstPlane ? 1 : kind < FirstShip ? 2 : 3; }
+// A foot unit: SOLDIER, MECH, SPECOPS and the BULWARK. They capture and ride in an ASSIST or AIRLIFT.
+static bool isFoot(uint8_t kind) { return !moveClass(kind); }
 const uint8_t classTerrain[4] PROGMEM = { 0b11100111, 0b11100011, 0b11111111, 0b10011000 };
 static uint8_t terrainBits(uint8_t kind) { return pgm_read_byte(classTerrain + moveClass(kind)); }
 
@@ -216,7 +218,7 @@ static void readWindow(uint24_t from, uint8_t *to, uint8_t mask) {
 static bool canBoard(uint8_t i) {
   AWUnit &u = selected(), &o = unitOf(selSide, i);
   uint8_t k = o.kind(), uk = u.kind();
-  if (uk == Bulwark) uk = 3;   // it boards a LANDER like a vehicle, not an ASSIST
+  if (uk == Bulwark) uk = 0;   // it rides like a SOLDIER
   if (!capacity(k) || i == selUnit || inside(selSide, i)) return false;
   uint8_t limit = k == Lander ? FirstPlane : 3;   // of the carriers only the ASSIST is under it
   if (uk >= limit || (uk == Assist && loadOf(selSide, u.c, u.r))) return false;

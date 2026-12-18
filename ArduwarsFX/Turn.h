@@ -747,9 +747,9 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
   uint8_t carrier = match.unitCount[selSide];   // the own carrier the unit walked onto, 255 none
   while (carrier-- && (carrier == selUnit || inside(selSide, carrier) || distance(u, unitOf(selSide, carrier))));
   bool boarding = carrier != 255;
-  bool canFortify = !boarding && !unloading && !dist(u.c, u.r, startC, startR) && u.kind() < FirstPlane && !u.fortified;
+  bool canFortify = !boarding && !unloading && !dist(u.c, u.r, startC, startR) && (u.kind() < FirstPlane || u.kind() == Bulwark) && !u.fortified;
   uint8_t b = buildingAt(u.c, u.r);
-  bool canCapture = !boarding && !unloading && !ambushed && u.kind() < 3 && b != 255 && !mine(b);
+  bool canCapture = !boarding && !unloading && !ambushed && isFoot(u.kind()) && b != 255 && !mine(b);
   bool canCancel = !ambushed && !unloading && !uncovered();
   // An enemy next to the unit is always seen: clear its fog now (the fog waits while the menu is open),
   // so it shows before ATTACK. uncovered() above still saw it fogged, so UNDO stays off.
@@ -814,13 +814,14 @@ static __attribute__((noinline)) void unitMenu(bool ambushed) {
 // The shop of an own workshop, airport or shipyard with nobody on it: the menu screen (Title.h). The shop's name is its heading,
 // the units it sells its list (each name carries its price in loca.txt), the chosen unit's battle picture, its specs and the money
 // on the left (drawMenu). B asks BUY? and buys (the unit waits until the next turn), A closes. 380 bytes less than its own box (user, 2026-12-01).
-// Per shop (workshop, airport, shipyard): its first unit kind (and the end), its list of names.
-// The workshop also sells the BULWARK (kind 18, after its 10 units in the list), the shipyard ends before it.
-const uint8_t shopFirstOf[4] PROGMEM = { 0, FirstPlane, FirstShip, Bulwark };
+// Per shop (workshop, airport, shipyard): where its list starts in shopOrder (and the end), its list of names.
+// shopOrder: the unit kinds in the order the shops list them, the names in loca.txt have the same order.
+const uint8_t shopFirstOf[4] PROGMEM = { 0, 11, 15, 19 };
+const uint8_t shopOrder[KindCount] PROGMEM = { 0, 1, Bulwark, 2, 3, 4, 5, 6, 7, 8, 9,  Airlift, 10, 11, 12,  17, Lander, 14, 15 };
 const AWText shopNames[3] PROGMEM = { TX(LOCA_unitNames), TX(LOCA_planeNames), TX(LOCA_shipNames) };
 static uint8_t shopFirst(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 2); }
-static uint8_t shopCount(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 1) - shopFirst(kind) + (kind == 2); }
-static uint8_t shopUnit(uint8_t kind, uint8_t i) { uint8_t k = shopFirst(kind) + i; return kind == 2 && k == FirstPlane ? Bulwark : k; }
+static uint8_t shopCount(uint8_t kind) { return pgm_read_byte(shopFirstOf + kind - 1) - shopFirst(kind); }
+static uint8_t shopUnit(uint8_t kind, uint8_t i) { return pgm_read_byte(shopOrder + shopFirst(kind) + i); }
 constexpr uint8_t HeadingShop = 6;   // headings_80x16.png: MENU, MAPS, CREDITS, VICTORY, DEFEAT, DRAW, then the 3 shops
 
 // A bought unit of kind k on tile (c, r): it waits until the next turn.

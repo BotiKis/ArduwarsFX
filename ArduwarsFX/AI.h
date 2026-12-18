@@ -49,7 +49,7 @@ static __attribute__((noinline)) bool isEscort(const AWUnit &e) { return match.g
 static uint8_t aiValue(AWUnit &e) {
   uint8_t v = damage(selected(), e);
   if (!v) return 0;
-  v += 4 * (FullHealth - e.health) + (isEscort(e) ? 60 : 0);
+  if (isEscort(e)) v += 60;
   uint8_t b = buildingAt(e.c, e.r);
   if (b != 255 && mine(b)) v += bldKind ? 20 : 40;
   return v;
@@ -69,7 +69,8 @@ static bool isFerry(uint8_t kind) { return kind == Airlift || kind == Lander; }
 static __attribute__((noinline)) void aiGoal() {
   AWUnit &u = selected();
   bool loaded = loadOf(selSide, u.c, u.r);
-  role = u.kind() < 3 ? 1 : isFerry(u.kind()) && (loaded || stranded) ? 2 : 0;
+  bool foot = isFoot(u.kind());
+  role = foot ? 1 : isFerry(u.kind()) && (loaded || stranded) ? 2 : 0;
   uint8_t near = FarAway - 2 * (pgm_read_byte(&unitMove[u.kind()]) + 1), best = 0, enemies = enemyCount();   // near: closeness 2 turns away
   uint8_t count = enemies + buildingCount;
   work.ai.goalC = u.c;
@@ -103,8 +104,8 @@ static __attribute__((noinline)) void aiGoal() {
       if (role == 2) {   // loaded: a building to take. Empty: a LANDER goes home to a shipyard
         if (loaded ? mine(b) || on != 255 || (e != 255 && !hidden(e)) : !mine(b) || bldKind != 4) continue;
       } else
-      if (mine(b) || (bldKind && u.kind() >= 3 && (bldKind != 4 || u.kind() < FirstShip))) continue;
-      if (u.kind() < 3 && on != 255 && on != selUnit) continue;   // another unit of its own is already taking it
+      if (mine(b) || (bldKind && !foot && (bldKind != 4 || u.kind() < FirstShip))) continue;
+      if (foot && on != 255 && on != selUnit) continue;   // another unit of its own is already taking it
       closeness = routeAt(u.c, u.r, u.kind(), b);
       if (closeness) {
         if (role == 1) role = 0;
@@ -121,7 +122,7 @@ static __attribute__((noinline)) void aiGoal() {
     for (uint8_t i = 0; i < match.unitCount[selSide]; i++) {
       AWUnit &o = unitOf(selSide, i);
       uint8_t d = distance(u, o);
-      if (o.kind() < 3 && o.fortified && !inside(selSide, i) && d < far) { far = d; best = 1; work.ai.goalC = o.c; work.ai.goalR = o.r; }
+      if (isFoot(o.kind()) && o.fortified && !inside(selSide, i) && d < far) { far = d; best = 1; work.ai.goalC = o.c; work.ai.goalR = o.r; }
     }
   }
   // Scout: no unit in sight and no route (ships, or a map with no buildings): walk straight to the enemy HQ tile, else the map center.
@@ -136,6 +137,7 @@ static __attribute__((noinline)) void aiGoal() {
 static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   AWUnit &u = selected();
   uint8_t reach = unitReach(u.kind());
+  bool foot = isFoot(u.kind());
   // a unit it knows about stands there (a hidden enemy's tile looks free)
   uint8_t e = unitAt(selSide ^ 1, c, r);
   if (e != 255 && !hidden(e)) return;
@@ -157,11 +159,11 @@ static __attribute__((noinline)) void aiScoreTile(uint8_t c, uint8_t r) {
   // and no unit stays on the AI's own shops (they blocked the buying on ISLANDS). A unit on its own lab stays
   // there: the AI sees the whole map (step 10).
   uint8_t b = buildingAt(c, r);
-  if (b != 255 && (!mine(b) ? u.kind() >= 3 : isShop(bldKind))) score -= 16;
+  if (b != 255 && (!mine(b) ? !foot : isShop(bldKind))) score -= 16;
   else if (b != 255) score += !mine(b) ? (bldKind ? 200 : 1000) : bldKind == Lab ? 64 : 0;
   // Infantry on a building it can take captures it, an enemy next to it or not (it fought instead), and finishes
   // what it started: leaving the building starts the capture over.
-  bool take = b != 255 && !mine(b) && u.kind() < 3;
+  bool take = b != 255 && !mine(b) && foot;
   if (take && c == startC && r == startR) score += 200;
   // attack (units with reach over 1 only without moving), and how close the nearest enemy it knows is
   uint8_t tileTarget = 255, hit = 0, near = 255;
@@ -279,7 +281,7 @@ static void aiMove() {
     return;
   }
   uint8_t b = buildingAt(u.c, u.r);
-  if (!ambushed && u.kind() < 3 && b != 255 && !mine(b)) {
+  if (!ambushed && isFoot(u.kind()) && b != 255 && !mine(b)) {
     aiShow(u.c, u.r);
     capture(b);
     return;
@@ -294,7 +296,7 @@ static void aiMove() {
     return;
   }
   // it stayed with nothing to attack or capture: a land unit fortifies
-  if (!pathLength && u.kind() < FirstPlane) u.fortified = 1;
+  if (!pathLength && (u.kind() < FirstPlane || u.kind() == Bulwark)) u.fortified = 1;
   if (!pathLength) refreshMap();
 }
 
@@ -335,42 +337,38 @@ static void aiPlay() {
     }
   if (winner) return;
   bool yard = false;   // the player can have ships
-  uint8_t ferries = 0, planes = 0, ships = 0, infantry = 0, walls = 0, units = match.unitCount[selSide], i;
+  uint8_t ferries = 0, planes = 0, ships = 0, infantry = 0, units = match.unitCount[selSide], i;
   for (i = buildingCount; i--;) { readBuilding(i); yard |= bldKind == 4 && ownerOf(i) == uint8_t(2 - selSide); }
   AWUnit *own = &unitOf(selSide, 0);
   for (i = units; i; i--, own++) {
     uint8_t k = own->kind();
-    infantry += k < 3;
+    infantry += isFoot(k);
     ferries += isFerry(k);
-    walls += k == Bulwark;
     if (k >= FirstShip) ships++;
     else if (k >= FirstPlane) planes++;
   }
   uint8_t hq = enemyHQ(selSide);
-  if (units < 8 || match.money[selSide] >= 220 || nextRandom() & 0x80)
   for (uint8_t top = 4; top > 1; top--) if (top == 2 || (top == 4 ? ships : planes) < 5)   // the building kind of this round: shipyards, airports, workshops
   for (uint8_t b = 0; b < buildingCount && match.unitCount[selSide] < MaxUnits; b++) {
     readBuilding(b);
     if (!mine(b) || bldKind != top || unitOn(bldC, bldR)) continue;
     uint8_t choice = 255;
-    bool foot = top == 2 && (infantry < 3 || infantry < units / 2);
+    bool foot = top == 2 && (infantry < 3 || infantry < units / 4);
     uint16_t best = 0;
     for (uint8_t k = 0; k < KindCount; k++) {
-      uint8_t sold = moveClass(k) + 1;   // where it is sold, the building kinds 2 to 4
-      if (sold < 2) sold = 2;
+      uint8_t cls = moveClass(k), sold = cls + 1;   // where it is sold, the building kinds 2 to 4
+      if (!cls) sold = 2;
       if (sold != top) continue;
-      if (!canPay(k) || (foot && k >= 3)) continue;
-      if (top < 4 && (k >= 3 || infantry >= 3) && hq < buildingCount && !routeAt(bldC, bldR, k, hq)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
+      if (!canPay(k) || (foot && cls)) continue;
+      if (top < 4 && (cls || infantry >= 3) && hq < buildingCount && !routeAt(bldC, bldR, k, hq)) continue;   // no enemy HQ: any. Ships have no route to a land HQ
       aiPause();
-      uint16_t v = shopValue(k);
-      if (k == Bulwark && walls * 6 < units) v = 65535;
+      uint16_t v = shopValue(k) >> (nextRandom() >> 6);
       if (isFerry(k) && !ferries && stranded & 15) v = 65535;   // one at a time
       if (v > best || (choice == 255 && !isFerry(k) && (top < 4 || yard))) { best = v; choice = k; }
     }
     if (choice == 255) continue;
     addUnit(selSide, choice, bldC, bldR);
-    infantry += choice < 3;
-    walls += choice == Bulwark;
+    infantry += isFoot(choice);
     ferries += isFerry(choice);
     aiPause();
   }
