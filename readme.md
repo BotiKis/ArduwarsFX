@@ -13,6 +13,7 @@
 * A story campaign of 15 missions on a world map, with characters, scenes and different goals
 * Play against the computer (VS AI) or against a friend on one Arduboy (VS PLAYER), on 20 maps in four categories
 * 19 units on land, in the air and at sea
+* A computer player that buys the units that hurt your army most (with some surprises), uses Bulwarks to capture and dig in, ferries soldiers with Airlifts and Landers, and finishes a capture before it fights
 * Isometric maps with hills, mountains, rivers and fog of war
 * Four shades of gray on a black and white screen, with music
 * Your match is saved at the start of every turn
@@ -46,9 +47,9 @@
 2. Move the cursor. An arrow shows the way. Press B to move.
 3. Give an order:
    * **ATTACK** when an enemy is in range.
-   * **CAPTURE** with infantry on a building that is not yours.
+   * **CAPTURE** with infantry or a Bulwark on a building that is not yours.
    * **FORTIFY** when a land unit stayed where it was. It digs in for more defense.
-   * **LOAD** and **UNLOAD** to carry units. The Assist and the Airlift take 1 infantry, the Lander takes 2 infantry or vehicles over water.
+   * **LOAD** and **UNLOAD** to carry units. The Assist and the Airlift take 1 foot unit (infantry or Bulwark), the Lander takes 2 foot units or vehicles over water.
    * **MOVE** or **SKIP TURN** to end the unit's turn.
 4. When you are done, press B on an empty tile and choose **END TURN**.
 
@@ -81,7 +82,7 @@ Your army stands on the left, the enemy on the right.
 <td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/scout.gif" width="192" alt="Scout"><br><b>SCOUT</b><br>A quick car that sees far.</td>
 </tr>
 <tr>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/assist.gif" width="192" alt="Assist"><br><b>ASSIST</b><br>Carries infantry and heals its neighbors.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/assist.gif" width="192" alt="Assist"><br><b>ASSIST</b><br>Carries 1 foot unit and heals its neighbors.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/tank.gif" width="192" alt="Tank"><br><b>TANK</b><br>The backbone of a land army.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bigtank.gif" width="192" alt="BigTank"><br><b>BIGTANK</b><br>Heavy armor and a very big gun.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/artillery.gif" width="192" alt="Artillery"><br><b>ARTILLERY</b><br>Shells land units and ships from afar.</td>
@@ -94,14 +95,14 @@ Your army stands on the left, the enemy on the right.
 </tr>
 <tr>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bomber.gif" width="192" alt="Bomber"><br><b>BOMBER</b><br>The hardest blow from above.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/airlift.gif" width="192" alt="Airlift"><br><b>AIRLIFT</b><br>Flies infantry anywhere. No weapons.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/airlift.gif" width="192" alt="Airlift"><br><b>AIRLIFT</b><br>Flies 1 foot unit anywhere. No weapons.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/cruiser.gif" width="192" alt="Cruiser"><br><b>CRUISER</b><br>Guards the sea against ships and planes.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/battleship.gif" width="192" alt="Battleship"><br><b>BATTLESHIP</b><br>Huge guns that reach far.</td>
 </tr>
 <tr>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/lander.gif" width="192" alt="Lander"><br><b>LANDER</b><br>Carries 2 infantry or vehicles over water.</td>
 <td align="center" valign="top"><img src="Assets/ReadmeAssets/units/gunboat.gif" width="192" alt="Gunboat"><br><b>GUNBOAT</b><br>A small boat that hits ships only.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bulwark.gif" width="192" alt="Bulwark"><br><b>BULWARK</b><br>A slow foot unit with defense 6. Hits land and sea.</td>
+<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bulwark.gif" width="192" alt="Bulwark"><br><b>BULWARK</b><br>A slow foot unit with defense 6. Hits land and sea, takes buildings and digs in.</td>
 <td></td>
 </tr>
 </table>

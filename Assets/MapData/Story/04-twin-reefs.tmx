@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="12" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="800">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="12" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="802">
  <properties>
-  <property name="money1" type="int" value="14000"/>
-  <property name="money2" type="int" value="10000"/>
+  <property name="money1" type="int" value="12000"/>
+  <property name="money2" type="int" value="8000"/>
   <property name="goal" value="DESTROY ALL"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
@@ -15,9 +15,9 @@
   <data encoding="csv">
 1,1,1,7,16,16,18,16,16,16,31,16,
 1,1,1,5,13,15,16,16,16,16,487,18,
-3,4,4,2,1,7,19,19,16,16,31,19,
-7,20,16,10,1,5,13,15,20,16,31,19,
-7,16,14,9,1,1,1,7,27,26,30,20,
+3,4,4,2,1,7,19,19,16,16,29,19,
+7,20,16,10,1,5,13,15,20,16,16,19,
+7,16,14,9,1,1,1,7,27,26,22,20,
 5,13,9,1,3,4,2,7,31,18,20,20,
 1,3,4,2,7,18,10,7,31,20,19,20,
 3,8,19,10,7,19,10,7,33,26,24,19,
@@ -36,7 +36,7 @@
   <object id="2" gid="41" type="player1" x="264" y="360" width="48" height="64"/>
   <object id="3" gid="42" type="player1" x="216" y="384" width="48" height="64"/>
   <object id="4" gid="42" type="" x="96" y="384" width="48" height="64"/>
-  <object id="5" gid="42" type="player2" x="288" y="216" width="48" height="64"/>
+  <object id="5" gid="42" type="" x="288" y="216" width="48" height="64"/>
   <object id="6" gid="42" type="player2" x="288" y="24" width="48" height="64"/>
   <object id="7" gid="43" type="player1" x="288" y="336" width="48" height="64"/>
   <object id="8" gid="45" type="player2" x="96" y="24" width="48" height="64"/>
@@ -891,59 +891,70 @@
   </object>
   <object id="790" gid="60" type="player2" x="282" y="42" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="14"/>
+    <property name="day" type="int" value="12"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
   <object id="791" gid="64" type="player2" x="282" y="66" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="14"/>
+    <property name="day" type="int" value="12"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
   <object id="792" gid="80" type="player2" x="258" y="18" width="24" height="24">
    <properties>
     <property name="day" type="int" value="12"/>
-    <property name="facing" type="int" value="2"/>
+    <property name="facing" type="int" value="1"/>
    </properties>
   </object>
-  <object id="793" gid="80" type="player2" x="258" y="90" width="24" height="24">
+  <object id="793" gid="120" type="player2" x="42" y="18" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="8"/>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="794" gid="120" type="player2" x="18" y="18" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="8"/>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="795" gid="116" type="player2" x="18" y="42" width="24" height="24">
+   <properties>
+    <property name="day" type="int" value="8"/>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="796" gid="116" type="player1" x="138" y="306" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="3"/>
+   </properties>
+  </object>
+  <object id="797" gid="116" type="player1" x="90" y="306" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="3"/>
+   </properties>
+  </object>
+  <object id="798" gid="128" type="player1" x="90" y="282" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="3"/>
+   </properties>
+  </object>
+  <object id="799" gid="60" type="player2" x="258" y="162" width="24" height="24">
+   <properties>
+    <property name="hold" type="bool" value="true"/>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="800" gid="84" type="player2" x="234" y="18" width="24" height="24">
    <properties>
     <property name="day" type="int" value="12"/>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="794" gid="120" type="player2" x="42" y="18" width="24" height="24">
-   <properties>
-    <property name="day" type="int" value="8"/>
     <property name="facing" type="int" value="1"/>
-   </properties>
-  </object>
-  <object id="795" gid="120" type="player2" x="18" y="18" width="24" height="24">
-   <properties>
-    <property name="day" type="int" value="8"/>
-    <property name="facing" type="int" value="1"/>
-   </properties>
-  </object>
-  <object id="796" gid="116" type="player2" x="18" y="42" width="24" height="24">
-   <properties>
-    <property name="day" type="int" value="8"/>
-    <property name="facing" type="int" value="1"/>
-   </properties>
-  </object>
-  <object id="797" gid="116" type="player1" x="138" y="306" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="3"/>
-   </properties>
-  </object>
-  <object id="798" gid="116" type="player1" x="90" y="306" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="3"/>
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="799" x="120" y="48">
+  <object id="801" x="120" y="48">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
    </properties>

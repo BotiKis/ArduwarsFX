@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="16" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="784">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="16" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="785">
  <properties>
   <property name="money1" type="int" value="8000"/>
   <property name="money2" type="int" value="3000"/>
@@ -857,30 +857,35 @@
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
+  <object id="780" gid="60" type="player2" x="186" y="42" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="780" x="264" y="96">
+  <object id="781" x="264" y="96">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="781" x="216" y="58">
+  <object id="782" x="216" y="58">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="782" x="201" y="121">
+  <object id="783" x="201" y="121">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="783" x="241.5" y="124.5">
+  <object id="784" x="241.5" y="124.5">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
    </properties>

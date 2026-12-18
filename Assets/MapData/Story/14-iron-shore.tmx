@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="24" height="15" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="655">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="24" height="15" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="657">
  <properties>
   <property name="money1" type="int" value="0"/>
   <property name="money2" type="int" value="0"/>
   <property name="goal" value="DAYS 20"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
-  <property name="category" value="14 Iron shore"/>
   <property name="roadEdge" value="12,0,0;16,0,0"/>
+  <property name="category" value="14 Iron shore"/>
   <property name="sprite:custom-mountains-large-3x3" value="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"/>
   <property name="sprite:custom-mountains-low-spread" value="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"/>
   <property name="sprite:custom-mountains-ridge" value="iVBORw0KGgoAAAANSUhEUgAAAGAAAABDCAYAAABjoACgAAAJQUlEQVR4AdyaCXrbOgyEjXfH9pDJIfPmpz0sRJNavElKv44BDBaSgCQraf+7nOzPnz9/fk625dntnmoAv635TOY0A6D5X19fF0nwa+6C0wyAqwUwAORvwSkGoKb/cPXT9O/v7ws6HPbZcYoB5Car8ReGkLkz64cfgBper343WpzV08vDD6DXYe6A3/IYOvQAdKXfXf0MRPyveQwdegA0ewSGcMPiK6niFmNG67ybP+wAaBqPmVEDeAwpZuSuvGLum1+9+yuHHABNm2s+bVNMeQwRJ73bZHj8AJ28o+GQA1jbJDV1MgTZdRDoNN61ZB/yJ+jDDUCN6n7xupFZ5scQzQbkA/QcKy6bh9EPNQA1aXXz6aDiERPQeDAhD2wcZgBq5o/wVKu4IyhgiZ5BfaE+prJvL333AdCQG3hGlz6MGlict49ejOqU7wTkLWwiRvwk6MPGrgNQQ8ojR7Ie2421rI5GyTl2kQOPNNdKHk+KOcxdsNsAaALNcINkW90saTigRpa9Qvh7/F7cbgN41YFpKI0H1i3bNcwTKxziLthlABw+X/00iuYAdKAYREX2mYRznHWk4ThLYvEhze0tPziAC1+yvOmU574PTkOsjyQxNO3v378lBBsUQx/o9iNFsRaighiAH4lD+u53wccGwGE5eHvl04gRiAfKLW83bRx8RJRmE4c/Dwk7g3jikPA3vQxBXJHwn8RHBsDhhMvPz7YzkgNoKpLG0DQksI4EcIZtJCA/S+LguCAky12JhP8k3j4ADiWUM9GAougj6zInf4mPiEvEFTgZArKHthb5IMcSA0cdZPYxBPxI+bZdJbnQA/pbB8BhhLotdA4KKjmjEA9GIT0fHMg5brrXtSQmIsrjjRziPATZHxnE2wbAAQTOWJEPXskNSluvTcUPIqK4WA8bAx1YRwL8AB14COifwFsGoAPxtrO4fzdkMbAToDXKIwqJ29I6jUQ3st+cZcR1YLbJ9Z1g7l3y5QPQQRebr5gLh3zmUAyPJiGpRy1kxLWZ6HDG3HrE4nc9JLZz3ylfPoA1m6Vpa+JyDE3KNro5JIi4vpJmH/oI5NBsgzje1CKuQ8R+N54agA7A1V7ARm826iI49GLQyoCImDyOVqaVnx96sQzBPGey/g758ADYmOD/JshhGMQ79titydoR1yseHTgw63N325zPtZCqd/dG1OOIbbFkPzQAFhdqbXSjkjMKsSM3vohrY0cxa3lq8SxH9nLg1w4h5yvvbiDZv0XfPAAWF7jiC1iMQ2TAjUBuRIzcq3nW6wVTv8f3OGqM4nlE4kcSI0yaLpvzT7jeGkvc5gFQkMWRBjZgw+ZGkhhie374iHVX/1Id/BHztViPuN5eMkfcDTxmQXGbK8aDH5sGoAXL4kubXvI/uNdJmvYysVuDK7flWpt9AvM8rrLNGhHXuxUeGzgeiS3Ql3I3WEfiX8KmAcwVY/P2a3GrdzLHtU4fsuV79Yht42xHxKq3olzD+zJnO6+NL9vWGTa6wCB4NBllKN5XTz48ADbjguhswvacnIvTAcrvZZxPLLVtZ0lstrOOD2Rure48S/Iiorzttfthb8QhiTPgEmaHsHkAeTF04IXXyK3xo5qjOiN+VAfeVzs6+QY2oJnEwGNnwOG3RLcf/YbhEFYPQIXq7eUFLFkc2H6F5GqjTv6hCNvQfqw+LKkB2r1jw68p7DhL51ADveXhMlYNQEVK83Ni1mmWodjsqjo8WIqz34kchLxso8Mjn0Wu7VpwvfrcBY6xJA5gk4e0jQ44k3zdu2DVACgyggpXFwtjIyu5USE/p2BTDwmPzDbcI6AOeRH3r6qj+uTgI68HfMA+dGC7JxcHoEVnr/68gGLLl+ht4r31Kkce8aOryoGOi4hC2UYWovexkmP9Xij8XP3ennt11nCLA9BGQgtWyPYrVrc+m7fDuiW5rS8/4+13PLHo8AxV+yhrY8PjfwRLuUv1l/LbPVGv5WwvDsCBWpQ7ofzjtTnL0QLwyith6CiW6GtAPDV6ck1+G0Mtc9S0niUxI5/j8OuCqBfmkq746y3sAje5agDaEM0vV98tbyJUvNiWGOjKQy2wbgmpTZdHFhI7+7ABHLW4A7ABNjz6MxjVoP5SXXKF7hfrUm72rxpATmh1NquNlEa2Pmz8AJ24iOuFQNOx4WkuOnERVz88MUh8Ef94bGLxrQU5IMdH3H8B42/j4EZQ7FNDWDUAHTaEugd0YKLV3bjME2sbvzYONQE8w8gkHMjx1Ml2jt+ij2pQf1SHHIDfEv1RrBoAxbWpyRDgjLwRdGBfK+d8NF/rlLuJpre52SYu2z2dtagJWj++lrM953OMJbHCw3fB6gGwoA4d/JHEHEIbuvMt5eAH5FrmIubNYVtHYpNnvW06fnyGY21nia+Nx9/j4J/BpgF4IW2wfvtbl7R7UfYO4iueOvgtXay1iXGT0YnLr7TYLRxnnprWs8xx1i1zHDo1hH9fUJAb8NAAevXZhFAeH8hBTI8u/0UlH5B8bKQTsK1bMrTM53h04Fhka8O1yPXsaznqaO1yEUp/uPnUf9kAKMZmBNQuOAjoOhNJDHWQplsb3ncAupFz0NUou4qEK8rGD9ZXrZc0PS/9wgFcy2qj3uSVWPhU/N3PF5lzw5CZH5UlLvta275RLfjc6Kw795Xy5QPw5nSQ4VuTY0aSpim/uJG2kZCW6BnwxAPz1i3N9yT5Pf6d3NsGwKZ16E13AzlAefWuoCnY5pFwSIAO0A3izSGx7bPscfZ9Ur51AD6IDjscBA3qwbnI1g/XghitU2l0UImDKh8ZgM+uhgwH4ZiRpMEjH7xqIwqIxe59ScOXoM4Hz3v5n3qr6ZSdpT46AO+EQ94Oa2pRKmcYo1rl9bcXMMpjSI5XDN9XH228195lAF6cg6t55a6wFGd3V7Z+27mh1u1zbaQ5ikvfrfGsD3YdABtocWtKoaXzQ1oZEHoh9WHdUtTdHcAQAD7J+rsa5bjeLlc8+8k43ADYHE0SUCtkc7XWtyPZ1YeiJiNOh0MOgC6qwTS8XqVq8ORf4+TPdwexpHWh2FqnG7AjedgB5J7QfOHuMZNjaDLPeCC9xN5+c/vW5uc9PKKfYgBqqJ/bpbEclIEI9dkOZxAPbB9ZnmIAbiBN9RVu7uzyVANws9MgDv148X7n5P8AAAD///7ugx4AAAAGSURBVAMAfFOa0hoCNcsAAAAASUVORK5CYII="/>
@@ -42,7 +42,7 @@
   <object id="4" gid="42" type="player2" x="552" y="96" width="48" height="64"/>
   <object id="5" gid="456" type="player1" x="48" y="48" width="48" height="64"/>
   <object id="6" gid="43" type="" x="48" y="96" width="48" height="64"/>
-  <object id="7" gid="43" type="player2" x="216" y="120" width="48" height="64"/>
+  <object id="7" gid="43" type="" x="216" y="120" width="48" height="64"/>
   <object id="8" gid="42" type="" x="24" y="24" width="48" height="64"/>
   <object id="9" gid="42" type="" x="24" y="96" width="48" height="64"/>
   <object id="10" gid="42" type="" x="264" y="120" width="48" height="64"/>
@@ -689,7 +689,7 @@
   </object>
   <object id="619" gid="120" type="player1" x="42" y="306" width="24" height="24">
    <properties>
-    <property name="day" type="int" value="2"/>
+    <property name="day" type="int" value="19"/>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
@@ -731,13 +731,13 @@
   </object>
   <object id="626" gid="60" type="player2" x="474" y="42" width="24" height="24">
    <properties>
-    <property name="hold" type="int" value="3"/>
+    <property name="hold" type="int" value="4"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
   <object id="627" gid="60" type="player2" x="474" y="90" width="24" height="24">
    <properties>
-    <property name="hold" type="int" value="3"/>
+    <property name="hold" type="int" value="4"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
@@ -749,13 +749,13 @@
   </object>
   <object id="629" gid="80" type="player2" x="306" y="66" width="24" height="24">
    <properties>
-    <property name="hold" type="int" value="6"/>
+    <property name="hold" type="int" value="8"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
   <object id="630" gid="80" type="player2" x="306" y="90" width="24" height="24">
    <properties>
-    <property name="hold" type="int" value="6"/>
+    <property name="hold" type="int" value="8"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
@@ -855,39 +855,41 @@
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
+  <object id="649" gid="128" type="player1" x="234" y="354" width="24" height="24"/>
+  <object id="650" gid="128" type="player1" x="234" y="258" width="24" height="24"/>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="649" x="364" y="196">
+  <object id="651" x="364" y="196">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="650" x="580" y="52">
+  <object id="652" x="580" y="52">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="651" x="32.5" y="155.5">
+  <object id="653" x="32.5" y="155.5">
    <properties>
     <property name="sprite" value="custom-mountains-low-spread"/>
    </properties>
    <point/>
   </object>
-  <object id="652" x="566.5" y="183.5">
+  <object id="654" x="566.5" y="183.5">
    <properties>
     <property name="sprite" value="custom-mountains-ridge"/>
    </properties>
    <point/>
   </object>
-  <object id="653" x="349" y="163">
+  <object id="655" x="349" y="163">
    <properties>
     <property name="sprite" value="custom-mountains-twin-peak"/>
    </properties>
    <point/>
   </object>
-  <object id="654" x="254.5" y="181.5">
+  <object id="656" x="254.5" y="181.5">
    <properties>
     <property name="sprite" value="custom-mountains-twin-peak"/>
    </properties>

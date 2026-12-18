@@ -236,7 +236,7 @@
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="196" gid="60" type="player2" x="162" y="90" width="24" height="24">
+  <object id="196" gid="60" type="player2" x="162" y="138" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="2"/>
    </properties>

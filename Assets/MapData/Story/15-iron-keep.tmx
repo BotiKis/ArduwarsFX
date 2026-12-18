@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="30" height="22" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="2093">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="30" height="22" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="2096">
  <properties>
   <property name="money1" type="int" value="10000"/>
-  <property name="money2" type="int" value="5000"/>
+  <property name="money2" type="int" value="3000"/>
   <property name="goal" value="HQ"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
@@ -2007,19 +2007,19 @@
   <object id="1959" gid="359" x="122.5" y="293.5" width="48" height="64"/>
   <object id="1960" gid="391" x="146.5" y="293.5" width="48" height="64"/>
   <object id="1961" gid="359" x="170.5" y="293.5" width="48" height="64"/>
-  <object id="1962" gid="391" x="194.5" y="245.5" width="48" height="64"/>
-  <object id="1963" gid="375" x="194.5" y="269.5" width="48" height="64"/>
-  <object id="1964" gid="389" x="194.5" y="293.5" width="48" height="64"/>
-  <object id="1965" gid="371" x="194.5" y="221.5" width="48" height="64"/>
-  <object id="1966" gid="329" x="218.5" y="221.5" width="48" height="64"/>
-  <object id="1967" gid="353" x="218.5" y="245.5" width="48" height="64"/>
-  <object id="1968" gid="337" x="218.5" y="269.5" width="48" height="64"/>
-  <object id="1969" gid="352" x="218.5" y="293.5" width="48" height="64"/>
-  <object id="1970" gid="340" x="122.5" y="317.5" width="48" height="64"/>
-  <object id="1971" gid="372" x="146.5" y="317.5" width="48" height="64"/>
-  <object id="1972" gid="340" x="170.5" y="317.5" width="48" height="64"/>
-  <object id="1973" gid="368" x="194.5" y="317.5" width="48" height="64"/>
-  <object id="1974" gid="364" x="98.5" y="317.5" width="48" height="64"/>
+  <object id="1962" gid="371" x="194.5" y="221.5" width="48" height="64"/>
+  <object id="1963" gid="391" x="194.5" y="245.5" width="48" height="64"/>
+  <object id="1964" gid="375" x="194.5" y="269.5" width="48" height="64"/>
+  <object id="1965" gid="389" x="194.5" y="293.5" width="48" height="64"/>
+  <object id="1966" gid="364" x="98.5" y="317.5" width="48" height="64"/>
+  <object id="1967" gid="340" x="122.5" y="317.5" width="48" height="64"/>
+  <object id="1968" gid="372" x="146.5" y="317.5" width="48" height="64"/>
+  <object id="1969" gid="340" x="170.5" y="317.5" width="48" height="64"/>
+  <object id="1970" gid="368" x="194.5" y="317.5" width="48" height="64"/>
+  <object id="1971" gid="329" x="218.5" y="221.5" width="48" height="64"/>
+  <object id="1972" gid="353" x="218.5" y="245.5" width="48" height="64"/>
+  <object id="1973" gid="337" x="218.5" y="269.5" width="48" height="64"/>
+  <object id="1974" gid="352" x="218.5" y="293.5" width="48" height="64"/>
   <object id="1975" gid="362" x="469" y="21" width="48" height="64"/>
   <object id="1976" gid="382" x="469" y="45" width="48" height="64"/>
   <object id="1977" gid="331" x="493" y="21" width="48" height="64"/>
@@ -2034,23 +2034,23 @@
   <object id="1986" gid="350" x="493" y="93" width="48" height="64"/>
   <object id="1987" gid="391" x="517" y="93" width="48" height="64"/>
   <object id="1988" gid="359" x="541" y="93" width="48" height="64"/>
-  <object id="1989" gid="391" x="565" y="45" width="48" height="64"/>
-  <object id="1990" gid="375" x="565" y="69" width="48" height="64"/>
-  <object id="1991" gid="391" x="565" y="93" width="48" height="64"/>
-  <object id="1992" gid="372" x="517" y="117" width="48" height="64"/>
-  <object id="1993" gid="340" x="541" y="117" width="48" height="64"/>
-  <object id="1994" gid="372" x="565" y="117" width="48" height="64"/>
-  <object id="1995" gid="332" x="493" y="117" width="48" height="64"/>
-  <object id="1996" gid="363" x="565" y="21" width="48" height="64"/>
+  <object id="1989" gid="363" x="565" y="21" width="48" height="64"/>
+  <object id="1990" gid="391" x="565" y="45" width="48" height="64"/>
+  <object id="1991" gid="375" x="565" y="69" width="48" height="64"/>
+  <object id="1992" gid="391" x="565" y="93" width="48" height="64"/>
+  <object id="1993" gid="332" x="493" y="117" width="48" height="64"/>
+  <object id="1994" gid="372" x="517" y="117" width="48" height="64"/>
+  <object id="1995" gid="340" x="541" y="117" width="48" height="64"/>
+  <object id="1996" gid="372" x="565" y="117" width="48" height="64"/>
   <object id="1997" gid="331" x="589" y="21" width="48" height="64"/>
   <object id="1998" gid="359" x="589" y="45" width="48" height="64"/>
   <object id="1999" gid="343" x="589" y="69" width="48" height="64"/>
-  <object id="2000" gid="361" x="613" y="21" width="48" height="64"/>
-  <object id="2001" gid="385" x="613" y="45" width="48" height="64"/>
-  <object id="2002" gid="371" x="613" y="69" width="48" height="64"/>
-  <object id="2003" gid="359" x="589" y="93" width="48" height="64"/>
-  <object id="2004" gid="391" x="613" y="93" width="48" height="64"/>
-  <object id="2005" gid="340" x="589" y="117" width="48" height="64"/>
+  <object id="2000" gid="359" x="589" y="93" width="48" height="64"/>
+  <object id="2001" gid="340" x="589" y="117" width="48" height="64"/>
+  <object id="2002" gid="361" x="613" y="21" width="48" height="64"/>
+  <object id="2003" gid="385" x="613" y="45" width="48" height="64"/>
+  <object id="2004" gid="371" x="613" y="69" width="48" height="64"/>
+  <object id="2005" gid="391" x="613" y="93" width="48" height="64"/>
   <object id="2006" gid="372" x="613" y="117" width="48" height="64"/>
   <object id="2007" gid="329" x="637" y="69" width="48" height="64"/>
   <object id="2008" gid="353" x="637" y="93" width="48" height="64"/>
@@ -2064,31 +2064,31 @@
   <object id="2016" gid="391" x="245" y="289" width="48" height="64"/>
   <object id="2017" gid="375" x="245" y="313" width="48" height="64"/>
   <object id="2018" gid="391" x="245" y="337" width="48" height="64"/>
-  <object id="2019" gid="355" x="269" y="289" width="48" height="64"/>
-  <object id="2020" gid="343" x="269" y="313" width="48" height="64"/>
-  <object id="2021" gid="359" x="269" y="337" width="48" height="64"/>
-  <object id="2022" gid="330" x="221" y="265" width="48" height="64"/>
-  <object id="2023" gid="363" x="245" y="265" width="48" height="64"/>
-  <object id="2024" gid="329" x="269" y="265" width="48" height="64"/>
-  <object id="2025" gid="377" x="293" y="289" width="48" height="64"/>
-  <object id="2026" gid="369" x="293" y="313" width="48" height="64"/>
-  <object id="2027" gid="385" x="293" y="337" width="48" height="64"/>
-  <object id="2028" gid="375" x="245" y="361" width="48" height="64"/>
-  <object id="2029" gid="343" x="269" y="361" width="48" height="64"/>
-  <object id="2030" gid="369" x="293" y="361" width="48" height="64"/>
-  <object id="2031" gid="391" x="245" y="385" width="48" height="64"/>
-  <object id="2032" gid="359" x="269" y="385" width="48" height="64"/>
-  <object id="2033" gid="387" x="293" y="385" width="48" height="64"/>
-  <object id="2034" gid="375" x="245" y="409" width="48" height="64"/>
-  <object id="2035" gid="343" x="269" y="409" width="48" height="64"/>
-  <object id="2036" gid="375" x="293" y="409" width="48" height="64"/>
-  <object id="2037" gid="388" x="245" y="433" width="48" height="64"/>
-  <object id="2038" gid="356" x="269" y="433" width="48" height="64"/>
-  <object id="2039" gid="388" x="293" y="433" width="48" height="64"/>
-  <object id="2040" gid="334" x="221" y="361" width="48" height="64"/>
-  <object id="2041" gid="350" x="221" y="385" width="48" height="64"/>
-  <object id="2042" gid="334" x="221" y="409" width="48" height="64"/>
-  <object id="2043" gid="348" x="221" y="433" width="48" height="64"/>
+  <object id="2019" gid="330" x="221" y="265" width="48" height="64"/>
+  <object id="2020" gid="363" x="245" y="265" width="48" height="64"/>
+  <object id="2021" gid="329" x="269" y="265" width="48" height="64"/>
+  <object id="2022" gid="355" x="269" y="289" width="48" height="64"/>
+  <object id="2023" gid="343" x="269" y="313" width="48" height="64"/>
+  <object id="2024" gid="359" x="269" y="337" width="48" height="64"/>
+  <object id="2025" gid="334" x="221" y="361" width="48" height="64"/>
+  <object id="2026" gid="375" x="245" y="361" width="48" height="64"/>
+  <object id="2027" gid="343" x="269" y="361" width="48" height="64"/>
+  <object id="2028" gid="377" x="293" y="289" width="48" height="64"/>
+  <object id="2029" gid="369" x="293" y="313" width="48" height="64"/>
+  <object id="2030" gid="385" x="293" y="337" width="48" height="64"/>
+  <object id="2031" gid="369" x="293" y="361" width="48" height="64"/>
+  <object id="2032" gid="350" x="221" y="385" width="48" height="64"/>
+  <object id="2033" gid="391" x="245" y="385" width="48" height="64"/>
+  <object id="2034" gid="359" x="269" y="385" width="48" height="64"/>
+  <object id="2035" gid="387" x="293" y="385" width="48" height="64"/>
+  <object id="2036" gid="334" x="221" y="409" width="48" height="64"/>
+  <object id="2037" gid="375" x="245" y="409" width="48" height="64"/>
+  <object id="2038" gid="343" x="269" y="409" width="48" height="64"/>
+  <object id="2039" gid="375" x="293" y="409" width="48" height="64"/>
+  <object id="2040" gid="348" x="221" y="433" width="48" height="64"/>
+  <object id="2041" gid="388" x="245" y="433" width="48" height="64"/>
+  <object id="2042" gid="356" x="269" y="433" width="48" height="64"/>
+  <object id="2043" gid="388" x="293" y="433" width="48" height="64"/>
   <object id="2044" gid="345" x="317" y="385" width="48" height="64"/>
   <object id="2045" gid="337" x="317" y="409" width="48" height="64"/>
   <object id="2046" gid="352" x="317" y="433" width="48" height="64"/>
@@ -2154,208 +2154,223 @@
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="2058" gid="88" type="player1" x="42" y="210" width="24" height="24">
+  <object id="2058" gid="80" type="player1" x="66" y="186" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="2059" gid="80" type="player1" x="66" y="186" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="2060" gid="68" type="player2" x="354" y="258" width="24" height="24">
+  <object id="2059" gid="68" type="player2" x="354" y="258" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2061" gid="68" type="player2" x="474" y="138" width="24" height="24">
+  <object id="2060" gid="68" type="player2" x="474" y="138" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="10"/>
     <property name="facing" type="int" value="3"/>
    </properties>
   </object>
-  <object id="2062" gid="100" type="player1" x="42" y="186" width="24" height="24">
+  <object id="2061" gid="100" type="player1" x="42" y="186" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="2063" gid="104" type="player2" x="642" y="210" width="24" height="24">
+  <object id="2062" gid="104" type="player2" x="642" y="210" width="24" height="24">
    <properties>
     <property name="day" type="int" value="18"/>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="2064" gid="108" type="player2" x="642" y="186" width="24" height="24">
+  <object id="2063" gid="108" type="player2" x="642" y="186" width="24" height="24">
    <properties>
     <property name="day" type="int" value="18"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2065" gid="108" type="player2" x="642" y="162" width="24" height="24">
+  <object id="2064" gid="108" type="player2" x="642" y="162" width="24" height="24">
    <properties>
     <property name="day" type="int" value="18"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2066" gid="104" type="player2" x="642" y="138" width="24" height="24">
+  <object id="2065" gid="104" type="player2" x="642" y="138" width="24" height="24">
    <properties>
     <property name="day" type="int" value="18"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2067" gid="100" type="player2" x="642" y="330" width="24" height="24">
+  <object id="2066" gid="100" type="player2" x="642" y="330" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2068" gid="100" type="player2" x="642" y="354" width="24" height="24">
+  <object id="2067" gid="100" type="player2" x="642" y="354" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2069" gid="104" type="player2" x="642" y="378" width="24" height="24">
+  <object id="2068" gid="104" type="player2" x="642" y="378" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2070" gid="104" type="player2" x="642" y="402" width="24" height="24">
+  <object id="2069" gid="104" type="player2" x="642" y="402" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2071" gid="72" type="player2" x="186" y="186" width="24" height="24">
+  <object id="2070" gid="72" type="player2" x="186" y="186" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2072" gid="72" type="player2" x="186" y="210" width="24" height="24">
+  <object id="2071" gid="72" type="player2" x="186" y="210" width="24" height="24">
    <properties>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2073" gid="60" type="player2" x="234" y="234" width="24" height="24">
+  <object id="2072" gid="60" type="player2" x="234" y="234" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2074" gid="80" type="player2" x="306" y="258" width="24" height="24">
+  <object id="2073" gid="80" type="player2" x="306" y="258" width="24" height="24">
    <properties>
     <property name="day" type="int" value="9"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2075" gid="68" type="player2" x="306" y="234" width="24" height="24">
+  <object id="2074" gid="68" type="player2" x="306" y="234" width="24" height="24">
    <properties>
     <property name="day" type="int" value="9"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2076" gid="80" type="player2" x="306" y="210" width="24" height="24">
+  <object id="2075" gid="80" type="player2" x="306" y="210" width="24" height="24">
    <properties>
     <property name="day" type="int" value="9"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2077" gid="84" type="player2" x="426" y="258" width="24" height="24">
+  <object id="2076" gid="84" type="player2" x="426" y="258" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2078" gid="60" type="player2" x="210" y="18" width="24" height="24">
+  <object id="2077" gid="60" type="player2" x="210" y="18" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="2079" gid="60" type="player2" x="186" y="18" width="24" height="24">
+  <object id="2078" gid="60" type="player2" x="186" y="18" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
+   </properties>
+  </object>
+  <object id="2079" gid="100" type="player1" x="66" y="258" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="2080" gid="100" type="player1" x="66" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="2081" gid="80" type="player1" x="114" y="186" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="2082" gid="96" type="player1" x="42" y="210" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="2080" x="604" y="388">
+  <object id="2083" x="604" y="388">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="2081" x="594.5" y="159.5">
+  <object id="2084" x="594.5" y="159.5">
    <properties>
     <property name="sprite" value="custom-mountains-ridge"/>
    </properties>
    <point/>
   </object>
-  <object id="2082" x="147.5" y="358.5">
+  <object id="2085" x="147.5" y="358.5">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
    </properties>
    <point/>
   </object>
-  <object id="2083" x="602" y="256">
+  <object id="2086" x="602" y="256">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
    </properties>
    <point/>
   </object>
-  <object id="2084" x="603" y="287">
+  <object id="2087" x="603" y="287">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
    </properties>
    <point/>
   </object>
-  <object id="2085" x="603.5" y="212.5">
+  <object id="2088" x="603.5" y="212.5">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
    </properties>
    <point/>
   </object>
-  <object id="2086" x="603" y="319">
+  <object id="2089" x="603" y="319">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
    </properties>
    <point/>
   </object>
-  <object id="2087" x="50.5" y="389.5">
+  <object id="2090" x="50.5" y="389.5">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="2088" x="129" y="103">
+  <object id="2091" x="129" y="103">
    <properties>
     <property name="sprite" value="custom-mountains-low-spread"/>
    </properties>
    <point/>
   </object>
-  <object id="2089" x="129" y="381">
+  <object id="2092" x="129" y="381">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
    </properties>
    <point/>
   </object>
-  <object id="2090" x="168" y="336">
+  <object id="2093" x="168" y="336">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
    </properties>
    <point/>
   </object>
-  <object id="2091" x="216" y="24">
+  <object id="2094" x="216" y="24">
    <properties>
     <property name="sprite" value="custom-mountains-ridge"/>
    </properties>
    <point/>
   </object>
-  <object id="2092" x="13" y="109">
+  <object id="2095" x="13" y="109">
    <properties>
     <property name="sprite" value="custom-mountains-twin-peak"/>
    </properties>
