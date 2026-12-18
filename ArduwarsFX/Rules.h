@@ -19,7 +19,7 @@ const uint8_t classTerrain[4] PROGMEM = { 0b11100111, 0b11100011, 0b11111111, 0b
 static uint8_t terrainBits(uint8_t kind) { return pgm_read_byte(classTerrain + moveClass(kind)); }
 
 // Price per kind in hundreds, and sight in tiles, from Arduwars 1.1.
-const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 60, 150,  90, 150, 220, 80,  120, 200, 100, 90, 30 };
+const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 60,  40, 50, 60, 120, 60, 60, 150,  90, 150, 220, 80,  120, 180, 100, 90, 30 };
 const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 3, 3,  4, 5, 4, 3,  4, 5, 2, 3, 2 };
 
 // Building i on the FX chip: its tile and kind.
