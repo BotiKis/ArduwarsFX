@@ -19,8 +19,8 @@ const uint8_t classTerrain[4] PROGMEM = { 0b11100111, 0b11100011, 0b11111111, 0b
 static uint8_t terrainBits(uint8_t kind) { return pgm_read_byte(classTerrain + moveClass(kind)); }
 
 // Price per kind in hundreds, and sight in tiles, from Arduwars 1.1.
-const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 100, 150,  90, 150, 220, 80,  120, 200, 100, 90, 30 };
-const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 2, 2,  4, 5, 4, 3,  4, 5, 2, 3, 2 };
+const uint8_t unitPrice[KindCount] PROGMEM = { 10, 30, 50,  40, 50, 60, 120, 60, 60, 150,  90, 150, 220, 80,  120, 200, 100, 90, 30 };
+const uint8_t unitSight[KindCount] PROGMEM = { 2, 1, 3,  4, 2, 2, 2, 2, 3, 3,  4, 5, 4, 3,  4, 5, 2, 3, 2 };
 
 // Building i on the FX chip: its tile and kind.
 uint8_t bldC, bldR, bldKind;
@@ -58,10 +58,10 @@ static uint8_t buildingAt(uint8_t c, uint8_t r) {
 // Per kind: attack (damage to a full health Soldier on plains), reach (attack range in grid steps),
 // defense (each point takes 10% off a hit).
 const uint8_t unitStats[KindCount][3] PROGMEM = {
-  {2,1,0}, {5,1,0}, {6,1,0},
-  {5,1,1}, {2,1,1}, {7,1,2}, {11,1,3}, {6,3,1}, {9,4,1}, {8,4,0},
-  {6,1,1}, {9,1,2}, {11,1,3}, {0,0,0},
-  {8,1,1}, {9,3,3}, {0,0,2}, {6,1,0}, {2,1,6},
+  {2,1,1}, {5,1,1}, {6,1,1},
+  {5,1,2}, {2,1,2}, {7,1,3}, {11,1,4}, {6,3,2}, {6,4,2}, {8,4,2},
+  {6,1,0}, {9,1,1}, {11,1,1}, {0,0,2},
+  {8,1,2}, {9,3,3}, {0,0,2}, {6,1,1}, {2,1,6},
 };
 static __attribute__((noinline)) uint8_t unitStat(uint8_t kind, uint8_t i) { return pgm_read_byte(&unitStats[kind][i]); }
 static uint8_t unitReach(uint8_t kind) { return unitStat(kind, 1); }
@@ -77,7 +77,7 @@ constexpr uint8_t HitsLand = 1, HitsPlane = 2, HitsShip = 4, HitsSoldiers = 8;  
   | ((m) & kindRange(0, 8) ? HitsSoldiers : 0)) }
 const uint8_t attackTable[KindCount][4] PROGMEM = {
   HITS(0b111111111110011111100000UL), HITS(0b111111111110011111100000UL), HITS(0b111111111100001111100000UL),
-  HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b000000000011111111000000UL), HITS(0b111111111100001111100000UL),
+  HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b111111111100001111100000UL), HITS(0b000000000011111111000000UL), HITS(0b111111111111111111100000UL),
   HITS(0b111111111111111111100000UL), HITS(0b000000000011110000000000UL), HITS(0b111111111111111111100000UL), HITS(0UL),
   HITS(0b000000000011111111000000UL), HITS(0b111111111111111111100000UL),
   HITS(0UL), HITS(0b000000000000001111000000UL), HITS(0b111111111100001111100000UL),
