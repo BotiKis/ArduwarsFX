@@ -65,7 +65,7 @@ For the **Arduboy FX Mini**:
 BOARD=arduboy-mini OUT=build/mini ./run.sh build
 ```
 
-The FX and the FX Mini need their own build. An FX file on the Mini shows a white screen. The FX Mini file also runs on the FX-C.
+The FX and the FX Mini need their own build. An FX file on the Mini shows a white screen. The FX Mini file is also the file for the FX-C (in the release it is named `...-FXMini-FXC.arduboy`).
 
 A build takes 2 to 10 minutes. It ends with a line like this:
 
