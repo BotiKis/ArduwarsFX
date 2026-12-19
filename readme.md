@@ -78,32 +78,31 @@ Your army stands on the left, the enemy on the right.
 <tr>
 <td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/soldier.gif" width="192" alt="Soldier"><br><b>SOLDIER</b><br>Cheap infantry. Takes buildings.</td>
 <td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/mech.gif" width="192" alt="Mech"><br><b>MECH</b><br>Infantry with a much harder punch.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/bulwark.gif" width="192" alt="Bulwark"><br><b>BULWARK</b><br>A slow foot unit with defense 6. Hits land and sea, takes buildings and digs in.</td>
 <td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/specops.gif" width="192" alt="SpecOps"><br><b>SPECOPS</b><br>Elite infantry. Fast and deadly.</td>
+</tr>
+<tr>
 <td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/scout.gif" width="192" alt="Scout"><br><b>SCOUT</b><br>A quick car that sees far.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/assist.gif" width="192" alt="Assist"><br><b>ASSIST</b><br>Carries 1 foot unit and heals its neighbors.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/tank.gif" width="192" alt="Tank"><br><b>TANK</b><br>The backbone of a land army.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/bigtank.gif" width="192" alt="BigTank"><br><b>BIGTANK</b><br>Heavy armor and a very big gun.</td>
 </tr>
 <tr>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/assist.gif" width="192" alt="Assist"><br><b>ASSIST</b><br>Carries 1 foot unit and heals its neighbors.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/tank.gif" width="192" alt="Tank"><br><b>TANK</b><br>The backbone of a land army.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bigtank.gif" width="192" alt="BigTank"><br><b>BIGTANK</b><br>Heavy armor and a very big gun.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/artillery.gif" width="192" alt="Artillery"><br><b>ARTILLERY</b><br>Shells land units and ships from afar.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/artillery.gif" width="192" alt="Artillery"><br><b>ARTILLERY</b><br>Shells land units and ships from afar.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/rocket.gif" width="192" alt="Rocket"><br><b>ROCKET</b><br>Long range against planes and ships.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/missiles.gif" width="192" alt="Missiles"><br><b>MISSILES</b><br>Long range against everything: land, air and sea.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/heli.gif" width="192" alt="Heli"><br><b>HELI</b><br>Flies and can hit everything.</td>
 </tr>
 <tr>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/rocket.gif" width="192" alt="Rocket"><br><b>ROCKET</b><br>Long range against planes and ships.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/missiles.gif" width="192" alt="Missiles"><br><b>MISSILES</b><br>Long range against land units and ships.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/heli.gif" width="192" alt="Heli"><br><b>HELI</b><br>Flies and can hit everything.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/fighter.gif" width="192" alt="Fighter"><br><b>FIGHTER</b><br>Rules the sky. Only fights aircraft.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/fighter.gif" width="192" alt="Fighter"><br><b>FIGHTER</b><br>Rules the sky. Only fights aircraft.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/bomber.gif" width="192" alt="Bomber"><br><b>BOMBER</b><br>The hardest blow from above.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/airlift.gif" width="192" alt="Airlift"><br><b>AIRLIFT</b><br>Flies 1 foot unit anywhere. No weapons.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/cruiser.gif" width="192" alt="Cruiser"><br><b>CRUISER</b><br>Guards the sea against ships and planes.</td>
 </tr>
 <tr>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bomber.gif" width="192" alt="Bomber"><br><b>BOMBER</b><br>The hardest blow from above.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/airlift.gif" width="192" alt="Airlift"><br><b>AIRLIFT</b><br>Flies 1 foot unit anywhere. No weapons.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/cruiser.gif" width="192" alt="Cruiser"><br><b>CRUISER</b><br>Guards the sea against ships and planes.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/battleship.gif" width="192" alt="Battleship"><br><b>BATTLESHIP</b><br>Huge guns that reach far.</td>
-</tr>
-<tr>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/lander.gif" width="192" alt="Lander"><br><b>LANDER</b><br>Carries 2 infantry or vehicles over water.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/gunboat.gif" width="192" alt="Gunboat"><br><b>GUNBOAT</b><br>A small boat that hits ships only.</td>
-<td align="center" valign="top"><img src="Assets/ReadmeAssets/units/bulwark.gif" width="192" alt="Bulwark"><br><b>BULWARK</b><br>A slow foot unit with defense 6. Hits land and sea, takes buildings and digs in.</td>
-<td></td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/battleship.gif" width="192" alt="Battleship"><br><b>BATTLESHIP</b><br>Huge guns that reach far.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/lander.gif" width="192" alt="Lander"><br><b>LANDER</b><br>Carries 2 foot units or vehicles over water.</td>
+<td align="center" valign="top" width="25%"><img src="Assets/ReadmeAssets/units/gunboat.gif" width="192" alt="Gunboat"><br><b>GUNBOAT</b><br>A small boat that hits ships only.</td>
 </tr>
 </table>
 
@@ -121,6 +120,12 @@ Arduwars FX runs on the **Arduboy FX** and the **Arduboy FX Mini**. Each needs i
 4. Choose FILE SELECT and pick the file. Press UPLOAD and pick the Arduboy.
 
 A new upload clears your save. The game leaves out USB support to make room. So before another upload: switch the Arduboy off, hold **DOWN** and switch it on.
+
+## Add your own maps
+
+Make a map in the [Map Builder](https://botikis.github.io/ArduwarsFX/) and download the `.tmx` file. Copy it into `Assets/MapData` and build the game with `./run.sh build`. Upload the new `.arduboy` file to your Arduboy like above. Your map shows in the VS AI or VS PLAYER list.
+
+Every step, for Mac and Windows: [Add your own map](MapBuilder/ADD-YOUR-MAP.md).
 
 ## Build it yourself
 

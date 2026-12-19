@@ -128,24 +128,8 @@ li { margin: 3px 0; }
 </ul>
 
 <h2 id="play">6. Build the game with your map</h2>
-<p>A map becomes part of the game when you build the game on your computer.</p>
-<ol>
-<li>Install <a href="https://git-scm.com/downloads">Git</a>, <a href="https://arduino.github.io/arduino-cli/latest/installation/">arduino-cli</a> and <a href="https://www.python.org/downloads/">Python 3</a>. Then install Pillow:
-<pre>python3 -m pip install Pillow</pre>
-On Windows use <b>Git Bash</b> for all commands, and <code>python</code> instead of <code>python3</code>.</li>
-<li>Get the game:
-<pre>git clone https://github.com/BotiKis/ArduwarsFX.git
-cd ArduwarsFX
-./run.sh setup</pre></li>
-<li>Copy your <code>.tmx</code> file into the folder <code>Assets/MapData</code>. Do not put it into <code>Story</code>.</li>
-<li>Build:
-<pre>./run.sh build</pre>
-For the <b>FX Mini</b>:
-<pre>BOARD=arduboy-mini OUT=build/mini ./run.sh build</pre></li>
-<li>The game is now in <code>build/ArduwarsFX.arduboy</code> (FX Mini: <code>build/mini/ArduwarsFX.arduboy</code>). Upload this file to your device, or open it in the <a href="https://github.com/tiberiusbrown/Ardens">Ardens</a> emulator. With Ardens installed, <code>./run.sh</code> builds and opens it for you.</li>
-</ol>
-<p>In the game, your map is in the lists that you ticked under <b>Playable in</b>. The game needs at least one map in each list.</p>
-<p>If the build stops, its last line names the map file and the problem. More about building: <a href="https://github.com/BotiKis/ArduwarsFX#readme">game readme</a>.</p>
+<p>A map becomes part of the game when you build the game on your computer. Put the downloaded <code>.tmx</code> file into the folder <code>Assets/MapData</code> and run <code>./run.sh build</code>. Then upload the game to your Arduboy, or play it in the Ardens emulator.</p>
+<p>Every step is in <a href="https://github.com/BotiKis/ArduwarsFX/blob/master/MapBuilder/ADD-YOUR-MAP.md">Add your own map to Arduwars FX</a>: what to install, building for the FX and the FX Mini, uploading, finding the map in the game, and what to do when the build stops.</p>
 
 <h2 id="share">7. Share your map</h2>
 <p>Do you want other players to get your map? Put the <code>.tmx</code> file into a zip, open <a href="https://github.com/BotiKis/ArduwarsFX/issues/new?title=Map%3A%20" target="_blank" rel="noopener">a new post on GitHub</a> and drag the zip into it. Write a few words about the map. You need a GitHub account. Good maps can become part of a later release. By posting a map you allow that.</p>

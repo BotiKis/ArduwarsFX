@@ -16,7 +16,7 @@ The page loads nothing from other sites. Your maps are saved in your browser.
 
 ## Your map in the game
 
-Put the `.tmx` into `Assets/MapData` and run `./run.sh build`. The guide has all steps.
+Put the `.tmx` into `Assets/MapData` and run `./run.sh build`. All steps, from the download to your Arduboy: [ADD-YOUR-MAP.md](ADD-YOUR-MAP.md).
 
 ## More about the tools
 
