@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="26" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="1231">
+<map version="1.10" tiledversion="1.12.2" orientation="isometric" renderorder="right-down" width="26" height="16" tilewidth="48" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="1229">
  <properties>
   <property name="money1" type="int" value="10000"/>
   <property name="money2" type="int" value="4000"/>
   <property name="goal" value="HQ"/>
   <property name="onePlayer" type="bool" value="true"/>
   <property name="twoPlayer" type="bool" value="true"/>
-  <property name="category" value="12 Dry docks"/>
   <property name="roadEdge" value="25,9,0;25,12,0;15,15,0;18,15,0;21,15,0;7,15,0;12,15,0;16,15,0;14,15,0"/>
+  <property name="category" value="12 Dry docks"/>
   <property name="sprite:custom-jetties-2" value="iVBORw0KGgoAAAANSUhEUgAAADAAAABACAYAAABcIPRGAAACxUlEQVR4AeyUAZLDIAhFw96xPWR7yC6PhKydpkZLzM7O0vFH/Ch+wOnX9Md/mcBvNzA7kB0IViCfULCA4ePZgXAJgwGyA8ECho9nB8IlDAbIDgQLGD6eHQiXMBggOxAsYPj4f+pAuFhDAmQHhpS1I2h2oKNYQ7ZmB4aUtSNodqCjWEO2ZgeGlLUjaHago1hDto7swEMVl9Dl8WNEAib68XhMjtvthnLjMY7EkQmYQEQj+H6/rzovl4slA6+k7dP5kHFEAiYIcYhHFYIBSQA4EZmu1yvmhM+MAz6RBEw4ogGiEAtcFxyiReRJdLnH9346f5LAKpyql2IQDOBEZBIR0+WcLebP7Jjt0LcnAROOaCrOrQgDCAZwIvNTgWcNFt9hoonpaEnAhCMaIAxBwIPA+VOBY136lWsRb/fo3q5RS8ACIpqql4IQCOBExJ4Ka7/5Pv8Dia935qd7dK+tdW4aWwlYAEQjniiIAwgGcCI/T8V98AveiYcHbNu8hzu5WzeYX+fqeEkAMcCfhAsmSsmzBviB2i5MzeowYQgFxOQ88FNwbu/NLwkQCBAEeCIisj4V+CKwqA10ehnwAMcqnApzByQgHoATEbsHvgUvCeghAQQDBAbK2YADtmj7mHBEU3GOEA8QB8CJzE8SGx9zC7YS8HNPiTips/E6b43SZ8IRDRCFWOAH4bzD2M6Xe5x7N9cS8DOlKOea51IMIgGciKxPxbkiqBR21WxJoBrgnRNRwCuMaPaKzE8FH2uw+JpFc8YRSYALgcd6mhEFEAo8ETaxxoe9YCsOHFi2bE+RBLYj/rBcLggFiHYXa7Xx6xQbPQlwIei9kTOWSHEQrliuJjxYiT2jJ4G9WHv+LmF7wdx/ZgJ+ZzmTFCi5Lvu3E+gSu7X57ASoNtjS8hF3dgIfiawdygRq1TnDlx04o8q1O7IDteq0+KJ7vgEAAP//4gf+AQAAAAZJREFUAwCiLjeQA9viegAAAABJRU5ErkJggg=="/>
   <property name="sprite:custom-jetties-1" value="iVBORw0KGgoAAAANSUhEUgAAADAAAABACAYAAABcIPRGAAACgUlEQVR4AeyUDXajMAyEmb1jcsjkkKw+J2LDYoId4fb1VX0ebGT9zEg0f6Yf/pcCvnuAOYGcQLAD+QkFGxgOzwmEWxhMkBMINjAcnhMItzCYICcQbGA4PCcQbmEwQU4g2MBw+G+aQLhZQxLkBIa0tSNpTqCjWUNccwJD2tqRNCfQ0awhrjmBIW3tSJoT6GjWENecQGNbZ/Nz2PG8NXoChfTtdpvAPM8w5wE4hzFKAARnSIPL5TIB2CICm52Lj+2hNUpAIXW9XhfiGO73+wQQgxBg9pCQoQIgKmmStBDHZqTLQgzTiAhpEeAd8r0Ub3lA0AkzDUklDDvgDmBEBGLs3FXnnYCSiKQkd3QWEEQtpizISpoQw7kY7YEPwNZbpyZgRZykVqMsirggMxQ/27drbXm03WzEez5Jh5+WhbCow17FRoAXoEuSShCFAXcAI51CjJ0pAOx4uDYTqdXBBqgF3mXdCICoBxAsfTRylANP9bovdmpRg0vpUeeVOPeA+z1sBJjjbgHp9F+TzUQQBGnw5LLwsffNqgl4ddoUoEPSIydFAEUBgTufFgEAl/+x2MkFzAEbsOP7dSSA6CURyZ2o9Bi5v+PIPcCGEGB2/j+AHQ8XtcChozu0CHBf9s1EJB3+mlSEyJIB22JrTwDJQS37Yvdu0/EPP61a/i7bnoDWJGUiCPEAqf5pSf/sCHb/505TwPO1fWsVQHJQy4wdlDvIAUnl05LWxBELivMJj1YBzaUgBzwAMQAbMLuesC2+PhXwjsTqDtLAqK7s9n7K+lRAT/EhxJ3AVwjwWkP2MwUM7fSe+jMF7NUYah8p4EsmMlLA0M578hTgnfiuPScQ7Xw0/i8AAAD//zHSgdUAAAAGSURBVAMAQXhIkAeHO5cAAAAASUVORK5CYII="/>
   <property name="sprite:custom-mountains-low-spread" value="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"/>
@@ -1254,217 +1254,204 @@
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
-  <object id="1196" gid="92" type="player2" x="450" y="138" width="24" height="24">
+  <object id="1196" gid="96" type="player1" x="90" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="1197" gid="80" type="player1" x="42" y="138" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="1198" gid="60" type="player1" x="18" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="1199" gid="60" type="player1" x="18" y="66" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="1200" gid="76" type="player1" x="42" y="90" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="1201" gid="76" type="player1" x="42" y="114" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
+  <object id="1202" gid="116" type="player1" x="114" y="162" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="0"/>
+   </properties>
+  </object>
+  <object id="1203" gid="72" type="player2" x="378" y="378" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1197" gid="96" type="player1" x="90" y="114" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="1198" gid="80" type="player1" x="42" y="138" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="1"/>
-   </properties>
-  </object>
-  <object id="1199" gid="60" type="player1" x="18" y="114" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="1200" gid="60" type="player1" x="18" y="66" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="1201" gid="76" type="player1" x="42" y="90" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="1"/>
-   </properties>
-  </object>
-  <object id="1202" gid="76" type="player1" x="42" y="114" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="1"/>
-   </properties>
-  </object>
-  <object id="1203" gid="116" type="player1" x="114" y="162" width="24" height="24">
-   <properties>
-    <property name="facing" type="int" value="0"/>
-   </properties>
-  </object>
-  <object id="1204" gid="72" type="player2" x="378" y="378" width="24" height="24">
+  <object id="1204" gid="80" type="player2" x="234" y="354" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1205" gid="80" type="player2" x="234" y="354" width="24" height="24">
-   <properties>
-    <property name="hold" type="bool" value="true"/>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="1206" gid="80" type="player2" x="522" y="234" width="24" height="24">
+  <object id="1205" gid="80" type="player2" x="522" y="234" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1207" gid="80" type="player2" x="546" y="234" width="24" height="24">
+  <object id="1206" gid="80" type="player2" x="546" y="234" width="24" height="24">
    <properties>
     <property name="day" type="int" value="10"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1208" gid="72" type="player2" x="234" y="234" width="24" height="24">
+  <object id="1207" gid="72" type="player2" x="234" y="234" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1209" gid="88" type="player2" x="402" y="378" width="24" height="24">
+  <object id="1208" gid="88" type="player2" x="402" y="378" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1210" gid="60" type="player2" x="210" y="330" width="24" height="24">
+  <object id="1209" gid="60" type="player2" x="210" y="330" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
-  <object id="1211" gid="60" type="player2" x="210" y="210" width="24" height="24">
+  <object id="1210" gid="60" type="player2" x="210" y="210" width="24" height="24">
    <properties>
     <property name="hold" type="int" value="4"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
-  <object id="1212" gid="64" type="player2" x="450" y="114" width="24" height="24">
+  <object id="1211" gid="64" type="player2" x="450" y="114" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="1"/>
    </properties>
   </object>
-  <object id="1213" gid="96" type="player2" x="474" y="186" width="24" height="24">
+  <object id="1212" gid="96" type="player2" x="474" y="186" width="24" height="24">
    <properties>
     <property name="hold" type="bool" value="true"/>
     <property name="facing" type="int" value="2"/>
    </properties>
   </object>
-  <object id="1214" gid="60" type="player2" x="546" y="330" width="24" height="24">
-   <properties>
-    <property name="hold" type="bool" value="true"/>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="1215" gid="64" type="player2" x="546" y="354" width="24" height="24">
-   <properties>
-    <property name="hold" type="bool" value="true"/>
-    <property name="facing" type="int" value="2"/>
-   </properties>
-  </object>
-  <object id="1216" gid="120" type="player2" x="498" y="138" width="24" height="24">
+  <object id="1213" gid="120" type="player2" x="498" y="138" width="24" height="24">
    <properties>
     <property name="day" type="int" value="5"/>
     <property name="facing" type="int" value="0"/>
    </properties>
   </object>
+  <object id="1214" gid="80" type="player1" x="66" y="138" width="24" height="24">
+   <properties>
+    <property name="facing" type="int" value="1"/>
+   </properties>
+  </object>
  </objectgroup>
  <objectgroup id="6" name="Custom">
-  <object id="1217" x="120" y="144">
+  <object id="1215" x="120" y="144">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1218" x="96" y="168">
+  <object id="1216" x="96" y="168">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1219" x="576" y="120">
+  <object id="1217" x="576" y="120">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1220" x="504" y="96">
+  <object id="1218" x="504" y="96">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1221" x="576" y="168">
+  <object id="1219" x="576" y="168">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1222" x="504" y="144">
+  <object id="1220" x="504" y="144">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1223" x="576" y="72">
+  <object id="1221" x="576" y="72">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1224" x="528" y="72">
+  <object id="1222" x="528" y="72">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1225" x="628" y="52">
+  <object id="1223" x="628" y="52">
    <properties>
     <property name="sprite" value="Mountain range"/>
    </properties>
    <point/>
   </object>
-  <object id="1226" x="39" y="375">
+  <object id="1224" x="39" y="375">
    <properties>
     <property name="sprite" value="custom-mountains-low-spread"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1227" x="302.5" y="325.5">
+  <object id="1225" x="302.5" y="325.5">
    <properties>
     <property name="sprite" value="custom-mountains-twin-peak"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1228" x="614.5" y="375.5">
+  <object id="1226" x="614.5" y="375.5">
    <properties>
     <property name="sprite" value="custom-mountains-ridge"/>
     <property name="top" type="bool" value="true"/>
    </properties>
    <point/>
   </object>
-  <object id="1229" x="264" y="240">
+  <object id="1227" x="264" y="240">
    <properties>
     <property name="sprite" value="custom-jetties-1"/>
    </properties>
    <point/>
   </object>
-  <object id="1230" x="240" y="192">
+  <object id="1228" x="240" y="192">
    <properties>
     <property name="sprite" value="custom-jetties-2"/>
    </properties>
