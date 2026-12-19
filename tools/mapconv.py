@@ -31,6 +31,8 @@
 #   tile has all 4, its neighbors fade out. Under a dirt road.
 #   The same for the other ground textures: 199-262 paving stones, 263-326 marsh,
 #   327-390 and 391-454 ploughed soil with furrows along the columns and along the rows. A tile may show several.
+#   A texture also goes on forest, hill and mountain tiles: it lies on the ground around what stands there, cut out where
+#   the tile differs from the plains tile (cutObjects). On a flat road tile too, and off the tile middle, see shiftedParts.
 #   Slots 59-90 are the water tiles of 1 tile wide water: 59-74 a river tile by its open
 #   edges (a water tile with land at all 4 corners), 75-90 a shore tile whose land edge opens onto a river. Shore (kind 4)
 #   for the rules, glints on their water. The Map Builder picks them, a Tiled map may use them as any tile.
@@ -339,10 +341,11 @@ def sceneryPlace(ox, oy, h):
     return round(ox - oy + h * 24 - 24), round((ox + oy) / 2 - 24)
 
 def texGround(i, j, w, h, tiles, decks):
-    # what a ground texture finds on tile (i, j): 'land' (plains, grass, fields), 'road' (a flat road), or None
+    # what a ground texture finds on tile (i, j): 'land' (plains, grass, fields, and forest, hill, mountain: there the texture is
+    # cut off where the tile shows hill, mountain or trees, see bake()), 'road' (a flat road), or None
     if not (0 <= i < w and 0 <= j < h) or any(d[:2] == (i, j) for d in decks): return None
     t = tiles[j * w + i]
-    return 'land' if terrainKind(t) == 0 else 'road' if t in FlatRoads else None
+    return 'land' if terrainKind(t) in (0, 1, 2, 6) else 'road' if t in FlatRoads else None
 
 def loadScenery(tmx, w, h, tiles, decks=()):
     # the pieces of the object layer "Scenery": (slot, left, top, sort key x + y), and the ground texture pieces that
@@ -363,7 +366,7 @@ def loadScenery(tmx, w, h, tiles, decks=()):
                 dx, dy = ox - (24 * c + 24), oy - (24 * r + 24)
                 sx, sy = round(dx - dy), round((dx + dy) / 2)
                 if sx or sy: shifted.append((slot, c, r, sx, sy)); continue   # any tile of the map, its pixels are cut to the ground (shiftedParts)
-                if not texGround(c, r, w, h, tiles, decks): sys.exit(f'{name}: {SceneryNames[slot]} {obj.get("id")} at {c},{r} must stand on plains, grass, fields or a flat road, no bridge')
+                if not texGround(c, r, w, h, tiles, decks): sys.exit(f'{name}: {SceneryNames[slot]} {obj.get("id")} at {c},{r} must stand on plains, grass, fields, forest, hill, mountain or a flat road, no bridge')
                 out.append((slot, *sceneryPlace(24 * c + 24, 24 * r + 24, h), 24 * (c + r) + 48))
                 continue
             kind = terrainKind(tiles[r * w + c])
@@ -381,7 +384,7 @@ def onGround(x, y):
 def shiftedParts(shifted, w, h, tiles, decks, art):
     # A texture patch off the tile middle: the same pieces as on the grid, all moved by the same picture pixels. Each
     # piece is cut by the tile every pixel is seen on (the frontmost one whose ground covers it), and each part is
-    # stamped with that tile's ground, so no tile in front cuts it: (slot, diagonal, picture, left, top). Pixels off the
+    # stamped with that tile's ground, so no tile in front cuts it: (slot, column, row, picture, left, top). Pixels off the
     # map, on other ground or on a bridge are dropped. A road tile takes pixels only when a piece of the same patch
     # (texture and shift) stands on it.
     patch = lambda slot, sx, sy: ((slot - TextureSlots[0]) // 64, sx, sy)
@@ -404,7 +407,7 @@ def shiftedParts(shifted, w, h, tiles, decks, art):
             if not ground or ground == 'road' and (*patch(slot, sx, sy), i, j) not in standing: continue
             part = Image.new('RGBA', (48, 64))
             for px, py, color in dots: part.putpixel((px, py), color)
-            parts.append((slot, i + j, part, (c - r) * 24 + (h - 1) * 24 + sx, (c + r) * 12 + sy - 16))
+            parts.append((slot, i, j, part, (c - r) * 24 + (h - 1) * 24 + sx, (c + r) * 12 + sy - 16))
     return parts
 
 def snapShades(im):
@@ -441,6 +444,16 @@ def landBridgeArt(mapsDir):
     pieces = LandBridge + BridgeJoints
     return [sheet[i] for i in pieces] if len(sheet) > pieces[-1] else []
 
+def cutObjects(im, x, y, terrain, t, tx, ty):
+    # A ground texture on a forest, hill or mountain tile lies on the ground around what stands on it: the pixels where the
+    # tile (picture at tx, ty) differs from the plains tile are what stands there, the texture is cut out under them.
+    plain, tile, out = terrain[15], terrain[t], im.copy()
+    for py in range(im.height):
+        for px in range(im.width):
+            u, v = x + px - tx, y + py - ty
+            if 0 <= u < 48 and 0 <= v < 48 and out.getpixel((px, py))[3] and tile.getpixel((u, v)) != plain.getpixel((u, v)): out.putpixel((px, py), (0, 0, 0, 0))
+    return out
+
 def bake(w, h, tiles, blds, terrain, buildings, decks=(), bridges=(), scenery=(), pieces=(), over=(), parts=()):
     # Back to front, one diagonal s = c+r at a time: its tiles, then the buildings standing on it.
     # black for 48 pixels past the right edge and 24 past the bottom: the camera may go a tile past the map
@@ -460,9 +473,14 @@ def bake(w, h, tiles, blds, terrain, buildings, decks=(), bridges=(), scenery=()
                 t, x = tiles[r * w + c], (c - r) * 24 + (h - 1) * 24
                 if tall.get(t): stand(terrain[t], x, s * 12)
                 else: pic.alpha_composite(terrain[t], (x, s * 12))
-        ground = [(k, pieces[k], px, py + 48 - pieces[k].height) for k, px, py, key in scenery if k in GroundSlots and key == 24 * s + 48]
-        ground += [(k, im, x, y) for k, d, im, x, y in parts if d == s]
-        for k, im, x, y in sorted(ground, key=lambda p: (p[0] not in TextureSlots, p[0])):
+        ground = []
+        for k, px, py, key in scenery:
+            if k in GroundSlots and key == 24 * s + 48:
+                c = (s + (px - (h - 1) * 24) // 24) // 2   # a piece on its tile's middle: px = (c - r) * 24 + (h - 1) * 24
+                ground.append((k, pieces[k], px, py + 48 - pieces[k].height, c, s - c))
+        ground += [(k, im, x, y, i, j) for k, i, j, im, x, y in parts if i + j == s]
+        for k, im, x, y, c, r in sorted(ground, key=lambda p: (p[0] not in TextureSlots, p[0])):
+            if k in TextureSlots and terrainKind(tiles[r * w + c]) in (1, 2, 6): im = cutObjects(im, x, y, terrain, tiles[r * w + c], (c - r) * 24 + (h - 1) * 24, (c + r) * 12)
             pic.alpha_composite(im, (x, y))   # ground pieces lie on their own tile, textures in slot order under a dirt road: art of the tiles in front still covers them
         for k, px, py, key in scenery:   # a flat piece lies over the diagonals before and after its own: right after the terrain of the next one
             if k in FlatSlots and min(min(max(round(key / 24 - 2), 0), w + h - 2) + 1, w + h - 2) == s: pic.alpha_composite(pieces[k], (px, py + 48 - pieces[k].height))
@@ -882,8 +900,8 @@ def test():
     low = Image.new('RGBA', (48, 64)); low.putpixel((24, 44), (0, 0, 255, 255)); top = Image.new('RGBA', (48, 64)); top.putpixel((24, 44), (255, 0, 0, 255))
     pic = bake(2, 2, [0] * 4, [], [ground], [], (), (), [(116, *sceneryPlace(24, 24, 2), 48), (135, *sceneryPlace(24, 24, 2), 48)], {116: top, 135: low})[0]
     assert (255, 0, 0, 255) in set(pic.getdata()) and (0, 0, 255, 255) not in set(pic.getdata())
-    # ground textures: on a tile middle only on land or a flat road, not on a ramp or under a bridge
-    assert [texGround(0, 0, 1, 1, [t], ()) for t in (15, 30, 36, 17, 0)] == ['land', 'road', None, None, None]
+    # ground textures: on a tile middle only on land, forest, hill, mountain or a flat road, not on a ramp, water or under a bridge
+    assert [texGround(0, 0, 1, 1, [t], ()) for t in (15, 30, 36, 17, 18, 19, 0)] == ['land', 'road', None, 'land', 'land', 'land', None]
     assert texGround(0, 0, 1, 1, [15], [(0, 0, 2)]) is None and texGround(1, 0, 1, 1, [15], ()) is None
     # off the middle: cut by the tile under each pixel, so no tile in front cuts it
     full = Image.new('RGBA', (48, 64)); flat = Image.new('RGBA', (48, 48))
@@ -896,7 +914,14 @@ def test():
         return count(bake(3, 3, tiles, [], terrain, [], parts=shiftedParts(cells, 3, 3, tiles, (), {135: full}))[0])
     land, middle = [15] * 9, [(135, 1, 1, 10, 3)]
     assert shown(middle, land) == count(full)
-    assert 0 < shown(middle, land[:5] + [17] + land[6:]) < count(full)   # pixels on a forest tile (2, 1) are dropped
+    assert 0 < shown(middle, land[:5] + [0] + land[6:]) < count(full)   # pixels on a water tile (2, 1) are dropped
+    assert shown(middle, land[:5] + [17] + land[6:]) == count(full)   # a forest tile takes them (its art here is the plain tile)
+    # on a hill the texture lies on the ground around the hill: cut out where the tile differs from the plains tile
+    hill = flat.copy(); hill.putpixel((24, 28), (0, 0, 0, 255))
+    def under(tile, make):
+        pic = bake(3, 3, land[:4] + [18] + land[5:], [], {15: flat, 18: tile}, [], scenery=[(135, *sceneryPlace(24 * 1 + 24, 24 * 1 + 24, 3), 24 * 2 + 48)], pieces={135: full})[0]
+        return count(pic), pic.getpixel((72, 52))   # tile (1, 1) of a 3 high map: its art at x 48, y 24, the mark at 24, 28 in it
+    assert under(hill, 0)[0] == count(full) - 1 and under(hill, 0)[1] == (0, 0, 0, 255) and under(flat, 0)[0] == count(full)
     assert 0 < shown([(135, 0, 0, 0, -6)], land) < count(full)   # and the ones off the map
     # a road tile takes them only when a piece of the patch stands on it
     roadAt = lambda i: [30 if k == i else 15 for k in range(9)]

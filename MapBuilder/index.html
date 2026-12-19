@@ -430,6 +430,7 @@ let soilKind = SOIL;   // the direction the inspector remembers
 const TEX = k => TEXTURES.includes(k), texBase = k => TEX_FIRST + 64 * (k - TEXTURES[0]);
 const GROUND = k => k === DIRT || TEX(k);   // pieces painted by tiles, one on a tile middle
 const FLATGROUND = ch => ['.', 'g', 'p', 'F', 'E'].includes(ch);   // where a dirt road goes
+const TEXLAND = ch => FLATGROUND(ch) || 'tTf^M'.includes(ch);   // where a ground texture goes: flat ground, and under forest, hill and mountain (it lies on the ground around what stands there: objMask)
 const brush = { size: 2.5, density: 5, lone: true, two: true, roads: true };   // roads: keep off roads and bridges   // the Trees brush: radius in tiles, trees per stamp, which variants
 const BUILDINGS = [ // name, tile in buildings.png, hint
   ['HQ', 0, 'One per side. Take it to win'], ['CITY', 1, 'Pays money every day'], ['WORKSHOP', 2, 'Builds land units'], ['AIRPORT', 3, 'Builds aircraft'],
@@ -483,7 +484,7 @@ function pieceOk(m, p, g, tiles) {   // barns and ruins stand on land, a buoy on
   if (c < 0 || r < 0 || c >= m.w || r >= m.h) return false;
   if (BIG[p[0]]) return c > 0 && r > 0 && [g[r][c], g[r][c - 1], g[r - 1][c], g[r - 1][c - 1]].every(ch => !WET(ch));   // all 4 tiles under it are land
   if (p[0] === DIRT) return FLATGROUND(g[r][c]) && onGrid(p);
-  if (TEX(p[0])) return !onGrid(p) || FLATGROUND(g[r][c]) || flatRoad(g, c, r);   // off the grid the game cuts it to the ground
+  if (TEX(p[0])) return !onGrid(p) || TEXLAND(g[r][c]) || flatRoad(g, c, r);   // off the grid the game cuts it to the ground
   return p[0] === BUOY ? g[r][c] === '~' && tiles[r * m.w + c] < 15 : !WET(g[r][c]);
 }
 // Ground textures lie on patch grids: the map's own tiles, or a grid moved off the tile middles, the same way for a whole patch (free placement).
@@ -504,12 +505,12 @@ function texSlot(k, cells, c, r) {   // as the shore: a corner has texture when 
 // On the map's tiles the ring takes flat ground only, off them the game cuts it to the ground. A road takes the faded edge only beside a painted road.
 function texList(m, g, k, cells, shift) {
   const grid = shift === '0,0', xy = q => q.split(',').map(Number), out = new Map();
-  const painted = new Set([...cells].filter(q => { const [c, r] = xy(q); return !grid || FLATGROUND(g[r][c]) || flatRoad(g, c, r); }));
+  const painted = new Set([...cells].filter(q => { const [c, r] = xy(q); return !grid || TEXLAND(g[r][c]) || flatRoad(g, c, r); }));
   const besideRoad = (i, j) => [-1, 0, 1].some(u => [-1, 0, 1].some(v => painted.has((i + u) + ',' + (j + v)) && at(g, i + u, j + v) === '='));
   for (const q of painted) { const [c, r] = xy(q);
     for (let i = c - 1; i <= c + 1; i++) for (let j = r - 1; j <= r + 1; j++) {
       if (i < 0 || j < 0 || i >= m.w || j >= m.h) continue;
-      if (painted.has(i + ',' + j) || (g[j][i] === '=' ? (!grid || flatRoad(g, i, j)) && besideRoad(i, j) : !grid || FLATGROUND(g[j][i]))) out.set(i + ',' + j, [i, j, texSlot(k, painted, i, j)]);
+      if (painted.has(i + ',' + j) || (g[j][i] === '=' ? (!grid || flatRoad(g, i, j)) && besideRoad(i, j) : !grid || TEXLAND(g[j][i]))) out.set(i + ',' + j, [i, j, texSlot(k, painted, i, j)]);
     } }
   return [...out.values()];
 }
@@ -520,13 +521,36 @@ function texParts(m, g, k, cells, shift) {
   for (const [c, r, n] of list) {
     const [x, y] = pieceXY(m, [k, 24 * c + 24 + dx, 24 * r + 24 + dy]);
     if (shift === '0,0') { out.push([n, 0, k, x, y, c, r]); continue; }
-    for (let u = c - 1; u <= c + 1; u++) for (let v = r - 1; v <= r + 1; v++) if (FLATGROUND(at(g, u, v)) || (flatRoad(g, u, v) && standing.has(u + ',' + v))) out.push([n, 1, k, x, y, u, v]);
+    for (let u = c - 1; u <= c + 1; u++) for (let v = r - 1; v <= r + 1; v++) if (TEXLAND(at(g, u, v)) || (flatRoad(g, u, v) && standing.has(u + ',' + v))) out.push([n, 1, k, x, y, u, v]);
   }
   return out;
 }
 const groundClip = new Path2D();   // a tile's ground diamond as the terrain pictures draw it
 for (let y = 0; y < 24; y++) { const half = 2 * Math.min(y + 1, 24 - y); groundClip.rect(24 - half, y, 2 * half, 1); }
-function drawTexPart(ctx, m, [n, off, k, x, y, u, v], picture) {
+// A texture on a forest, hill or mountain tile lies on the ground around what stands there: where the tile differs from the plains tile, the
+// texture is cut out (tools/mapconv.py cutObjects). objMask(t): the tile's own pixels that differ, as a 48x48 picture (null: none or art not loaded).
+const objMasks = {}, OBJ_TILES = [16, 17, 18, 19, 50];   // forest, dense forest, hill, mountain, two trees
+function objMask(t) {
+  if (!OBJ_TILES.includes(t) || !alphaOf('tiles')) return null;
+  if (t in objMasks) return objMasks[t];
+  const a = alphaOf('tiles'), [sx, sy] = slot(t), [px, py] = slot(15), d = new ImageData(48, 48);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const i = ((sy + 16 + y) * a.width + sx + x) * 4, j = ((py + 16 + y) * a.width + px + x) * 4;
+    if (a.data[i] !== a.data[j] || a.data[i + 1] !== a.data[j + 1] || a.data[i + 2] !== a.data[j + 2] || a.data[i + 3] !== a.data[j + 3]) d.data.set([0, 0, 0, 255], (y * 48 + x) * 4);
+  }
+  const c = document.createElement('canvas'); c.width = c.height = 48; c.getContext('2d').putImageData(d, 0, 0);
+  return objMasks[t] = c;
+}
+const texCut = document.createElement('canvas'); texCut.width = 48; texCut.height = 64;
+function drawTexPart(ctx, m, [n, off, k, x, y, u, v], picture, tiles) {
+  const mask = tiles && objMask(tiles[v * m.w + u]);
+  if (mask) {   // draw the piece alone, cut out the tile's objects, then lay it on
+    const q = texCut.getContext('2d'), [tx, ty] = isoPos(m, u, v);
+    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, 48, 64);
+    if (picture) q.drawImage(picture, 0, 0); else drawPiece(q, k, 0, 0, n);
+    q.globalCompositeOperation = 'destination-out'; q.drawImage(mask, tx - x, ty - y);
+    picture = texCut;
+  }
   ctx.save();
   if (off) { const [tx, ty] = isoPos(m, u, v); ctx.translate(tx, ty + 16); ctx.clip(groundClip); ctx.translate(-tx, -ty - 16); }
   if (picture) ctx.drawImage(picture, x, y); else drawPiece(ctx, k, x, y, n);
@@ -770,7 +794,7 @@ function fromTmx(text, name) {
   for (const k in BIG) if (m.sprites?.[SCENERY[k][0]] === BIG[k]) delete m.sprites[SCENERY[k][0]];   // a built-in picture is no upload
   m.grid = g.map(row => row.join('')).join('\n');
   const land = rows(m);   // a faded texture piece with all 4 corners on a forest, hill or ramp is no painted tile
-  m.scenery = m.scenery.filter(p => { if (!TEX(p[0])) return true; const [c, r] = pieceCell(p); return FLATGROUND(at(land, c, r)) || flatRoad(land, c, r); });
+  m.scenery = m.scenery.filter(p => { if (!TEX(p[0])) return true; const [c, r] = pieceCell(p); return TEXLAND(at(land, c, r)) || flatRoad(land, c, r); });
   const now = tileIds(m).tiles, kg = rows(m), dirt = dirtCells(m);
   ids.forEach((t, i) => {
     if (t === now[i] || !(t >= 0 && t < 40 || t >= 50 && t <= 53 || t >= 59 && t <= 90) || (t >= 21 && t <= 35 && now[i] >= 460)) return;   // a plain road next to a dirt road gets its road end
@@ -867,7 +891,7 @@ function drawIso() {
   }
   for (let s = 0; s < m.w + m.h - 1; s++) {
     for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h) { const [x, y] = isoPos(m, c, r), t = tiles[r * m.w + c]; if (lay && stands(t)) stand(k => drawTerrain(k, t, x, y)); else drawTerrain(ictx, t, x, y); } }
-    for (const t of textures) if (t[5] + t[6] === s) drawTexPart(ictx, m, t);   // ground pieces lie on their own tile, textures in slot order under a dirt road
+    for (const t of textures) if (t[5] + t[6] === s) drawTexPart(ictx, m, t, null, tiles);   // ground pieces lie on their own tile, textures in slot order under a dirt road
     for (const p of m.scenery) if (p[0] === DIRT) { const [c, r] = pieceCell(p); if (c + r === s) drawPiece(ictx, DIRT, ...pieceXY(m, p), dirtSlot(m, g, dirt, c, r)); }
     for (const [d, , p] of pieces) if (FLAT.has(p[0]) && Math.min(d + 1, m.w + m.h - 2) === s) drawPiece(ictx, p[0], ...pieceXY(m, p));   // flat pieces lie on the ground: after the tiles around them, so no tile in front cuts them
     for (let c = 0; c < m.w; c++) { const r = s - c; if (r >= 0 && r < m.h && g[r][c] === 'b') { const [x, y] = isoPos(m, c, r); stand(k => drawBuilding(k, jointSlot(g, c, r) ? jointSlot(g, c, r) - 40 : bridgeTile(g, c, r), x, y - 16)); } }
@@ -1144,7 +1168,7 @@ function texAt(e, grid) {   // the patch grid under the pointer and its tile the
   if (!grid) grid = texSnap !== !!e.shiftKey ? [0, 0] : [x - sx, y - sy];
   return [Math.floor((x - grid[0] - 12) / 24), Math.floor((y - grid[1] - 12) / 24), grid];
 }
-const texCan = (g, c, r) => FLATGROUND(at(g, c, r)) || (!texRoads && flatRoad(g, c, r));   // looks only: it never changes the ground
+const texCan = (g, c, r) => TEXLAND(at(g, c, r)) || (!texRoads && flatRoad(g, c, r));   // looks only: it never changes the ground
 function texStamp(e) {   // one stamp of a ground texture: the tiles of the round brush on the stroke's grid
   const [c, r, [dx, dy]] = texAt(e, texStroke), g = rows(cur), k = tool.v;
   let added = false;
@@ -1214,7 +1238,7 @@ function nudgePiece(dx, dy) {   // screen pixels
     if (texTool()) {
       snapshot(); brushN = 0; texStroke = texAt(e)[2];
       const [c, r] = texAt(e, texStroke);
-      if (!texStamp(e) && !texCan(rows(cur), c, r)) say(`${SCENERY[tool.v][0]} goes on plains, grass and fields${texRoads ? '' : ' and flat roads'}.`);
+      if (!texStamp(e) && !texCan(rows(cur), c, r)) say(`${SCENERY[tool.v][0]} goes on plains, grass, fields, hills, mountains and forest${texRoads ? '' : ' and flat roads'}.`);
       return;
     }
     snapshot();
@@ -1301,14 +1325,14 @@ function texGhost(x, k) {   // what a click here would add, drawn dark: faint li
   const take = cellsOf(circleCells(c, r, texSize)).filter(([i, j]) => texCan(g, i, j)).map(q => q.join(','));
   if (!take.length) { x.globalAlpha = .25; drawPiece(x, k, ...pieceXY(cur, [k, 24 * c + 24 + grid[0], 24 * r + 24 + grid[1]]), texBase(k) + 16 * (2 * (c & 1) + (r & 1)) + 15); return; }
   const where = t => t.slice(3).join(), old = new Map(texParts(cur, g, k, now, s).map(t => [where(t), t[0]]));
-  const t = document.createElement('canvas'); t.width = 48; t.height = 64; const q = t.getContext('2d');
+  const t = document.createElement('canvas'); t.width = 48; t.height = 64; const q = t.getContext('2d'), tiles = tileIds(cur).tiles;
   x.globalAlpha = .8;
   for (const part of texParts(cur, g, k, new Set([...now, ...take]), s)) {
     const n = part[0], was = old.get(where(part)); if (was === n) continue;
     q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, 48, 64); drawPiece(q, k, 0, 0, n);
     if (was !== undefined) { q.globalCompositeOperation = 'destination-out'; drawPiece(q, k, 0, 0, was); }
     q.globalCompositeOperation = 'source-in'; q.fillStyle = '#333'; q.fillRect(0, 0, 48, 64);
-    drawTexPart(x, cur, part, t);
+    drawTexPart(x, cur, part, t, tiles);
   }
 }
 
