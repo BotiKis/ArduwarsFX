@@ -1,23 +1,27 @@
 // Arduwars FX: a turn-based strategy game for the Arduboy FX and FX Mini.
 // Grayscale: ArduboyG on timer 1 with park row sync (the bottom pixel row stays black), 4 shades from
 // 2 layers per picture (L4_Contrast: layer 0 at half brightness, layer 1 at full brightness),
-// 100 layers (50 pictures) a second. Every layer redraws the whole screen.
+// 156 layers a second, the game still thinks 50 pictures a second. Every layer redraws the whole screen.
 // On the device a gray flickers when it blinks under about 50 times a second: 3 layers at 100 did
 // (FX Mini, 2026-11-26), and so does every layer that comes late.
 // Art and maps live on the FX flash chip and are drawn with SpritesU.
 #define ABG_IMPLEMENTATION
 #define ABG_TIMER1
 #define ABG_SYNC_PARK_ROW
-// 100 layers a second: 8.8 ms per layer to think and draw. At 156 (ArduboyG's default, 5.2 ms) views
-// with fog or many units come late.
-#ifndef ABG_REFRESH_HZ   // DEFS="-DABG_REFRESH_HZ=156" ./run.sh build tries another rate
-#define ABG_REFRESH_HZ 100
+// 156 layers a second (ArduboyG's default): 5.2 ms per layer to think and draw. Plain maps fit, a few
+// views come late now and then (start screen, boxes, crowds), but the grays look far calmer than at 100
+// (FX Mini, test 79, 2026-12-20).
+#ifndef ABG_REFRESH_HZ   // DEFS="-DABG_REFRESH_HZ=100" ./run.sh build tries another rate
+#define ABG_REFRESH_HZ 156
 #endif
+// The game counts pictures: 50 a second at any layer rate (start values, setUpdateHz costs 82 bytes).
+#define ABG_UPDATE_EVERY_N_DEFAULT (ABG_REFRESH_HZ / 2)
+#define ABG_UPDATE_EVERY_N_DENOM_DEFAULT 50
 // The dim layer at screen setting 64 of 255 (ArduboyG's default is half, 127): half the setting still
 // shone at about 70%, so dark and light gray looked alike. 32 made light gray almost white (FX Mini, 2026-11-27).
 #define ABG_L4_DIM_CONTRAST 64
 constexpr uint8_t Planes = 2;   // layers per picture
-constexpr uint8_t PicturesPerSecond = ABG_REFRESH_HZ / Planes;
+constexpr uint8_t PicturesPerSecond = 50;   // ABG_UPDATE_EVERY_N above
 #include "ArduboyG.h"
 #include <ArduboyFX.h>
 #define SPRITESU_IMPLEMENTATION
@@ -44,7 +48,8 @@ static bool sendLayer() {
   FX::enableOLED();
   arduboy.waitForNextPlane();
   FX::disableOLED();
-  soundStep();
+  static uint8_t soundAt;   // the music moves on 100 times a second: on each carry of this counter
+  if ((soundAt += uint8_t(25600 / ABG_REFRESH_HZ)) < uint8_t(25600 / ABG_REFRESH_HZ)) soundStep();
   if (!arduboy.needsUpdate()) return false;
   arduboy.pollButtons();
   pictureCount++;
