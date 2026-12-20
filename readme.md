@@ -112,9 +112,9 @@ Artillery, Rocket, Missiles and Battleship can not move and attack in the same t
 
 ## Put it on your Arduboy
 
-Arduwars FX runs on the **Arduboy FX** and the **Arduboy FX Mini**. Each needs its own file. The **Arduboy FX-C** uses the FX Mini file.
+Arduwars FX runs on the **Arduboy FX** and the **Arduboy FX Mini**. Each needs its own file. The **Arduboy FX-C** has a third file with screen settings for its newer display. The gray picture on the FX-C is not tested on a real device yet.
 
-1. Download the file for your device from the [releases page](https://github.com/BotiKis/ArduwarsFX/releases): `ArduwarsFX-1.0-FX.arduboy` for the FX, `ArduwarsFX-1.0-FXMini-FXC.arduboy` for the FX Mini and the FX-C.
+1. Download the file for your device from the [releases page](https://github.com/BotiKis/ArduwarsFX/releases): `ArduwarsFX-1.0.1-FX.arduboy` for the FX, `ArduwarsFX-1.0.1-FXMini.arduboy` for the FX Mini, `ArduwarsFX-1.0.1-FXC.arduboy` for the FX-C.
 2. Open the [Arduboy Web Flasher](https://bateske.github.io/ArduboyWebFlasher/) in Chrome or Edge.
 3. Plug in the Arduboy with a USB data cable and turn it on. Stay in the menu.
 4. Choose FILE SELECT and pick the file. Press UPLOAD and pick the Arduboy.

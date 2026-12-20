@@ -128,7 +128,7 @@ The game has no classes of its own. It keeps its data in simple groups, called s
 ## How we made it fit
 
 The Arduboy is tiny. It has 29,696 bytes for the program and 2,560 bytes of working memory (RAM).
-The game uses 29,680 and 2,326. Here are the 10 biggest tricks.
+The game uses 29,694 and 2,327. Here are the 10 biggest tricks.
 A number shows how many bytes a trick saved when we measured it.
 
 1. **Big things live on the FX chip.** Pictures, maps, words, story and music are there: about 9.8 MB.

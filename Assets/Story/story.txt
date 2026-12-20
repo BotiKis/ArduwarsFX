@@ -22,7 +22,7 @@ CAST MIRA PIP BRANKA VREE NIL+NOLL ORM SABLE TOMAS
 # At the story's end the end picture (Gamesprites/story/endCard_128x128.png) rises after the last line and stops. CREDITS in
 # the menu scrolls the same lines in a card next to the commander, wrapped at 14 letters.
 CREDITS
-ROLL: ARDUWARS FX|VERSION 1.0
+ROLL: ARDUWARS FX|VERSION 1.0.1
 ROLL: A GAME BY|BOTI KIS
 ROLL: ORIGINAL CODE|BOTI|PHARAP|BITB4NGER
 ROLL: ARDUBOYG|AND ARDENS|PETER BROWN|TIBERIUSBROWN
